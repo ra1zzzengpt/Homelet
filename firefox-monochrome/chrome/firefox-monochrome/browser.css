@@ -1,0 +1,154 @@
+/* Monochrome Dark — Firefox. Palette matched to the CLion/Zen themes.
+   Firefox 159 tokens plus legacy aliases; native geometry is preserved. */
+@-moz-document url("chrome://browser/content/browser.xhtml"),
+               url-prefix("chrome://browser/content/sidebar/"),
+               url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
+               url("chrome://browser/content/places/historySidebar.xhtml") {
+  :root {
+    color-scheme: dark !important;
+    --mono-bg: #121212;
+    --mono-panel: #181818;
+    --mono-raised: #202020;
+    --mono-hover: #292929;
+    --mono-selected: #353535;
+    --mono-border: #303030;
+    --mono-text: #e0e0e0;
+    --mono-muted: #a0a0a0;
+    --mono-accent: #d3d3d3;
+
+    /* Current toolbox / toolbar tokens. */
+    --toolbox-background-color: var(--mono-panel) !important;
+    --toolbox-background-color-inactive: var(--mono-panel) !important;
+    --toolbox-text-color: var(--mono-text) !important;
+    --toolbox-text-color-current: var(--mono-text) !important;
+    --toolbox-text-color-inactive: var(--mono-muted) !important;
+    --toolbar-background-color: var(--mono-panel) !important;
+    --toolbar-text-color: var(--mono-text) !important;
+    --toolbarbutton-icon-fill: var(--mono-accent) !important;
+    --toolbarbutton-background-color-hover: var(--mono-hover) !important;
+    --toolbarbutton-background-color-active: var(--mono-selected) !important;
+    --toolbarbutton-background-color-selected: var(--mono-selected) !important;
+    --toolbarbutton-outline-color: transparent !important;
+    --toolbarbutton-outline-color-hover: transparent !important;
+    --toolbarbutton-outline-color-selected: #484848 !important;
+    --tabs-navbar-separator-color: var(--mono-border) !important;
+    --chrome-content-separator-color: var(--mono-border) !important;
+
+    /* Legacy aliases used by older releases and theme-aware widgets. */
+    --lwt-accent-color: var(--mono-panel) !important;
+    --lwt-text-color: var(--mono-text) !important;
+    --lwt-tab-text: var(--mono-text) !important;
+    --lwt-tab-line-color: var(--mono-accent) !important;
+    --lwt-sidebar-background-color: var(--mono-panel) !important;
+    --lwt-sidebar-text-color: var(--mono-text) !important;
+    --toolbar-bgcolor: var(--mono-panel) !important;
+    --toolbar-color: var(--mono-text) !important;
+    --toolbarbutton-hover-background: var(--mono-hover) !important;
+    --toolbarbutton-active-background: var(--mono-selected) !important;
+    --toolbar-field-background-color: var(--mono-raised) !important;
+    --toolbar-field-color: var(--mono-text) !important;
+    --toolbar-field-border-color: var(--mono-border) !important;
+    --toolbar-field-focus-background-color: var(--mono-raised) !important;
+    --toolbar-field-focus-color: var(--mono-text) !important;
+    --toolbar-field-focus-border-color: #777777 !important;
+
+    /* Horizontal and vertical tabs; neutralize Nova's selected-tab gradient. */
+    --tab-background-color: transparent !important;
+    --tab-background-color-hover: var(--mono-hover) !important;
+    --tab-background-color-selected: var(--mono-selected) !important;
+    --tab-text-color: var(--mono-text) !important;
+    --tab-text-color-hover: var(--mono-text) !important;
+    --tab-text-color-selected: #f2f2f2 !important;
+    --tab-border-color-selected: #484848 !important;
+    --tab-border-color-selected-leading: #555555 !important;
+    --tab-border-color-selected-trailing: #555555 !important;
+    --tab-border-color-accent: linear-gradient(#555555, #555555) !important;
+    --tab-box-shadow-selected: none !important;
+    --tab-selected-bgcolor: var(--mono-selected) !important;
+    --tab-selected-textcolor: #f2f2f2 !important;
+    --tab-icon-fill-loading: var(--mono-accent) !important;
+
+    --sidebar-background-color: var(--mono-panel) !important;
+    --sidebar-text-color: var(--mono-text) !important;
+    --sidebar-border-color: var(--mono-border) !important;
+    --sidebar-border-color-active: #555555 !important;
+    --sidebar-background-color-hover: var(--mono-hover) !important;
+    --arrowpanel-background: var(--mono-raised) !important;
+    --arrowpanel-color: var(--mono-text) !important;
+    --arrowpanel-border-color: var(--mono-border) !important;
+    --panel-background: var(--mono-raised) !important;
+    --panel-background-color: var(--mono-raised) !important;
+    --panel-color: var(--mono-text) !important;
+    --panel-border-color: var(--mono-border) !important;
+    --panel-separator-color: var(--mono-border) !important;
+    --urlbarView-highlight-background: var(--mono-selected) !important;
+    --urlbarView-highlight-color: #f2f2f2 !important;
+    --urlbarView-secondary-text-color: var(--mono-muted) !important;
+    --urlbarView-url-color: var(--mono-accent) !important;
+
+    --background-color-canvas: var(--mono-bg) !important;
+    --background-color-box: var(--mono-raised) !important;
+    --text-color: var(--mono-text) !important;
+    --text-color-deemphasized: var(--mono-muted) !important;
+    --border-color: var(--mono-border) !important;
+    --color-accent-primary: var(--mono-accent) !important;
+    --color-accent-primary-hover: #eeeeee !important;
+    --color-accent-primary-active: #bbbbbb !important;
+    --focus-outline-color: #999999 !important;
+    --button-background-color-primary: #454545 !important;
+    --button-background-color-primary-hover: #555555 !important;
+    --button-background-color-primary-active: #606060 !important;
+    --button-text-color-primary: #f2f2f2 !important;
+    --link-color: var(--mono-accent) !important;
+    --link-color-hover: #ffffff !important;
+    --link-color-active: #bbbbbb !important;
+  }
+
+  #main-window, #navigator-toolbox, #TabsToolbar, #nav-bar,
+  #PersonalToolbar, #sidebar-main, #sidebar-box, #sidebar-header {
+    background-color: var(--mono-panel) !important;
+    background-image: none !important;
+    color: var(--mono-text) !important;
+  }
+  #urlbar-background, #urlbar .urlbar-background, #searchbar {
+    background: var(--mono-raised) !important;
+    border-color: var(--mono-border) !important;
+  }
+  #urlbar[focused] :is(#urlbar-background, .urlbar-background) {
+    border-color: #777777 !important;
+    outline-color: #777777 !important;
+  }
+  #urlbar-input, #searchbar input { color: var(--mono-text) !important; }
+  .urlbarView-row[selected] .urlbarView-row-inner {
+    background-color: var(--mono-selected) !important;
+    color: #f2f2f2 !important;
+  }
+  .tabbrowser-tab:hover .tab-background {
+    background-color: var(--mono-hover) !important;
+  }
+  .tabbrowser-tab:is([selected], [visuallyselected]) .tab-background {
+    background-color: var(--mono-selected) !important;
+    box-shadow: inset 0 0 0 1px #484848 !important;
+  }
+  menupopup, panel {
+    color-scheme: dark !important;
+    --panel-background: var(--mono-raised) !important;
+    --panel-background-color: var(--mono-raised) !important;
+    --panel-color: var(--mono-text) !important;
+    --panel-border-color: var(--mono-border) !important;
+  }
+  menupopup::part(content), panel::part(content) {
+    background-color: var(--mono-raised) !important;
+    color: var(--mono-text) !important;
+  }
+  menuitem[_moz-menuactive="true"], menu[_moz-menuactive="true"] {
+    background-color: var(--mono-hover) !important;
+  }
+  findbar {
+    background-color: var(--mono-panel) !important;
+    color: var(--mono-text) !important;
+    border-color: var(--mono-border) !important;
+  }
+  /* Keep permission warnings, private-mode indicators, group/container colors,
+     favicons, focus rings and native layout intact. */
+}

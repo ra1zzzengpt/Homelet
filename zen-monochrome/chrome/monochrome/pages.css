@@ -1,0 +1,33 @@
+/* Internal pages only. Ordinary websites keep their own colors. */
+@-moz-document url("about:blank"), url-prefix("about:newtab"), url-prefix("about:home"),
+               url-prefix("about:preferences"), url-prefix("about:addons") {
+  :root {
+    color-scheme: dark !important;
+    --in-content-page-background: #121212 !important;
+    --in-content-page-color: #e0e0e0 !important;
+    --in-content-box-background: #181818 !important;
+    --in-content-box-background-odd: #202020 !important;
+    --in-content-box-border-color: #303030 !important;
+    --in-content-button-background: #303030 !important;
+    --in-content-button-background-hover: #3b3b3b !important;
+    --in-content-button-text-color: #e0e0e0 !important;
+    --in-content-primary-button-background: #454545 !important;
+    --in-content-primary-button-background-hover: #555555 !important;
+    --in-content-primary-button-text-color: #f2f2f2 !important;
+    --in-content-accent-color: #d3d3d3 !important;
+    --in-content-link-color: #d3d3d3 !important;
+    --color-accent-primary: #d3d3d3 !important;
+    --color-accent-primary-hover: #eeeeee !important;
+    --background-color-box: #181818 !important;
+    --background-color-canvas: #121212 !important;
+    --text-color: #e0e0e0 !important;
+    --border-color: #303030 !important;
+    --newtab-background-color: #121212 !important;
+    --newtab-background-color-secondary: #202020 !important;
+    --newtab-text-primary-color: #e0e0e0 !important;
+    --newtab-text-secondary-color: #a0a0a0 !important;
+    background: #121212 !important;
+    color: #e0e0e0 !important;
+  }
+  body { background-color: #121212 !important; color: #e0e0e0 !important; }
+}

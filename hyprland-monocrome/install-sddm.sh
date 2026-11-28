@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ $EUID == 0 ]] || { echo 'Run as root.' >&2; exit 1; }
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+theme=/usr/share/sddm/themes/minimal-hyprland
+conf=/etc/sddm.conf.d/99-minimal-hyprland.conf
+if [[ -e $conf ]] && ! grep -qx '# Managed by minimal-hyprland' "$conf"; then
+    echo "Refusing to overwrite $conf" >&2; exit 1
+fi
+if [[ -e $theme && ! -f $theme/.minimal-hyprland ]]; then
+    echo "Refusing to overwrite $theme" >&2; exit 1
+fi
+install -d -m 755 "$theme" /etc/sddm.conf.d
+install -m 644 "$repo/config/sddm/minimal-hyprland/"{Main.qml,metadata.desktop,theme.conf} "$theme/"
+touch "$theme/.minimal-hyprland"
+printf '# Managed by minimal-hyprland\n[Theme]\nCurrent=minimal-hyprland\n' > "$conf"
+chmod 644 "$conf"
+echo 'SDDM theme installed; it will appear at the next login screen.'

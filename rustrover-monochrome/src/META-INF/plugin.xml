@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>local.monochrome.rustrover.theme</id>
+  <name>Monochrome Dark RustRover</name>
+  <version>1.0.0</version>
+  <vendor>Local theme</vendor>
+  <description>Near-black Islands interface with neutral silver accents and standard RustRover Islands Dark syntax colors.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <themeProvider id="local.monochrome.rustrover.dark" path="/Monochrome.theme.json"/>
+  </extensions>
+</idea-plugin>

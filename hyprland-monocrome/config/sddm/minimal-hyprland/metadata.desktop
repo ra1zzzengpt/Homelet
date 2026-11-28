@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Minimal Hyprland
+Description=Minimal monochrome login screen
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=minimal-hyprland
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>local.monochrome.clion.theme</id>
+  <name>Monochrome Dark</name>
+  <version>2.0.3</version>
+  <vendor>Local theme</vendor>
+  <description>Near-black Islands interface with neutral silver accents and standard Islands Dark syntax colors.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <themeProvider id="local.monochrome.dark" path="/Monochrome.theme.json"/>
+  </extensions>
+</idea-plugin>

@@ -1,0 +1,17 @@
+{
+  "background": "#121212",
+  "panel": "#181818",
+  "incoming": "#202020",
+  "outgoing": "#303030",
+  "hover": "#292929",
+  "selected": "#414141",
+  "button": "#454545",
+  "text": "#E0E0E0",
+  "bright": "#F2F2F2",
+  "muted": "#A0A0A0",
+  "dim": "#777777",
+  "border": "#2B2B2B",
+  "accent": "#D3D3D3",
+  "error": "#E08080",
+  "success": "#8FBC9A"
+}
