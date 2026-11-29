@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent"
+ android:orientation="vertical" android:paddingHorizontal="10dp" android:paddingVertical="8dp"
+ android:background="@drawable/widget_bg">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical">
+  <TextView android:id="@+id/github_link" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:text="ra1zzzengpt" android:textColor="#E0E0E0" android:textSize="15sp" android:textStyle="bold" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@+id/refresh" android:layout_width="40dp" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/button_bg" android:text="↻" android:contentDescription="Refresh GitHub activity and check server port" android:textColor="#E0E0E0" android:textSize="22sp" android:includeFontPadding="false"/>
+ </LinearLayout>
+ <ImageView android:id="@+id/contributions" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginVertical="3dp" android:scaleType="fitCenter" android:contentDescription="GitHub activity over 26 weeks. Lighter squares mean more contributions. Tap to open profile."/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+  <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="109.230.160.49:2222" android:textSize="11sp" android:textColor="#A0A0A0" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@+id/server" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Not checked" android:textSize="11sp" android:textColor="#E0E0E0" android:includeFontPadding="false" android:maxLines="1"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center_vertical">
+  <TextView android:id="@+id/github_time" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="GH · Not loaded" android:textSize="9sp" android:textColor="#999999" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@+id/server_time" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="end" android:text="TCP · Not checked" android:textSize="9sp" android:textColor="#999999" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+ </LinearLayout>
+</LinearLayout>

@@ -83,6 +83,7 @@ if __name__ == '__main__':
     (dist/'background.png').write_bytes(wallpaper)
     (dist/'Monochrome-Dark.tdesktop-palette').write_text(desktop_text)
     (dist/'Monochrome-Dark.attheme').write_text(android_text)
+    (dist/'Monochrome-Dark-Android-1.1.attheme').write_text(android_text)
     theme = dist/'Monochrome-Dark.tdesktop-theme'
     with ZipFile(theme, 'w', ZIP_DEFLATED) as archive:
         archive.writestr('colors.tdesktop-theme', desktop_text)
