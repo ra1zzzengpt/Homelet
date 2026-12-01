@@ -1,0 +1,79 @@
+# Ручная установка
+
+Скачай репозиторий целиком. Команды выполняй из его корня; для скриптов нужен Python 3.10+. Браузеры, IDE и Telegram должны быть установлены отдельно. Готовые файлы уже лежат в `dist/`, собирать их не нужно.
+
+## Firefox и Zen
+
+1. В нужном браузере открой `about:support` → **Папка профиля → Открыть папку**, скопируй путь.
+2. В `about:config` выставь `toolkit.legacyUserProfileCustomizations.stylesheets` → `true`, полностью закрой браузер.
+3. Запусти команду для своего браузера, подставив его профиль:
+
+   ```sh
+   python3 themes/firefox/install.py "/путь/к/профилю/Firefox"
+   python3 themes/zen/install.py "/путь/к/профилю/Zen"
+   ```
+
+4. Запусти браузер, включи тёмную тему: Firefox — **Дополнения и темы → Темы → Тёмная**, Zen — в настройках внешнего вида.
+
+Стили Google, GitHub, YouTube и ChatGPT установятся вместе с темой. На этих сайтах тоже включи тёмное оформление.
+
+## CLion и RustRover
+
+В **Settings → Plugins → ⚙ → Install Plugin from Disk…** выбери ZIP для своей IDE и перезапусти её:
+
+| IDE | ZIP | Название темы |
+| --- | --- | --- |
+| CLion | [Monochrome-Dark.zip](themes/clion/dist/Monochrome-Dark.zip) | Monochrome Dark |
+| RustRover | [Monochrome-Dark-RustRover.zip](themes/rustrover/dist/Monochrome-Dark-RustRover.zip) | Monochrome Dark RustRover |
+
+В Settings выбери это название в **Appearance & Behavior → Appearance → Theme** и **Editor → Color Scheme**. Нужна IDE со встроенной Islands Dark.
+
+Если нужна только схема редактора: **Editor → Color Scheme → ⚙ → Import Scheme → IntelliJ IDEA color scheme (.icls)** → [CLion](themes/clion/dist/Monochrome-Dark.icls) или [RustRover](themes/rustrover/dist/Monochrome-Dark-RustRover.icls) → выбери импортированную схему → **Apply**.
+
+## Telegram
+
+Отправь файл себе в **Избранное**, открой внутри нужного клиента → **Применить**:
+
+- **Desktop:** [Monochrome-Dark.tdesktop-theme](themes/telegram/dist/Monochrome-Dark.tdesktop-theme).
+- **Android:** [Monochrome-Dark.attheme](themes/telegram/dist/Monochrome-Dark.attheme).
+
+## DevWidgets — Android 8+
+
+Установи на телефон [DevWidgets-3.0.apk](apps/devwidgets/dist/DevWidgets-3.0.apk), разрешив установку из этого источника, если Android попросит. Открой приложение → **GitHub and server settings** → укажи ник GitHub, адрес сервера и порт → **Save and refresh**. Добавь виджеты через **Виджеты → DevWidgets**. Для Dev / Life нажми **Allow Do Not Disturb access** и выдай разрешение.
+
+## Hyprland, Waybar, Kitty, Fuzzel, Mako
+
+Для Arch Linux; нужен Hyprland с Lua API (конфиг проверен на 0.56.2). Установи зависимости:
+
+```sh
+sudo pacman -Syu --needed hyprland waybar fuzzel kitty mako hyprlock hypridle \
+  grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire \
+  pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
+  hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
+  libnotify networkmanager bluez bluez-utils python python-gobject \
+  python-cairo gtk3 gtk-layer-shell
+```
+
+Сохрани прежние каталоги `hypr`, `waybar`, `kitty`, `fuzzel`, `mako` из `${XDG_CONFIG_HOME:-$HOME/.config}` в резервную копию и убери их с прежнего места, затем скопируй конфиги:
+
+```sh
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
+cp -a dots/hyprland/config/{hypr,waybar,kitty,fuzzel,mako} "${XDG_CONFIG_HOME:-$HOME/.config}/"
+```
+
+В скопированном `waybar/` создай из `*.example.json` файлы без `.example` и впиши свои GitHub, сервер, погоду и приложения. В `hypr/config/keybinds.lua` замени `zen-browser` и `nautilus` на свои программы; монитор при необходимости настрой по `hypr/host.example.lua` в `hypr/host.lua`. Для Wi-Fi/Bluetooth нужны работающие NetworkManager/bluetooth. Проверь конфиг и заново войди в Hyprland:
+
+```sh
+hyprland --verify-config -c "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+```
+
+## SDDM — тема экрана входа
+
+Для уже используемого SDDM:
+
+```sh
+sudo pacman -Syu --needed sddm qt6-declarative qt6-svg
+sudo bash dots/hyprland/install-sddm.sh
+```
+
+Тема появится при следующем открытии экрана входа.
