@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "components": ["dots", "zen", "firefox", "clion", "rustrover", "telegram", "android"],
+  "user": {"github": "", "host": "", "port": 22},
+  "browser": "zen",
+  "file_manager": "nautilus",
+  "weather": null,
+  "monitor": null,
+  "session": [
+    {"name": "CLion", "workspace": 1},
+    {"name": "RustRover", "workspace": 2},
+    {"name": "Zen", "workspace": 3},
+    {"name": "Telegram", "workspace": 3},
+    {"name": "Kitty", "workspace": 4},
+    {"name": "WezTerm", "workspace": 4}
+  ],
+  "profiles": {"zen": null, "firefox": null},
+  "ide_versions": {},
+  "packages": true,
+  "install_apps": true,
+  "services": false,
+  "reload": false
+}

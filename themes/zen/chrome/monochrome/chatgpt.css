@@ -1,0 +1,113 @@
+/* Monochrome ChatGPT. Site-scoped surface tokens; code highlighting stays native. */
+@-moz-document url-prefix("https://chatgpt.com/"), url-prefix("https://chat.openai.com/") {
+  :root, html.dark, html.light, [data-theme="dark"], [data-theme="light"] {
+    color-scheme: dark !important;
+    /* Current app color tokens. */
+    --app-color-background-surface: #121212 !important;
+    --app-color-background-surface-under: #181818 !important;
+    --app-color-background-editor-opaque: #202020 !important;
+    --app-color-background-application-menu: #202020 !important;
+    --app-color-background-control: #292929 !important;
+    --app-color-background-elevated-primary: #202020 !important;
+    --app-color-background-elevated-primary-opaque: #202020 !important;
+    --app-color-background-elevated-secondary: #181818 !important;
+    --app-color-background-elevated-secondary-opaque: #181818 !important;
+    --app-color-background-elevated-tertiary-opaque: #202020 !important;
+    --app-color-background-card: #181818 !important;
+    --app-color-text-foreground: #e0e0e0 !important;
+    --app-color-text-foreground-secondary: #b5b5b5 !important;
+    --app-color-text-foreground-tertiary: #a0a0a0 !important;
+    --app-color-foreground-application-menu: #e0e0e0 !important;
+    --app-color-icon-primary: #e0e0e0 !important;
+    --app-color-icon-secondary: #b5b5b5 !important;
+    --app-color-icon-tertiary: #a0a0a0 !important;
+    --app-color-icon-accent: #d3d3d3 !important;
+    --color-background-panel: #121212 !important;
+    --color-background-control-opaque: #292929 !important;
+    --color-background-callout-surface: #202020 !important;
+    --color-background-composer-action-bar: #202020 !important;
+    --color-surface-elevated-secondary: #202020 !important;
+    --color-text-secondary: #a0a0a0 !important;
+    /* Classic/transition layouts. */
+    --main-surface-primary: #121212 !important;
+    --main-surface-secondary: #181818 !important;
+    --main-surface-tertiary: #202020 !important;
+    --sidebar-surface-primary: #181818 !important;
+    --sidebar-surface-secondary: #202020 !important;
+    --sidebar-surface-tertiary: #292929 !important;
+    --message-surface: #202020 !important;
+    --composer-surface-primary: #202020 !important;
+    --bg-primary: #121212 !important;
+    --bg-secondary: #181818 !important;
+    --bg-tertiary: #202020 !important;
+    --bg-elevated-primary: #202020 !important;
+    --bg-elevated-secondary: #292929 !important;
+    --text-primary: #e0e0e0 !important;
+    --text-secondary: #b5b5b5 !important;
+    --text-tertiary: #a0a0a0 !important;
+    --text-quaternary: #888888 !important;
+    --text-placeholder: #999999 !important;
+    --text-link: #dedede !important;
+    --icon-primary: #e0e0e0 !important;
+    --icon-secondary: #b5b5b5 !important;
+    --icon-tertiary: #a0a0a0 !important;
+    --border-light: #292929 !important;
+    --border-medium: #3b3b3b !important;
+    --border-heavy: #555555 !important;
+    --border-default: #303030 !important;
+    --interactive-bg-primary-default: #d3d3d3 !important;
+    --interactive-bg-primary-hover: #eeeeee !important;
+    --interactive-label-primary-default: #121212 !important;
+  }
+  html, body, main, #__next, #root {
+    background-color: #121212 !important;
+    color: #e0e0e0 !important;
+    scrollbar-color: #555555 #121212;
+  }
+  #stage-slideover-sidebar, #stage-sidebar-tiny-bar,
+  [data-testid="sidebar"], #sidebar, .bg-token-sidebar-surface-primary {
+    background-color: #181818 !important;
+    border-color: #303030 !important;
+  }
+  #stage-slideover-sidebar a:hover, [data-testid="sidebar"] a:hover,
+  #stage-slideover-sidebar a[aria-current="page"] {
+    background-color: #303030 !important;
+  }
+  #page-header, header#header {
+    background-color: #121212 !important;
+    border-color: #303030 !important;
+  }
+  [data-testid="conversation-turn"] { background-color: transparent !important; }
+  #composer-background, .bg-token-composer-surface-primary,
+  [data-testid="composer"] {
+    background-color: #202020 !important;
+    border-color: #3b3b3b !important;
+    box-shadow: 0 0 0 1px #303030 !important;
+  }
+  #prompt-textarea {
+    background-color: transparent !important;
+    color: #e0e0e0 !important;
+    caret-color: #eeeeee !important;
+  }
+  #prompt-textarea::placeholder { color: #999999 !important; }
+  [data-testid="send-button"] {
+    background-color: #d3d3d3 !important;
+    color: #121212 !important;
+  }
+  [data-testid="send-button"]:disabled { background-color: #555555 !important; color: #a0a0a0 !important; }
+  [role="dialog"], [role="menu"], [role="listbox"] {
+    background-color: #202020 !important;
+    color: #e0e0e0 !important;
+    border-color: #3b3b3b !important;
+  }
+  [role="menuitem"]:hover, [role="option"][aria-selected="true"] {
+    background-color: #353535 !important;
+  }
+  .markdown pre, .prose pre { background-color: #181818 !important; border-color: #303030 !important; }
+  .markdown :not(pre) > code, .prose :not(pre) > code { background-color: #ffffff0c !important; }
+  .markdown a, .prose a { color: #dedede !important; text-decoration: underline; }
+  .markdown :is(th, td), .prose :is(th, td) { border-color: #3b3b3b !important; }
+  .markdown th, .prose th { background-color: #202020 !important; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline-color: #b5b5b5 !important; }
+  ::selection { background-color: #454545 !important; color: #ffffff !important; }
+}

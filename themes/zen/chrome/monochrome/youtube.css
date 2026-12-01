@@ -1,0 +1,113 @@
+/* Monochrome YouTube. Standard desktop site only; no video/image filters. */
+@-moz-document url-prefix("https://www.youtube.com/"), url-prefix("https://youtube.com/") {
+  :root, html[dark], ytd-app, ytd-popup-container, [dark] {
+    color-scheme: dark !important;
+    --yt-sys-color-baseline--base-background: #121212 !important;
+    --yt-sys-color-baseline--menu-background: #202020 !important;
+    --yt-sys-color-baseline--raised-background: #202020 !important;
+    --yt-sys-color-baseline--additive-background: #292929 !important;
+    --yt-sys-color-baseline--text-primary: #e0e0e0 !important;
+    --yt-sys-color-baseline--text-secondary: #a0a0a0 !important;
+    --yt-sys-color-baseline--wordmark-text: #e0e0e0 !important;
+    --yt-sys-color-baseline--call-to-action: #dedede !important;
+    --yt-sys-color-baseline--suggested-action: #303030 !important;
+    --yt-sys-color-baseline--outline: #303030 !important;
+    --yt-sys-color-baseline--outline-opaque: #3b3b3b !important;
+    --yt-spec-base-background: #121212 !important;
+    --yt-spec-raised-background: #202020 !important;
+    --yt-spec-menu-background: #202020 !important;
+    --yt-spec-brand-background-primary: #121212 !important;
+    --yt-spec-brand-background-secondary: #181818 !important;
+    --yt-spec-general-background-a: #121212 !important;
+    --yt-spec-general-background-b: #181818 !important;
+    --yt-spec-general-background-c: #202020 !important;
+    --yt-spec-text-primary: #e0e0e0 !important;
+    --yt-spec-text-secondary: #a0a0a0 !important;
+    --yt-spec-text-disabled: #777777 !important;
+    --yt-spec-text-primary-inverse: #121212 !important;
+    --yt-spec-call-to-action: #dedede !important;
+    --yt-spec-badge-chip-background: #202020 !important;
+    --yt-spec-button-chip-background-hover: #353535 !important;
+    --yt-spec-outline: #3b3b3b !important;
+    --yt-spec-10-percent-layer: #ffffff12 !important;
+    --yt-spec-static-brand-white: #e0e0e0 !important;
+    --ytd-searchbox-background: #181818 !important;
+    --ytd-searchbox-text-color: #e0e0e0 !important;
+    --ytd-searchbox-border-color: #3b3b3b !important;
+    --ytd-searchbox-legacy-button-color: #292929 !important;
+    --yt-endpoint-color: #e0e0e0 !important;
+    --yt-endpoint-hover-color: #ffffff !important;
+  }
+  html, body, ytd-app, ytd-page-manager, ytd-browse, ytd-search,
+  ytd-watch-flexy, ytd-watch-grid, ytd-shorts {
+    background-color: #121212 !important;
+    color: #e0e0e0 !important;
+    scrollbar-color: #555555 #121212;
+  }
+  ytd-masthead, #background.ytd-masthead, #frosted-glass.ytd-app,
+  ytd-guide-renderer, ytd-mini-guide-renderer, #contentContainer.tp-yt-app-drawer,
+  #chips-wrapper.ytd-feed-filter-chip-bar-renderer {
+    background: #181818 !important;
+    border-color: #303030 !important;
+  }
+  ytd-guide-entry-renderer[active], ytd-guide-entry-renderer:hover,
+  ytd-mini-guide-entry-renderer:hover {
+    background-color: #303030 !important;
+    color: #eeeeee !important;
+  }
+  #container.ytd-searchbox, .ytSearchboxComponentInputBox,
+  .ytSearchboxComponentInputBoxDark, #search-form.ytd-searchbox {
+    background-color: #202020 !important;
+    border-color: #3b3b3b !important;
+    color: #e0e0e0 !important;
+  }
+  input#search, .ytSearchboxComponentInput {
+    background-color: transparent !important;
+    color: #e0e0e0 !important;
+    caret-color: #eeeeee !important;
+  }
+  #search-icon-legacy, .ytSearchboxComponentSearchButton,
+  .ytSearchboxComponentSearchButtonDark {
+    background-color: #292929 !important;
+    border-color: #3b3b3b !important;
+    color: #e0e0e0 !important;
+  }
+  .ytSearchboxComponentSuggestionsContainer, .ytSearchboxComponentSuggestionsContainerDark,
+  .sbsb_a, .sbsb_b, ytd-menu-popup-renderer, ytd-multi-page-menu-renderer,
+  yt-sheet-view-model, tp-yt-paper-dialog, ytd-engagement-panel-section-list-renderer {
+    background-color: #202020 !important;
+    color: #e0e0e0 !important;
+    border-color: #3b3b3b !important;
+  }
+  .ytSearchboxComponentSuggestion, .sbsb_c { color: #e0e0e0 !important; }
+  .ytSearchboxComponentSuggestion:hover, .sbsb_d { background-color: #353535 !important; }
+  yt-chip-cloud-chip-renderer {
+    background-color: #202020 !important;
+    color: #e0e0e0 !important;
+  }
+  yt-chip-cloud-chip-renderer[selected] {
+    background-color: #d3d3d3 !important;
+    color: #121212 !important;
+  }
+  yt-chip-cloud-chip-renderer[selected] yt-formatted-string { color: #121212 !important; }
+  #description.ytd-watch-metadata, ytd-playlist-panel-renderer #container,
+  .yt-spec-button-shape-next--tonal, .ytSpecButtonShapeNextHostTonal,
+  .yt-spec-button-shape-next--outline, .ytSpecButtonShapeNextHostOutline {
+    background-color: #202020 !important;
+    color: #e0e0e0 !important;
+    border-color: #3b3b3b !important;
+  }
+  #video-title, #video-title-link, yt-formatted-string.ytd-watch-metadata,
+  .yt-content-metadata-view-model__title, .ytContentMetadataViewModelTitle,
+  #content-text.ytd-comment-view-model, #content-text.ytd-comment-renderer {
+    color: #e0e0e0 !important;
+  }
+  #metadata-line, #byline, #channel-name, #owner-sub-count,
+  .yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow {
+    color: #a0a0a0 !important;
+  }
+  /* Hide only the decorative ambient glow around the video. */
+  #cinematics { opacity: 0 !important; }
+  /* Player controls, captions, progress, live badges, thumbnails and video stay native. */
+  ::selection { background-color: #454545 !important; color: #ffffff !important; }
+}

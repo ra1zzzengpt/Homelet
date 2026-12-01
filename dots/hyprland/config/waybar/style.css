@@ -1,0 +1,62 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "JetBrains Mono", "Iosevka Nerd Font", "Symbols Nerd Font Mono", monospace;
+    font-size: 11px;
+    min-height: 0;
+}
+window#waybar {
+    background: #000000;
+    color: #dddddd;
+}
+#workspaces label {
+    padding: 0 6px;
+    background: #000000;
+    color: #dddddd;
+}
+#workspaces label.empty {
+    color: #666666;
+}
+#workspaces label.active {
+    color: #ffffff;
+    background: #444444;
+    border-bottom: 2px solid #ffffff;
+}
+#workspaces label:hover {
+    color: #ffffff;
+}
+#clock, #language, #cpu, #memory, #network, #bluetooth, #custom-weather, #pulseaudio, #backlight, #battery, #custom-power, #custom-github, #custom-ssh, #custom-notifications {
+    padding: 0 4px;
+    color: #dddddd;
+}
+
+* { box-shadow: none; text-shadow: none; transition: none; }
+
+/* Keep the rightmost controls clear of the display's rounded corner. */
+.modules-right {
+    padding-right: 10px;
+}
+
+/* Notifications: the highlighted, crossed-out bell means Do Not Disturb. */
+#custom-notifications.dnd {
+    color: #ffffff;
+    background: #333333;
+    border-bottom: 1px solid #ffffff;
+}
+#custom-notifications.unavailable {
+    color: #666666;
+}
+#custom-notifications:hover {
+    background: #222222;
+}
+
+/* Launch the development layout beside the workspace numbers. */
+#custom-session {
+    padding: 0 7px;
+    color: #b5b5b5;
+    border-left: 1px solid #303030;
+}
+#custom-session:hover {
+    color: #ffffff;
+    background: #222222;
+}

@@ -1,0 +1,117 @@
+/* Monochrome GitHub: Primer surfaces and controls; native syntax/diff/status colors. */
+@-moz-document url-prefix("https://github.com/") {
+  :root, [data-color-mode], [data-color-mode] [data-color-mode] {
+    color-scheme: dark !important;
+    --bgColor-default: #121212 !important;
+    --bgColor-muted: #181818 !important;
+    --bgColor-inset: #101010 !important;
+    --bgColor-emphasis: #dedede !important;
+    --bgColor-neutral-muted: #ffffff12 !important;
+    --bgColor-neutral-emphasis: #555555 !important;
+    --bgColor-accent-muted: #ffffff0c !important;
+    --bgColor-accent-emphasis: #d3d3d3 !important;
+    --overlay-bgColor: #202020 !important;
+    --fgColor-default: #e0e0e0 !important;
+    --fgColor-muted: #a0a0a0 !important;
+    --fgColor-disabled: #777777 !important;
+    --fgColor-accent: #dedede !important;
+    --fgColor-link: #dedede !important;
+    --fgColor-onEmphasis: #121212 !important;
+    --borderColor-default: #303030 !important;
+    --borderColor-muted: #292929 !important;
+    --borderColor-accent-emphasis: #a0a0a0 !important;
+    --borderColor-accent-muted: #454545 !important;
+    --control-bgColor-rest: #202020 !important;
+    --control-bgColor-hover: #292929 !important;
+    --control-bgColor-active: #353535 !important;
+    --control-bgColor-selected: #353535 !important;
+    --control-borderColor-rest: #3b3b3b !important;
+    --controlTrack-bgColor-rest: #303030 !important;
+    --button-default-bgColor-rest: #202020 !important;
+    --button-default-bgColor-hover: #292929 !important;
+    --button-default-bgColor-active: #353535 !important;
+    --button-default-fgColor-rest: #e0e0e0 !important;
+    --button-default-borderColor-rest: #3b3b3b !important;
+    --button-primary-bgColor-rest: #d3d3d3 !important;
+    --button-primary-bgColor-hover: #ededed !important;
+    --button-primary-bgColor-active: #b5b5b5 !important;
+    --button-primary-fgColor-rest: #121212 !important;
+    --button-primary-borderColor-rest: #d3d3d3 !important;
+    --contribution-default-bgColor-0: #202020 !important;
+    --contribution-default-bgColor-1: #454545 !important;
+    --contribution-default-bgColor-2: #737373 !important;
+    --contribution-default-bgColor-3: #a5a5a5 !important;
+    --contribution-default-bgColor-4: #dedede !important;
+    --focus-outlineColor: #b5b5b5 !important;
+    --header-bgColor: #181818 !important;
+    --header-fgColor-default: #e0e0e0 !important;
+    --header-borderColor-divider: #303030 !important;
+    /* Older Primer components still use these names. */
+    --color-canvas-default: #121212 !important;
+    --color-canvas-subtle: #181818 !important;
+    --color-canvas-inset: #101010 !important;
+    --color-canvas-overlay: #202020 !important;
+    --color-fg-default: #e0e0e0 !important;
+    --color-fg-muted: #a0a0a0 !important;
+    --color-fg-subtle: #999999 !important;
+    --color-border-default: #303030 !important;
+    --color-border-muted: #292929 !important;
+    --color-accent-fg: #dedede !important;
+    --color-accent-emphasis: #666666 !important;
+    --color-accent-subtle: #ffffff0c !important;
+    --color-header-bg: #181818 !important;
+    --color-header-text: #e0e0e0 !important;
+    --color-btn-bg: #202020 !important;
+    --color-btn-hover-bg: #292929 !important;
+    --color-btn-text: #e0e0e0 !important;
+    --color-btn-border: #3b3b3b !important;
+    --color-btn-primary-bg: #d3d3d3 !important;
+    --color-btn-primary-hover-bg: #ededed !important;
+    --color-btn-primary-text: #121212 !important;
+  }
+  html, body {
+    background-color: #121212 !important;
+    color: #e0e0e0 !important;
+    scrollbar-color: #555555 #121212;
+    accent-color: #b5b5b5;
+  }
+  .AppHeader, .Header, .AppHeader-globalBar, .AppHeader-localBar,
+  .gh-header, .pagehead, .file-header, .Box-header, .Box-footer {
+    background-color: #181818 !important;
+    border-color: #303030 !important;
+  }
+  .Box, .file, .markdown-body, .comment-body, .timeline-comment {
+    background-color: #121212 !important;
+    border-color: #303030 !important;
+  }
+  .timeline-comment-header, .js-comment-field, .form-control, .form-select,
+  .input-contrast, .search-input, .QueryBuilder-input, .QueryBuilder-StyledInput {
+    background-color: #202020 !important;
+    color: #e0e0e0 !important;
+    border-color: #3b3b3b !important;
+    caret-color: #eeeeee !important;
+  }
+  .dropdown-menu, .SelectMenu-modal, .Overlay, .Overlay-body,
+  [role="menu"], [role="listbox"] {
+    background-color: #202020 !important;
+    border-color: #3b3b3b !important;
+    color: #e0e0e0 !important;
+  }
+  .UnderlineNav-item[aria-current="page"], .UnderlineNav-item[aria-selected="true"] {
+    border-bottom-color: #d3d3d3 !important;
+  }
+  .UnderlineNav-item[aria-current="page"]::after,
+  .UnderlineNav-item[aria-selected="true"]::after { background-color: #d3d3d3 !important; }
+  .markdown-body pre { background-color: #181818 !important; }
+  .markdown-body :not(pre) > code { background-color: #ffffff0c !important; }
+  .ContributionCalendar-day[data-level="0"] { background-color: #202020 !important; fill: #202020 !important; }
+  .ContributionCalendar-day[data-level="1"] { background-color: #454545 !important; fill: #454545 !important; }
+  .ContributionCalendar-day[data-level="2"] { background-color: #737373 !important; fill: #737373 !important; }
+  .ContributionCalendar-day[data-level="3"] { background-color: #a5a5a5 !important; fill: #a5a5a5 !important; }
+  .ContributionCalendar-day[data-level="4"] { background-color: #dedede !important; fill: #dedede !important; }
+  /* Never override .pl-*, token colors, diff additions/deletions or status tokens. */
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline-color: #b5b5b5 !important;
+  }
+  ::selection { background-color: #454545 !important; color: #ffffff !important; }
+}

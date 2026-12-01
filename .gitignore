@@ -1,0 +1,37 @@
+# Python and development caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Local profiles, archives and environment-owned directories
+/.local/
+/.agents/
+/.codex/
+/.aws/
+/installers/homelet/local-plan.json
+.env
+.env.*
+!.env.example
+
+# Build intermediates and signing material; release files in dist/ are intentional
+build/
+.toolchain/
+signing/
+*.class
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pem

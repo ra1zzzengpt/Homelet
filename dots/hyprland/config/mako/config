@@ -1,0 +1,23 @@
+font=JetBrains Mono 10
+background-color=#000000
+text-color=#dddddd
+border-color=#888888
+border-size=1
+border-radius=0
+padding=6
+margin=4,0
+width=300
+height=80
+default-timeout=5000
+ignore-timeout=0
+icons=0
+markup=0
+anchor=top-right
+outer-margin=28,12,8,8
+max-visible=3
+layer=overlay
+
+# Toggled by the Waybar bell; applies to all notification priorities.
+[mode=do-not-disturb]
+invisible=1
+on-notify=none

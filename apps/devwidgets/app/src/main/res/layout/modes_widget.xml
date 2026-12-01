@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="6dp" android:background="@drawable/widget_bg" android:orientation="horizontal">
+ <LinearLayout android:id="@+id/dev_button" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:background="@drawable/mode_idle" android:contentDescription="Dev mode. Silence notifications and sound, including alarms.">
+  <TextView android:layout_width="wrap_content" android:layout_height="24dp" android:gravity="center" android:text="&lt;/&gt;" android:textColor="#E0E0E0" android:textSize="20sp" android:fontFamily="monospace" android:includeFontPadding="false"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dev" android:textColor="#E0E0E0" android:textSize="10sp" android:includeFontPadding="false"/>
+ </LinearLayout>
+ <LinearLayout android:id="@+id/life_button" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/mode_idle" android:contentDescription="Life mode. Restore notifications and sound.">
+  <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/person_icon" android:importantForAccessibility="no"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Life" android:textColor="#E0E0E0" android:textSize="10sp" android:includeFontPadding="false"/>
+ </LinearLayout>
+</LinearLayout>

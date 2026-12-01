@@ -1,0 +1,42 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          overwrite-settings: false
+      - name: Validate repository and release files
+        run: python scripts/check.py
+      - name: Build themes
+        run: python scripts/build-themes.py
+      - name: Test Homelet in temporary directories
+        run: python installers/homelet/tests/test_installer.py
+      - name: Test DevWidgets without Android SDK
+        run: python apps/devwidgets/tests/run.py

@@ -1,0 +1,10 @@
+{
+  "apps": [
+    {"name": "CLion", "workspace": 1},
+    {"name": "RustRover", "workspace": 2},
+    {"name": "Zen", "workspace": 3},
+    {"name": "Telegram", "workspace": 3},
+    {"name": "Kitty", "workspace": 4},
+    {"name": "WezTerm", "workspace": 4}
+  ]
+}
