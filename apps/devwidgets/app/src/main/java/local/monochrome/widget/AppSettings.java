@@ -39,7 +39,7 @@ final class AppSettings {
             c.deleteSharedPreferences(cacheName(previous));
         }
         StatusWidget.render(c);
-        if (StatusWidget.ids(c).length + CalendarWidget.ids(c).length > 0) RefreshJob.schedule(c);
+        if (StatusWidget.ids(c).length + CalendarWidget.ids(c).length + StreakWidget.ids(c).length > 0) RefreshJob.schedule(c);
         RefreshJob.request(c, true);
     }
     private static String cacheName(Snapshot config) {

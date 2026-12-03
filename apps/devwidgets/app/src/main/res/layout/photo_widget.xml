@@ -1,0 +1,9 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+ <ImageView android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+ <TextView android:id="@+id/photo_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:gravity="center" android:text="Photos\nTap to choose your moments" android:textColor="#E6E6E6" android:textSize="18sp" android:padding="24dp" />
+ <LinearLayout android:id="@+id/photo_touch_zones" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:visibility="gone" android:baselineAligned="false">
+  <TextView android:id="@+id/photo_previous" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="@android:color/transparent" android:clickable="true" android:focusable="true" android:contentDescription="Previous photo" />
+  <TextView android:id="@+id/photo_open" android:layout_width="0dp" android:layout_weight="2" android:layout_height="match_parent" android:background="@android:color/transparent" android:clickable="true" android:focusable="true" android:contentDescription="Open photo full screen" />
+  <TextView android:id="@+id/photo_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="@android:color/transparent" android:clickable="true" android:focusable="true" android:contentDescription="Next photo" />
+ </LinearLayout>
+</FrameLayout>

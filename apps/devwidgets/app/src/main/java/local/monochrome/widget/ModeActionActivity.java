@@ -14,13 +14,13 @@ public class ModeActionActivity extends Activity {
             String action = getIntent().getAction();
             if ("DEV".equals(action) || "LIFE".equals(action)) {
                 if (!ModeController.hasAccess(this)) {
-                    Toast.makeText(this, "Allow Do Not Disturb access, then tap Dev or Life again.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Allow Do Not Disturb access, then tap Code or Life again.", Toast.LENGTH_LONG).show();
                     startActivity(new Intent(this, MainActivity.class));
                 } else {
                     try {
                         boolean dev = "DEV".equals(action);
                         ModeController.apply(this, dev);
-                        Toast.makeText(this, dev ? "Dev mode enabled" : "Sound restored. Dev mode off.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, dev ? "Code mode enabled" : "Code mode off. Notification interruptions allowed.", Toast.LENGTH_SHORT).show();
                         if (!dev) {
                             // Android applies Zen changes asynchronously. Avoid mistaking our own
                             // rule's old state for a different active mode immediately after Life.
@@ -39,7 +39,7 @@ public class ModeActionActivity extends Activity {
                             return;
                         }
                     } catch (RuntimeException e) {
-                        Toast.makeText(this, "Could not finish switching. Check access and try Life to restore sound.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Could not finish switching. Check access and try Life to stop notification suppression.", Toast.LENGTH_LONG).show();
                         startActivity(new Intent(this, MainActivity.class));
                     }
                 }

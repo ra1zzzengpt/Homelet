@@ -21,7 +21,8 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private final Handler handler = new Handler();
-    private View preview, miniPreview, modePreview;
+    private View preview, miniPreview, modePreview, photoPreview, streakPreview;
+    private int photoPreviewIndex, photoPreviewGeneration;
     private TextView modeStatus;
     private Button access;
     private final Runnable tick = new Runnable() {
@@ -46,8 +47,18 @@ public class MainActivity extends Activity {
             });
         }
         text(root, "DevWidgets", 28, "#E0E0E0");
-        text(root, "Your activity. Your focus.", 15, "#A0A0A0");
+        text(root, "Your moments. Your activity. Your focus.", 15, "#A0A0A0");
         button(root, "GitHub and server settings", v -> startActivity(new Intent(this, SettingsActivity.class)));
+        button(root, "Widget shapes", v -> startActivity(new Intent(this, AppearanceActivity.class)));
+        text(root, "Photos · 2 × 2 and larger", 18, "#E0E0E0");
+        text(root, "Your photos in soft clock-inspired shapes. Monochrome, automatic rotation and an archive of your originals.", 14, "#A0A0A0");
+        photoPreview = getLayoutInflater().inflate(R.layout.photo_widget, root, false);
+        root.addView(photoPreview, new LinearLayout.LayoutParams(-1, dp(230)));
+        photoPreview.findViewById(R.id.photo_empty).setOnClickListener(v -> startActivity(new Intent(this, PhotoSettingsActivity.class)));
+        photoPreview.findViewById(R.id.photo_previous).setOnClickListener(v -> { photoPreviewIndex--; renderPhotoPreview(); });
+        photoPreview.findViewById(R.id.photo_next).setOnClickListener(v -> { photoPreviewIndex++; renderPhotoPreview(); });
+        button(root, "Choose photos & customize", v -> startActivity(new Intent(this, PhotoSettingsActivity.class)));
+        button(root, "Add Photos", v -> pin(PhotoWidget.class));
         text(root, "GitHub + Server · 4 × 2", 18, "#E0E0E0");
         preview = getLayoutInflater().inflate(R.layout.widget, root, false);
         root.addView(preview, new LinearLayout.LayoutParams(-1, dp(156)));
@@ -65,14 +76,20 @@ public class MainActivity extends Activity {
         root.addView(miniPreview, new LinearLayout.LayoutParams(dp(164), dp(82)));
         miniPreview.findViewById(R.id.mini_graph).setOnClickListener(v -> refresh());
         button(root, "Add Contributions", v -> pin(CalendarWidget.class));
-        text(root, "Only the squares: 13 weeks of your GitHub activity. Tap to refresh. Brighter means more contributions; outlines mean no data. A dimmed grid is cached after a failed update.", 14, "#A0A0A0");
+        text(root, "Only the squares: 26 weeks of your GitHub activity. Tap to refresh. Brighter means more contributions; outlines mean no data. A dimmed grid is cached after a failed update.", 14, "#A0A0A0");
 
-        text(root, "Dev / Life · 2 × 1", 18, "#E0E0E0");
+        text(root, "GitHub streak · 1 × 1", 18, "#E0E0E0");
+        streakPreview = getLayoutInflater().inflate(R.layout.streak_widget, root, false);
+        root.addView(streakPreview, new LinearLayout.LayoutParams(dp(82), dp(82)));
+        streakPreview.setOnClickListener(v -> refresh());
+        button(root, "Add GitHub streak", v -> pin(StreakWidget.class));
+        text(root, "Consecutive days with GitHub contributions. Today's empty day does not break yesterday's streak. A + means the available history only proves a minimum.", 14, "#A0A0A0");
+        text(root, "Code / Life · 2 × 1", 18, "#E0E0E0");
         modePreview = getLayoutInflater().inflate(R.layout.modes_widget, root, false);
         root.addView(modePreview, new LinearLayout.LayoutParams(dp(164), dp(82)));
         modePreview.findViewById(R.id.dev_button).setOnClickListener(v -> mode(true));
         modePreview.findViewById(R.id.life_button).setOnClickListener(v -> mode(false));
-        button(root, "Add Dev / Life", v -> pin(ModeWidget.class));
+        button(root, "Add Code / Life", v -> pin(ModeWidget.class));
         modeStatus = text(root, "", 14, "#E0E0E0");
         access = button(root, "Allow Do Not Disturb access", v -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
@@ -82,8 +99,8 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent("android.settings.ZEN_MODE_SETTINGS")); }
             catch (RuntimeException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
         });
-        text(root, "Dev hides notification interruptions and mutes ringing, vibration, media, alarms and system sounds. Allow Do Not Disturb access once, then tap Dev again. Alarms are also silenced while Dev is active.", 14, "#A0A0A0");
-        text(root, "Life turns off DevWidgets' mode and restores sound levels. Previously silent streams use a modest 25% level. Other Android modes may still block notifications; Life will open their settings if needed. DND bypass exceptions, emergency alerts, ongoing-call audio and protected system behavior cannot be fully controlled by an app.", 14, "#A0A0A0");
+        text(root, "Code suppresses notification sounds, vibration and visual interruptions. Music, videos, games, alarms and calls remain allowed. Code and Life never change volume sliders or the ringer setting. Allow Do Not Disturb access once, then tap Code.", 14, "#A0A0A0");
+        text(root, "Life turns off this app's notification suppression. Other Android modes and DND bypass exceptions remain controlled by Android. If version 4.0 previously muted your audio, restore volume with Android's volume controls; this version does not adjust it.", 14, "#A0A0A0");
         text(root, "GitHub calendars refresh about every 30 minutes; Android may delay updates to save battery. Manual refresh has a 15-second cooldown. Server checks only open a TCP connection to your configured endpoint, without logging in. An open port does not guarantee service health. No ads or analytics.", 13, "#A0A0A0");
     }
     private void pin(Class<?> provider) {
@@ -93,7 +110,7 @@ public class MainActivity extends Activity {
     }
     private void mode(boolean dev) { startActivity(new Intent(this, ModeActionActivity.class).setAction(dev ? "DEV" : "LIFE")); }
     private Button button(LinearLayout root, String title, View.OnClickListener action) {
-        Button b = new Button(this); b.setText(title); b.setOnClickListener(action); root.addView(b); return b;
+        return PhotoUi.button(this, root, title, action);
     }
     private TextView text(LinearLayout root, String value, int size, String color) {
         TextView v = new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(Color.parseColor(color));
@@ -111,11 +128,44 @@ public class MainActivity extends Activity {
         ((TextView)preview.findViewById(R.id.server)).setText(config.host.isEmpty() ? "Set up" : StatusWidget.server(p));
         ((TextView)preview.findViewById(R.id.server_time)).setText(StatusWidget.serverTime(p));
         ((ImageView)miniPreview.findViewById(R.id.mini_graph)).setImageBitmap(ContributionGraph.mini(p.getString("calendar", ""), !p.getString("github_error", "").isEmpty()));
+        ((TextView)streakPreview.findViewById(R.id.streak_number)).setText(config.username.isEmpty() ? "—" : StreakWidget.result(p).display());
+        ((TextView)streakPreview.findViewById(R.id.streak_detail)).setText(config.username.isEmpty() ? "Set up" : StreakWidget.caption(p));
         modeStatus.setText(ModeController.status(this));
         access.setText(ModeController.hasAccess(this) ? "Manage Do Not Disturb access" : "Allow Do Not Disturb access");
         modePreview.findViewById(R.id.dev_button).setBackgroundResource(ModeController.devActive(this) ? R.drawable.mode_active : R.drawable.mode_idle);
         modePreview.findViewById(R.id.life_button).setBackgroundResource(ModeController.lifeActive(this) ? R.drawable.mode_active : R.drawable.mode_idle);
     }
-    @Override public void onStart() { super.onStart(); handler.post(tick); RefreshJob.request(this); ModeWidget.render(this); }
+    private void renderPhotoPreview() {
+        java.util.List<java.io.File> photos = PhotoStore.files(this);
+        photoPreview.findViewById(R.id.photo_empty).setVisibility(photos.isEmpty() ? View.VISIBLE : View.GONE);
+        int generation = ++photoPreviewGeneration;
+        photoPreview.findViewById(R.id.photo_touch_zones).setVisibility(photos.isEmpty() ? View.GONE : View.VISIBLE);
+        if (photos.isEmpty()) { ((ImageView) photoPreview.findViewById(R.id.photo)).setImageDrawable(null); return; }
+        photoPreviewIndex = PhotoRotation.index(photoPreviewIndex, 0, photos.size());
+        java.io.File file = photos.get(photoPreviewIndex);
+        String shape = PhotoStore.prefs(this).getString("shape", "Rounded");
+        boolean mono = PhotoStore.prefs(this).getBoolean("mono", false);
+        PhotoRenderer.PREVIEWS.execute(() -> {
+            try {
+                android.graphics.Bitmap b = PhotoRenderer.render(file, 640, 460, shape, mono);
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && generation == photoPreviewGeneration) {
+                        ((ImageView) photoPreview.findViewById(R.id.photo)).setImageBitmap(b);
+                        photoPreview.findViewById(R.id.photo_open).setOnClickListener(v -> startActivity(new Intent(this, PhotoViewerActivity.class).putExtra("photo", file.getName())));
+                    } else b.recycle();
+                });
+            } catch (Exception | OutOfMemoryError ignored) {
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && generation == photoPreviewGeneration) {
+                        photoPreview.findViewById(R.id.photo_empty).setVisibility(View.VISIBLE);
+                        photoPreview.findViewById(R.id.photo_open).setOnClickListener(v -> startActivity(new Intent(this, PhotoSettingsActivity.class)));
+                    }
+                });
+            }
+        });
+    }
+    @Override public void onStart() { super.onStart(); renderPhotoPreview();
+        WidgetAppearance.preview(this,preview,"status"); WidgetAppearance.preview(this,miniPreview,"calendar");
+        WidgetAppearance.preview(this,modePreview,"modes"); WidgetAppearance.preview(this,streakPreview,"streak"); handler.post(tick); RefreshJob.request(this); ModeWidget.render(this); }
     @Override public void onStop() { handler.removeCallbacks(tick); super.onStop(); }
 }

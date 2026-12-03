@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.TreeMap;
 
 final class ContributionGraph {
-    private static final int[] COLORS = {0xff292929, 0xff505050, 0xff797979, 0xffababab, 0xffe0e0e0};
+    private static final int[] COLORS = {0xff343434, 0xff505050, 0xff797979, 0xffababab, 0xffe0e0e0};
     private static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     private static String cachedKey;
     private static Bitmap cachedBitmap;
@@ -21,7 +21,7 @@ final class ContributionGraph {
         TreeMap<LocalDate, Integer> days = Contributions.decode(data);
         Bitmap bitmap = Bitmap.createBitmap(766, 228, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.drawColor(0xff181818);
+
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         paint.setTextSize(20);
@@ -49,14 +49,14 @@ final class ContributionGraph {
                 // Unknown days are outlines, never shown as confirmed zero activity.
                 paint.setStyle(level == null ? Paint.Style.STROKE : Paint.Style.FILL);
                 paint.setStrokeWidth(2);
-                paint.setColor(level == null ? 0xff363636 : COLORS[level]);
+                paint.setColor(level == null ? 0xff5A5A5A : COLORS[level]);
                 float x = 38 + week * 28, y = 34 + row * 28;
-                canvas.drawRoundRect(x, y, x+21, y+21, 4, 4, paint);
+                canvas.drawRoundRect(x, y, x+21, y+21, 6, 6, paint);
             }
         }
         paint.setStyle(Paint.Style.FILL);
         if (days.isEmpty()) {
-            paint.setColor(0xe6181818);
+            paint.setColor(0xe6242424);
             canvas.drawRect(34, 30, 766, 227, paint);
             paint.setColor(Color.LTGRAY);
             paint.setTextAlign(Paint.Align.CENTER);
@@ -74,21 +74,21 @@ final class ContributionGraph {
         String key = today + ":" + stale + ":" + data;
         if (key.equals(miniKey)) return miniBitmap;
         TreeMap<LocalDate, Integer> days = Contributions.decode(data);
-        Bitmap bitmap = Bitmap.createBitmap(366, 198, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(626, 170, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.drawColor(0xff181818);
+
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        LocalDate start = Contributions.start(today, 13);
-        for (int week=0; week<13; week++) for (int row=0; row<7; row++) {
+        LocalDate start = Contributions.start(today, 26);
+        for (int week=0; week<26; week++) for (int row=0; row<7; row++) {
             LocalDate day = start.plusDays(week*7+row);
             if (day.isAfter(today)) continue;
             Integer level = days.get(day);
             p.setStyle(level == null ? Paint.Style.STROKE : Paint.Style.FILL);
             p.setStrokeWidth(2);
-            p.setColor(level == null ? 0xff363636 : COLORS[level]);
+            p.setColor(level == null ? 0xff5A5A5A : COLORS[level]);
             p.setAlpha(stale ? 150 : 255);
-            float x = 4+week*28, y = 4+row*28;
-            canvas.drawRoundRect(x, y, x+21, y+21, 4, 4, p);
+            float x = 3+week*24, y = 3+row*24;
+            canvas.drawRoundRect(x, y, x+20, y+20, 5, 5, p);
         }
         miniKey = key;
         miniBitmap = bitmap;

@@ -24,15 +24,16 @@ public class CalendarWidget extends AppWidgetProvider {
         SharedPreferences p = AppSettings.cache(c, snapshot);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.calendar_widget);
         v.setImageViewBitmap(R.id.mini_graph, ContributionGraph.mini(p.getString("calendar", ""), !p.getString("github_error", "").isEmpty()));
-        v.setContentDescription(R.id.mini_graph, "GitHub " + config.username + " contributions, 13 weeks. " + StatusWidget.githubTime(p) + ". Tap to refresh.");
+        v.setContentDescription(R.id.mini_graph, "GitHub " + config.username + " contributions, 26 weeks. " + StatusWidget.githubTime(p) + ". Tap to refresh.");
         v.setOnClickPendingIntent(R.id.mini_graph, PendingIntent.getBroadcast(c, 1,
             new Intent(c, StatusWidget.class).setAction(StatusWidget.REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         if (config.username.isEmpty()) v.setOnClickPendingIntent(R.id.mini_graph, PendingIntent.getActivity(c, 3, new Intent(c, SettingsActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        AppWidgetManager.getInstance(c).updateAppWidget(ids, v);
+        WidgetAppearance.update(c, ids, v, "calendar");
     }
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         render(c); RefreshJob.schedule(c); RefreshJob.request(c);
     }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) { render(c); }
     @Override public void onEnabled(Context c) { RefreshJob.schedule(c); }
-    @Override public void onDisabled(Context c) { if (StatusWidget.ids(c).length == 0) RefreshJob.cancel(c); }
+    @Override public void onDisabled(Context c) { if (StatusWidget.ids(c).length + StreakWidget.ids(c).length == 0) RefreshJob.cancel(c); }
 }

@@ -1,0 +1,2 @@
+package android.service.notification;
+public class Condition {public static final int STATE_TRUE=1,STATE_FALSE=0;public final int state;public Condition(android.net.Uri uri,String text,int state){this.state=state;}}

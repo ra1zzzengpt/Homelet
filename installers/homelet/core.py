@@ -301,7 +301,9 @@ def artifact_files(components):
         if component=='android':
             import xml.etree.ElementTree as ET
             version=ET.parse(ROOT/'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
-            files.append(ROOT/'apps/devwidgets/dist'/f'DevWidgets-{version}.apk')
+            dist=ROOT/'apps/devwidgets/dist'
+            standalone=dist/f'DevWidgets-{version}-standalone.apk'
+            files.append(standalone if standalone.is_file() else dist/f'DevWidgets-{version}.apk')
     for path in files:
         if not path.is_file(): raise ValueError('Не найден готовый файл: '+str(path))
     return files

@@ -1,3 +1,7 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="8dp" android:background="@drawable/widget_bg">
- <ImageView android:id="@+id/mini_graph" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="GitHub contributions over 13 weeks. Tap to refresh." />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+ <ImageView android:id="@+id/widget_surface" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_bg" android:importantForAccessibility="no" />
+<FrameLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="6dp">
+ <ImageView android:id="@+id/mini_graph" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="GitHub contributions over 26 weeks. Tap to refresh." />
+</FrameLayout>
+
 </FrameLayout>

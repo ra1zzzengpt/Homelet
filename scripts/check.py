@@ -75,7 +75,7 @@ def main():
                 raise ValueError(f'Checksum mismatch: {name}')
         version = ET.parse(ROOT / 'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get(
             '{http://schemas.android.com/apk/res/android}versionName')
-        if f'DevWidgets-{version}.apk' not in (dist / 'SHA256SUMS').read_text():
+        if not any(name in (dist / 'SHA256SUMS').read_text() for name in (f'DevWidgets-{version}.apk', f'DevWidgets-{version}-standalone.apk')):
             raise ValueError('Current APK is missing from SHA256SUMS')
     except (OSError, ValueError, ET.ParseError) as error:
         errors.append(str(error))

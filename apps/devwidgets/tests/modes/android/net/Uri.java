@@ -1,0 +1,2 @@
+package android.net;
+public class Uri {private String value;private Uri(String s){value=s;}public static Uri parse(String s){return new Uri(s);}public boolean equals(Object other){return other instanceof Uri && value.equals(((Uri)other).value);}public int hashCode(){return value.hashCode();}}

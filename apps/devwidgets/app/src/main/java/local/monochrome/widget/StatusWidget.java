@@ -58,8 +58,9 @@ public class StatusWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.github_link, profile);
         v.setOnClickPendingIntent(R.id.contributions, profile);
         v.setOnClickPendingIntent(R.id.server_address, PendingIntent.getActivity(c, 3, new Intent(c, SettingsActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        AppWidgetManager.getInstance(c).updateAppWidget(ids(c), v);
+        WidgetAppearance.update(c, ids(c), v, "status");
         CalendarWidget.render(c);
+        StreakWidget.render(c);
     }
     @Override public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
@@ -68,6 +69,7 @@ public class StatusWidget extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         render(c); RefreshJob.schedule(c); RefreshJob.request(c);
     }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) { render(c); }
     @Override public void onEnabled(Context c) { RefreshJob.schedule(c); }
-    @Override public void onDisabled(Context c) { if (CalendarWidget.ids(c).length == 0) RefreshJob.cancel(c); }
+    @Override public void onDisabled(Context c) { if (CalendarWidget.ids(c).length + StreakWidget.ids(c).length == 0) RefreshJob.cancel(c); }
 }

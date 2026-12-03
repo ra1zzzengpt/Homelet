@@ -40,3 +40,5 @@ jobs:
         run: python installers/homelet/tests/test_installer.py
       - name: Test DevWidgets without Android SDK
         run: python apps/devwidgets/tests/run.py
+      - name: Test DevWidgets release automation
+        run: python apps/devwidgets/tests/release_test.py

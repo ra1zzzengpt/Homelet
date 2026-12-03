@@ -33,6 +33,17 @@ class InstallerTest(unittest.TestCase):
             packages.assert_called_once()
             return backup
 
+    def test_android_standalone_artifact(self):
+        manifest=self.root/'apps/devwidgets/app/src/main/AndroidManifest.xml'
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionName="4.4" />')
+        dist=self.root/'apps/devwidgets/dist';dist.mkdir()
+        original=dist/'DevWidgets-4.4.apk';original.write_bytes(b'original fixture')
+        with patch.object(core,'ROOT',self.root):
+            self.assertEqual(core.artifact_files(['android']),[original])
+            standalone=dist/'DevWidgets-4.4-standalone.apk';standalone.write_bytes(b'standalone fixture')
+            self.assertEqual(core.artifact_files(['android']),[standalone])
+
     def test_user_input(self):
         self.assertEqual(core.validate_user(' octocat ','[2001:db8::1]',2222),('octocat','2001:db8::1',2222))
         self.assertEqual(core.validate_user('','',22),('','',22))

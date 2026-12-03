@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 
 // These collaborators deliberately perform no UI, network or scheduling work.
 class StatusWidget { static int[] ids(Context c){return new int[0];} static void render(Context c){} }
+class StreakWidget { static int[] ids(Context c){return new int[0];} }
 class CalendarWidget { static int[] ids(Context c){return new int[0];} }
 class RefreshJob { static void schedule(Context c){} static void request(Context c,boolean force){} }
 
