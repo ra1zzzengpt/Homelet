@@ -3,6 +3,7 @@
 ```text
 .
 ├── apps/devwidgets/      # Android: приложение, виджеты, тесты и APK
+├── apps/license-header/  # JetBrains: плагин шапки лицензии
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM
 ├── themes/
 │   ├── clion/           # Плагин и цветовая схема

@@ -42,6 +42,19 @@ python3 apps/devwidgets/build.py --offline
 
 Каталог `apps/devwidgets/signing/` содержит локальный ключ и пароль. Сборка на новом checkout создаёт собственный ключ: такой APK не обновит уже установленную версию с другой подписью. Для совместимого релиза нужен прежний ключ; его не нужно добавлять в Git или исходный ZIP. Старые сборки можно держать в `.local/archive/` или публиковать вручную в GitHub Releases.
 
+## Плагин License Header
+
+```sh
+cd apps/license-header
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
+```
+
+Нужен JDK 21; Gradle скачивается через wrapper. Тесты запускаются той же командой
+`build`. Готовый архив — `build/distributions/license-header-1.0.0.zip`; его
+устанавливают через **Settings → Plugins → Install Plugin from Disk**. Подробности
+и описание пресетов: [apps/license-header](../apps/license-header/README.md).
+
 ## Установщик
 
 ```sh

@@ -1,0 +1,62 @@
+<idea-plugin>
+  <id>dev.homelet.license-header</id>
+  <name>License Header</name>
+  <version>1.0.0</version>
+  <vendor url="https://github.com/devnull/Homelet">Homelet</vendor>
+
+  <description><![CDATA[
+    <p>Adds a <b>License Header</b> button to the main toolbar, the editor context menu,
+    and the Tools menu. The dialog lets you edit the header text directly, preview how it
+    will look in the current file, and insert it at the top of the file.</p>
+
+    <p>It can also apply the header to the whole project, with a selectable list of file
+    extensions so you only touch the files you want.</p>
+
+    <p>Built-in presets: GNU GPL v2.0, GNU GPL v3.0, GNU LGPL v3.0, MIT, Apache 2.0,
+    BSD 3-Clause, Mozilla MPL 2.0, Unlicense, and a copyright-only notice.</p>
+
+    <p>Your own presets can be saved, updated, and deleted. They are kept in the IDE
+    configuration directory. Templates support the placeholders <code>{{YEAR}}</code>,
+    <code>{{AUTHOR}}</code>, <code>{{PROJECT}}</code>, and <code>{{FILE}}</code>.</p>
+
+    <p>The plugin detects the comment syntax of the current file: block comments for
+    Java, Kotlin, C/C++, JavaScript, CSS, XML/HTML, and line comments for Python, shell,
+    YAML, SQL, Rust, Go, and many others. Shebangs, XML declarations, and HTML doctypes
+    are preserved above the header.</p>
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <applicationService serviceImplementation="dev.homelet.licenseheader.LicensePresetService"/>
+  </extensions>
+
+  <actions>
+    <action id="LicenseHeader.Insert"
+            class="dev.homelet.licenseheader.LicenseHeaderAction"
+            text="License Header..."
+            description="Insert or edit a license header in the current file"
+            icon="/icons/license.svg">
+      <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift L"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+      <add-to-group group-id="MainToolbar" anchor="last"/>
+    </action>
+
+    <action id="LicenseHeader.ApplyToProject"
+            class="dev.homelet.licenseheader.ApplyProjectLicenseHeaderAction"
+            text="Apply License Header to Project..."
+            description="Apply a license header to all project files matching selected extensions"
+            icon="/icons/license.svg">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+    </action>
+  </actions>
+
+  <change-notes><![CDATA[
+    <ul>
+      <li>Initial release: editable header, built-in license presets, custom presets,
+      comment-style preview, and safe insertion.</li>
+    </ul>
+  ]]></change-notes>
+</idea-plugin>

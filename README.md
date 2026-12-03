@@ -17,6 +17,7 @@
 | Zen и оформление сайтов | [themes/zen](themes/zen/README.md) |
 | Firefox и оформление сайтов | [themes/firefox](themes/firefox/README.md) |
 | Android-виджеты DevWidgets | [apps/devwidgets](apps/devwidgets/README.md) |
+| Плагин License Header для JetBrains IDE | [apps/license-header](apps/license-header/README.md) |
 | Общий установщик Homelet | [installers/homelet](installers/homelet/README.md) |
 
 ## Установка
