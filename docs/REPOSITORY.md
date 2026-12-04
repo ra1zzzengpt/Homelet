@@ -4,6 +4,7 @@
 .
 ├── apps/devwidgets/      # Android: приложение, виджеты, тесты и APK
 ├── apps/license-header/  # JetBrains: плагин шапки лицензии
+├── apps/server-agent/    # Метрики сервера для Waybar: Docker и JSON API
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM
 ├── themes/
 │   ├── clion/           # Плагин и цветовая схема

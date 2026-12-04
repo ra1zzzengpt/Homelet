@@ -1,4 +1,9 @@
 {
   "host": "server.example.org",
-  "port": 22
+  "port": 22,
+  "agent_url": "http://server.example.org:8787",
+  "token": "replace-with-the-agent-token",
+  "verify_tls": true,
+  "fallback": true,
+  "timeout": 3
 }

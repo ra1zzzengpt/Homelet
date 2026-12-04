@@ -1,7 +1,7 @@
 {
   "version": 1,
   "components": ["dots", "zen", "firefox", "clion", "rustrover", "telegram", "android"],
-  "user": {"github": "", "host": "", "port": 22},
+  "user": {"github": "", "host": "", "port": 22, "agent_url": "", "agent_token": ""},
   "browser": "zen",
   "file_manager": "nautilus",
   "weather": null,

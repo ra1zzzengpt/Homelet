@@ -50,6 +50,22 @@ window#waybar {
     background: #222222;
 }
 
+/* Server agent: white/grey states, dimmed when the agent is unreachable. */
+#custom-ssh.offline {
+    color: #666666;
+}
+#custom-ssh.warn {
+    color: #ffffff;
+}
+#custom-ssh.critical {
+    color: #ffffff;
+    background: #333333;
+    border-bottom: 1px solid #ffffff;
+}
+#custom-ssh:hover {
+    background: #222222;
+}
+
 /* Launch the development layout beside the workspace numbers. */
 #custom-session {
     padding: 0 7px;

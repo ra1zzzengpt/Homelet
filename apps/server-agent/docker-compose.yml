@@ -1,0 +1,56 @@
+# Homelet server agent.
+#
+# Build and push the image from the machine where you develop:
+#   docker build -t ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest .
+#   docker push ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest
+#
+# On the server, set AGENT_IMAGE in .env, for example:
+#   AGENT_IMAGE=ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest
+# then:
+#   docker compose pull
+#   docker compose up -d
+#
+# The agent listens on AGENT_PORT (8787 by default). Forward that host port on
+# the router/firewall to reach http://SERVER_IP:8787 from the laptop.
+services:
+  homelet-agent:
+    image: ${AGENT_IMAGE:?set AGENT_IMAGE in .env}
+    # build: .   # uncomment to build locally instead of pulling
+    container_name: homelet-agent
+    restart: unless-stopped
+    environment:
+      # Set AGENT_TOKEN (recommended) or AGENT_TOKEN_FILE for a Docker secret.
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      AGENT_TOKEN_FILE: ${AGENT_TOKEN_FILE:-}
+      AGENT_PORT: ${AGENT_PORT:-8787}
+      AGENT_INTERVAL: ${AGENT_INTERVAL:-3}
+      AGENT_PROC_ROOT: /host/proc
+      AGENT_SYS_ROOT: /host/sys
+      AGENT_HOST_ROOT: /host/root
+      AGENT_DOCKER_SOCKET: /var/run/docker.sock
+    ports:
+      # Host bind and port. Forward this port on the router/firewall.
+      - "${AGENT_BIND:-0.0.0.0}:${AGENT_PORT:-8787}:${AGENT_PORT:-8787}"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+      - ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      # Optional Docker secret: mount it and set AGENT_TOKEN_FILE in .env.
+      # - ./secrets:/run/secrets:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 5s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${AGENT_PORT:-8787}/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

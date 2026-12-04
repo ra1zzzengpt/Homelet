@@ -67,6 +67,49 @@ cp -a dots/hyprland/config/{hypr,waybar,kitty,fuzzel,mako} "${XDG_CONFIG_HOME:-$
 hyprland --verify-config -c "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
 ```
 
+### Агент сервера для виджета SSH
+
+Сам по себе виджет проверяет только TCP/SSH-banner. Чтобы видеть CPU, RAM, диски
+и Docker-контейнеры, задеплой на сервере агент из
+[`apps/server-agent`](apps/server-agent/README.md). Образ собирается на основном
+ПК и публикуется в registry:
+
+```sh
+cd apps/server-agent
+docker build -t ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest .
+docker push ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
+```
+
+На сервере:
+
+```sh
+cd apps/server-agent
+cp .env.example .env
+# В .env: AGENT_IMAGE=ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
+#         AGENT_TOKEN=... (например, openssl rand -hex 32)
+chmod 600 .env
+docker compose pull && docker compose up -d
+```
+
+Агент слушает порт `AGENT_PORT` (по умолчанию `8787`) и публикует его на хосте.
+Именно этот порт нужно пробросить на роутере; адрес для виджета:
+`http://IP-СЕРВЕРА:8787`. Затем на ноутбуке:
+
+```sh
+python3 ~/.config/waybar/server_status.py --pair http://server.example.org:8787
+```
+
+Команда спросит токен (ввод скрыт), проверит агент и запишет
+`~/.config/waybar/ssh.json` и `~/.config/waybar/agent.token` с правами `600`.
+`agent_url` — это адрес HTTP-агента, а не SSH; `host` и `port` в `ssh.json`
+остаются для резервной проверки SSH. Вручную можно указать `token`,
+`token_file`, `token_command` или переменную `HOMELET_AGENT_TOKEN`.
+
+Агент отдаёт данные по HTTP с токеном; для доступа из интернета используй
+приватную сеть или reverse proxy с HTTPS. Если `agent_url` не указан, виджет
+продолжит работать как раньше — только проверка SSH. Подробности, переменные и
+ограничения: [apps/server-agent/README.md](apps/server-agent/README.md).
+
 ## SDDM — тема экрана входа
 
 Для уже используемого SDDM:

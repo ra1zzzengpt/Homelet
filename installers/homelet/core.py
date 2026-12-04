@@ -14,6 +14,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,6 +62,20 @@ def validate_plan(plan):
         raise ValueError('Выберите хотя бы один компонент.')
     user = plan.setdefault('user', {})
     user['github'], user['host'], user['port'] = validate_user(user.get('github', ''), user.get('host', ''), user.get('port', 22))
+    agent_url = str(user.get('agent_url') or '').strip()
+    if agent_url:
+        parsed = urlsplit(agent_url)
+        if (parsed.scheme not in ('http', 'https') or not parsed.netloc or parsed.username
+                or parsed.password or parsed.query or parsed.fragment or len(agent_url) > 300):
+            raise ValueError('Агент: укажите http:// или https:// адрес без параметров и учётных данных.')
+        agent_url = agent_url.rstrip('/')
+    agent_token = user.get('agent_token') or ''
+    if not isinstance(agent_token, str):
+        raise ValueError('Токен агента должен быть строкой.')
+    agent_token = agent_token.strip()
+    if len(agent_token) > 512 or any(ord(char) < 32 or ord(char) == 127 for char in agent_token):
+        raise ValueError('Токен агента: не более 512 символов без управляющих знаков.')
+    user['agent_url'], user['agent_token'] = agent_url, agent_token
     if plan.get('browser', 'zen') not in ('zen', 'firefox'):
         raise ValueError('Браузер должен быть zen или firefox.')
     if plan.get('file_manager', 'nautilus') not in ('nautilus', 'thunar', 'dolphin'):
@@ -220,13 +235,20 @@ def prepare_dots(plan, destination):
     shutil.copytree(ROOT/'dots/hyprland/config',destination,ignore=ignored)
     user=plan['user'];bar=destination/'waybar'
     (bar/'github.json').write_text(json.dumps({'username':user['github']},indent=2)+'\n')
-    (bar/'ssh.json').write_text(json.dumps({'host':user['host'],'port':user['port']},indent=2)+'\n')
+    ssh={'host':user['host'],'port':user['port']}
+    if user.get('agent_url'):ssh['agent_url']=user['agent_url']
+    if user.get('agent_token'):
+        token_file=bar/'agent.token'
+        token_file.write_text(user['agent_token']+'\n')
+        token_file.chmod(0o600)
+        ssh['token_file']=token_file.name
+    (bar/'ssh.json').write_text(json.dumps(ssh,indent=2)+'\n')
     if plan.get('weather'): (bar/'weather.json').write_text(json.dumps(plan['weather'],ensure_ascii=False,indent=2)+'\n')
     rows=plan.get('session',default_session(plan.get('browser','zen')))
     (bar/'session.json').write_text(json.dumps({'apps':rows},indent=2)+'\n')
     cfg=json.loads((bar/'config.jsonc').read_text())
     if not user['github']: cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/github']
-    if not user['host']: cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/ssh']
+    if not (user['host'] or user.get('agent_url')): cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/ssh']
     if not plan.get('weather'): cfg['group/date-weather']['modules'].remove('custom/weather')
     if not rows: cfg['modules-left']=[x for x in cfg['modules-left'] if x!='custom/session']
     cfg['custom/session']['tooltip-format']='Start development session\n'+'\n'.join(f"{r['workspace']} · {r['name']}" for r in rows)

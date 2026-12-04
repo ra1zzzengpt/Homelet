@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,24 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(core.validate_user('','',22),('','',22))
         for user,host,port in [('bad--name','',22),('https://github.com/a','',22),('','[::1',22),('','https://example.org',22),('','999.1.2.3',22),('','example.org:22',22),('','example.org',0),('','example.org',65536)]:
             with self.subTest((user,host,port)),self.assertRaises(ValueError):core.validate_user(user,host,port)
+
+    def test_agent_settings(self):
+        self.plan['user']['agent_url']='http://server.example.org:8787/'
+        self.plan['user']['agent_token']=' secret '
+        plan=core.validate_plan(self.plan)
+        self.assertEqual(plan['user']['agent_url'],'http://server.example.org:8787')
+        self.assertEqual(plan['user']['agent_token'],'secret')
+        destination=self.root/'agent';core.prepare_dots(plan,destination)
+        ssh=json.loads((destination/'waybar/ssh.json').read_text())
+        self.assertEqual(ssh,{'host':'server.example.org','port':443,
+                              'agent_url':'http://server.example.org:8787',
+                              'token_file':'agent.token'})
+        token=destination/'waybar/agent.token'
+        self.assertEqual(token.read_text(),'secret\n')
+        self.assertEqual(stat.S_IMODE(token.stat().st_mode),0o600)
+        for agent_url in ('ftp://server','http://user:pass@server','http://server/?query=1'):
+            with self.subTest(agent_url),self.assertRaises(ValueError):
+                core.validate_plan(dict(copy.deepcopy(self.plan),user={'host':'server.example.org','port':22,'agent_url':agent_url}))
 
     def test_invalid_plan(self):
         for change in [dict(packages='false'),dict(monitor={'name':'x"; os.exit()','scale':1}),dict(session=[{'name':'Kitty','workspace':1}]*2),dict(ide_versions={'clion':'../elsewhere'})]:

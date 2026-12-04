@@ -72,15 +72,22 @@ def wizard(saved, config):
     print('\nШаг 2/5 · Ваши данные (пустые поля отключают соответствующие проверки)')
     prior=saved.get('user',{})
     github,host,port=core.validate_user(prior.get('github',''),prior.get('host',''),prior.get('port',22))
+    agent_url,agent_token='',''
     if 'android' in components:print('В DevWidgets данные задаются на телефоне в GitHub and server settings; APK общий для всех.')
     while 'dots' in components:
         try:
             github=optional('GitHub username',prior.get('github',''))
             host=optional('Имя сервера или IP без протокола/порта',prior.get('host',''))
             port=number('TCP-порт',prior.get('port',22),1,65535) if host else 22
+            agent_default=(prior.get('agent_url') or f'http://{host}:8787') if host else ''
+            agent_url=optional('URL агента метрик (http://сервер:8787)',agent_default)
+            agent_token=ask('Токен агента (пусто — без токена)',prior.get('agent_token','')) if agent_url else ''
             github,host,port=core.validate_user(github,host,port);break
         except (ValueError,UnicodeError) as error:print(error)
-    plan['user']={'github':github,'host':host,'port':port}
+    if agent_url and not agent_token:
+        print('Агент по умолчанию требует токен; пустой подойдёт только с AGENT_ALLOW_ANONYMOUS=1.')
+    plan['user']={'github':github,'host':host,'port':port,
+                  'agent_url':agent_url,'agent_token':agent_token}
     plan['weather']=saved.get('weather');plan['monitor']=saved.get('monitor')
     weather_enabled='dots' in components and yes('Показывать погоду?',bool(saved.get('weather')))
     if 'dots' in components:plan['weather']=None
@@ -138,6 +145,8 @@ def review(plan,config,data,state):
     print('  Компоненты:',', '.join(plan['components']))
     print('  GitHub:',plan['user']['github'] or 'выключен')
     print('  Сервер:',f"{plan['user']['host']}:{plan['user']['port']}" if plan['user']['host'] else 'выключен')
+    agent=plan['user'].get('agent_url')
+    print('  Агент метрик:',f"{agent} ({'токен задан' if plan['user'].get('agent_token') else 'без токена'})" if agent else 'выключен')
     print('  Конфиги:',config)
     print('  Персональные файлы:',data/'homelet')
     print('  Резервные копии:',state/'backups')

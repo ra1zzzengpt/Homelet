@@ -2,7 +2,7 @@
 
 Вайбкод-проект с тёмными темами и дотсами, которыми я пользуюсь на постоянной основе. Почти чёрные поверхности, серые детали, белый текст и минимум визуального шума. В IDE сохраняется привычная подсветка синтаксиса Islands Dark.
 
-Здесь лежат мои настройки Hyprland, Waybar и Kitty, темы для CLion, RustRover, Telegram, Zen и Firefox, оформление Google, GitHub, YouTube и ChatGPT, а также Android-виджеты **DevWidgets**: квадратики активности GitHub, доступность сервера и переключатель Dev / Life.
+Здесь лежат мои настройки Hyprland, Waybar и Kitty, темы для CLion, RustRover, Telegram, Zen и Firefox, оформление Google, GitHub, YouTube и ChatGPT, а также Android-виджеты **DevWidgets**: квадратики активности GitHub, доступность сервера и переключатель Dev / Life. Для расширенного виджета сервера в Waybar есть небольшой агент метрик с Docker-развёртыванием.
 
 [Установщик](installers/homelet/README.md) · [Структура проекта](docs/REPOSITORY.md) · [Разработка](CONTRIBUTING.md)
 
@@ -17,6 +17,7 @@
 | Zen и оформление сайтов | [themes/zen](themes/zen/README.md) |
 | Firefox и оформление сайтов | [themes/firefox](themes/firefox/README.md) |
 | Android-виджеты DevWidgets | [apps/devwidgets](apps/devwidgets/README.md) |
+| Агент метрик сервера для виджета SSH | [apps/server-agent](apps/server-agent/README.md) |
 | Плагин License Header для JetBrains IDE | [apps/license-header](apps/license-header/README.md) |
 | Общий установщик Homelet | [installers/homelet](installers/homelet/README.md) |
 

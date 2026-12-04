@@ -226,9 +226,10 @@
     "tooltip": false
   },
   "custom/ssh": {
-    "format": "SSH",
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/server_status.py\"",
+    "return-type": "json",
+    "interval": 15,
     "tooltip": true,
-    "tooltip-format": "Check SSH server",
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" ssh"
   },
   "custom/notifications": {

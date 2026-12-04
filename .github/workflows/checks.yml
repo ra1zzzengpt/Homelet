@@ -38,6 +38,8 @@ jobs:
         run: python scripts/build-themes.py
       - name: Test Homelet in temporary directories
         run: python installers/homelet/tests/test_installer.py
+      - name: Test server agent and Waybar client
+        run: python -m unittest discover -s apps/server-agent/tests
       - name: Test DevWidgets without Android SDK
         run: python apps/devwidgets/tests/run.py
       - name: Test DevWidgets release automation

@@ -205,14 +205,35 @@ Waybar 0.15's built-in workspace buttons send legacy commands, so this configura
 uses nine custom buttons updated by a small event listener on the Hyprland IPC
 socket. Status files live in XDG_RUNTIME_DIR; there is no periodic polling.
 
-### SSH availability
+### Server status (SSH and agent)
 
-Click `SSH` to check the server in `config/waybar/ssh.json` (ignored by Git):
-`{"host": "example.org", "port": 2222}`. The popup opens one TCP connection,
-shows connection time and checks for an SSH identification banner. It does not
-log in. `Check again` repeats the check; there is no background polling. TCP
-connect time is not ICMP ping, and a banner does not guarantee authentication
-or server health. A timeout can mean a firewall or network issue.
+The right-hand `SSH` module reads `config/waybar/ssh.json` (ignored by Git).
+With only `host` and `port`, it keeps the original behavior: one TCP connection,
+an SSH banner check and the same details in the popup. No login is attempted.
+
+For CPU, RAM, disks, network, temperature and Docker containers, deploy
+[`apps/server-agent`](../../apps/server-agent/README.md) on the server. Then pair
+the widget from the laptop:
+
+```sh
+python3 ~/.config/waybar/server_status.py --pair http://server.example.org:8787
+```
+
+It asks for the token, verifies the agent and writes `ssh.json` plus a private
+`agent.token` (mode `600`). `agent_url` is the HTTP agent address, not SSH;
+`host` and `port` remain for the fallback banner check. Inline `token`,
+`token_file`, `token_command` and `HOMELET_AGENT_TOKEN` are also supported. The
+panel then shows CPU, memory and the running-container count. Click it for a detailed
+popup with per-core load, memory/swap, filesystems, interface rates and the
+container list. The popup can refresh on demand and lists running, paused and
+stopped containers with image, status, health and Compose project/service.
+
+The agent is polled once per 15-second Waybar interval over authenticated HTTP.
+Data is collected by the agent every three seconds. If the agent is unreachable,
+the widget dims and the popup falls back to the SSH banner check; `fallback` in
+`ssh.json` can disable that. The agent never logs in over SSH and does not
+change the server. `agent_url` accepts HTTP or HTTPS; set `verify_tls` to
+`false` only for a self-signed certificate on a trusted network.
 
 ### Notification toggle
 
