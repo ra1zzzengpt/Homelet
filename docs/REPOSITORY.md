@@ -3,6 +3,7 @@
 ```text
 .
 ├── apps/devwidgets/      # Android: приложение, виджеты, тесты и APK
+├── apps/docker-build/    # JetBrains: плагин сборки Docker из корня проекта
 ├── apps/license-header/  # JetBrains: плагин шапки лицензии
 ├── apps/server-agent/    # Метрики сервера для Waybar: Docker и JSON API
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM

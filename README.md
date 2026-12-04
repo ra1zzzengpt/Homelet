@@ -19,6 +19,7 @@
 | Android-виджеты DevWidgets | [apps/devwidgets](apps/devwidgets/README.md) |
 | Агент метрик сервера для виджета SSH | [apps/server-agent](apps/server-agent/README.md) |
 | Плагин License Header для JetBrains IDE | [apps/license-header](apps/license-header/README.md) |
+| Плагин Docker Build для JetBrains IDE | [apps/docker-build](apps/docker-build/README.md) |
 | Общий установщик Homelet | [installers/homelet](installers/homelet/README.md) |
 
 ## Установка

@@ -1,0 +1,34 @@
+<idea-plugin>
+  <id>dev.homelet.docker-build</id>
+  <name>Docker Build</name>
+  <version>1.0.0</version>
+  <vendor url="https://github.com/devnull/Homelet">Homelet</vendor>
+
+  <description><![CDATA[
+    <p>Adds a <b>Docker Build</b> button next to the Run and Build controls on the main toolbar.</p>
+    <p>The button becomes active only when a <code>Dockerfile</code> is present in the project root.
+    Clicking it opens the integrated Terminal in the project root and runs
+    <code>sudo docker build .</code>.</p>
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends>org.jetbrains.plugins.terminal</depends>
+
+  <actions>
+    <action id="DockerBuild.RunBuild"
+            class="dev.homelet.dockerbuild.DockerBuildAction"
+            text="Docker Build"
+            description="Run sudo docker build . in the project root terminal"
+            icon="/icons/docker.svg">
+      <add-to-group group-id="MainToolbarRight" anchor="after" relative-to-action="NewUiRunWidget"/>
+      <add-to-group group-id="ToolbarRunGroup" anchor="last"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
+
+  <change-notes><![CDATA[
+    <ul>
+      <li>Initial release: toolbar Docker Build button activated by a root Dockerfile, running sudo docker build . in Terminal.</li>
+    </ul>
+  ]]></change-notes>
+</idea-plugin>

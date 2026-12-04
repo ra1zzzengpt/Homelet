@@ -56,6 +56,18 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
 устанавливают через **Settings → Plugins → Install Plugin from Disk**. Подробности
 и описание пресетов: [apps/license-header](../apps/license-header/README.md).
 
+## Плагин Docker Build
+
+```sh
+cd apps/docker-build
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
+```
+
+Нужен JDK 21; Gradle скачивается через wrapper. Готовый архив —
+`build/distributions/docker-build-1.0.0.zip`. Подробности:
+[apps/docker-build](../apps/docker-build/README.md).
+
 ## Установщик
 
 ```sh
