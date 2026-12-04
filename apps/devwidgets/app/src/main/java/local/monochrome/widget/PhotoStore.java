@@ -38,21 +38,24 @@ final class PhotoStore {
                     byte[] buf = new byte[65536]; long size = 0; int n;
                     while ((n = in.read(buf)) != -1) { size += n; if (size > 100L*1024*1024) throw new IOException("Image exceeds 100 MB"); out.write(buf,0,n); }
                 }
-                BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
-                BitmapFactory.decodeFile(tmp.toString(), o);
-                if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException("Unsupported image");
-                // Time prefix preserves selection order; UUID prevents collisions.
-                synchronized (LOCK) {
-                    long stamp = System.currentTimeMillis();
-                    List<File> existing = files(c);
-                    if (!existing.isEmpty()) {
-                        try { stamp = Math.max(stamp, Long.parseLong(existing.get(existing.size()-1).getName().split("-")[0],16)+1); }
-                        catch (NumberFormatException ignored) { }
-                    }
-                    File target = new File(directory(c), Long.toHexString(stamp) + "-" + UUID.randomUUID() + "." + ext);
-                    if (!tmp.renameTo(target)) throw new IOException("Cannot save image");
-                }
+                commit(c,tmp,ext);
             } finally { tmp.delete(); }
+        }
+    }
+    static void commit(Context c,File tmp,String ext) throws IOException {
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(tmp.toString(), o);
+        if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException("Unsupported image");
+        // Time prefix preserves selection order; UUID prevents collisions.
+        synchronized (LOCK) {
+            long stamp = System.currentTimeMillis();
+            List<File> existing = files(c);
+            if (!existing.isEmpty()) {
+                try { stamp = Math.max(stamp, Long.parseLong(existing.get(existing.size()-1).getName().split("-")[0],16)+1); }
+                catch (NumberFormatException ignored) { }
+            }
+            File target = new File(directory(c), Long.toHexString(stamp) + "-" + UUID.randomUUID() + "." + ext);
+            if (!tmp.renameTo(target)) throw new IOException("Cannot save image");
         }
     }
     static void export(Context c, Uri destination) throws IOException {

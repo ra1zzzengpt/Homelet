@@ -1,19 +1,38 @@
-# DevWidgets
+# Homelet
 
-Version **4.4**, English interface, neutral Material You inspired surfaces, rounded shapes and gray / white accents across all five widgets.
+Version **4.7**, renamed from DevWidgets. English interface, eight widgets, monochrome colors and Material-inspired shape choices for every widget.
 Project directory: `apps/devwidgets/`.
 
-Install **[dist/DevWidgets-4.4-standalone.apk](dist/DevWidgets-4.4-standalone.apk)**. This build uses package `local.monochrome.devwidgets` and the same signing key as standalone 4.0, so it updates standalone 4.0 / 4.1 / 4.2 / 4.3 in place and installs alongside version 3.0. Photos, settings and widget placements from standalone 4.0 / 4.1 / 4.2 / 4.3 are retained. Data and widget placements from the separate 3.0 app are not migrated. The original 3.0 APK is retained in `dist/`.
+Install **[dist/Homelet-4.7-standalone.apk](dist/Homelet-4.7-standalone.apk)**. This build uses package `local.monochrome.devwidgets` and the same signing key as standalone 4.0, so it updates standalone 4.0 / 4.1 / 4.2 / 4.3 / 4.4 / 4.5 / 4.6 in place and installs alongside version 3.0. Photos, settings and widget placements from standalone 4.0 / 4.1 / 4.2 / 4.3 / 4.4 / 4.5 / 4.6 are retained. Data and widget placements from the separate 3.0 app are not migrated. The original 3.0 APK is retained in `dist/`.
+
+## Clocks, shapes and weather (4.7)
+
+**Stretch clock:** the live time fills the available width and height independently. Font size follows height; horizontal glyph compression follows width via native `TextClock.setTextScaleX`. The bundled **Homelet Display** font is a renamed Inter Display Light derivative: footless 1, open 4, smaller round colon dots and eight height masters that preserve fine crossbars while extending the stems. The closest master is fitted continuously to the available size. There are no vertical view transforms or date. See [font attribution and license](app/THIRD_PARTY_NOTICES.md). Resize into a narrow tall rectangle for elongated digits. The 12/24-hour preference and time zone follow the phone. Transparent by default; choosing a shape enables a gray background, which can be switched off again.
+
+**Analog clock:** Pixel-style **Minimal**, **Numeral** (large 12/3/6/9) and **Outline** (outlined hour hand) faces. Dark gray face, broad white hour hand and a near-white minute hand. On Android 12+ a native seconds dot is available; older Android displays hour/minute hands. These are native live clocks, not periodically refreshed screenshots. The contours and drawing code are implemented locally, not taken from a Google APK.
+
+**Tap either clock to open alarms immediately.** Settings remain accessible in **Homelet → Widget shapes → Clocks & weather**, or through the launcher's widget edit control. Each installed clock has its own face/shape/background settings.
+
+**All eight widget types have shape selection:** Rounded, Circle, Capsule, Arch, Pebble, Soft star, Bloom, Scallop, Clover and Flower. Photo and activity widget settings are shared by type; clocks and weather are configured per installed widget. Circle/decorative shapes inset their contents. Palette colors are fixed near black/white in both light and dark themes; wallpaper colors do not change them. Photo widgets default to monochrome, with the existing color toggle preserved.
+
+**Weather:** choose one or two cities by searching and selecting the correct region/country result. Add a widget from Homelet or **Widgets → Homelet**, tap the unconfigured widget, then **Save & refresh**. Edit later from the opened weather card or **Widget shapes**. The default is **1 × 2 (one column, two rows)**: a three-line auto-sized city label, full-width temperature and stacked icon. A short update time is shown when space permits; high/low values are reserved for taller layouts. The invisible edge zones remain unchanged. Horizontal **2 × 1** has a separate strip layout with a wrapping city name. Circle becomes an oval in rectangular weather widgets so the content can use the full height. Other shapes retain their safe insets. Full names, conditions and dated timestamps are available in the opened card and accessibility description; exceptionally long city names may still be ellipsized.
+
+Weather uses exactly the same invisible touch layout as Photos: **left 25% = previous city, middle 50% = open weather, right 25% = next city**. There are no visible arrows, city counters or button backgrounds. With one city, all three zones open its card; with no cities, all open setup. The zones have accessibility labels. The expanded weather card retains swipe navigation, manual refresh and settings. Android reserves horizontal swipes directly on ordinary home-screen widgets for launcher pages ([Android widget limitations](https://developer.android.com/develop/ui/views/appwidgets/overview#limitations)).
+
+Weather comes from [Open-Meteo](https://open-meteo.com/) current model estimates and daily forecasts (CC BY 4.0), with GeoNames search through Open-Meteo. The service receives search terms and selected coordinates; no GPS permission is requested. Temperatures are Celsius. A network-constrained job requests updates about every 30 minutes; Android may delay it. Manual refresh in the weather card has a 15-second cooldown. Each city keeps its cache and dated timestamp; failed updates preserve existing data, and missing values show a dash. Failed/old data is marked Cached when next rendered. Changing only a shape preserves that city's cached weather.
+
+Validation: signed standalone APK built with SDK/build-tools 36, clock aspect-ratio/edge navigation tests, photo ZIP roundtrip/corruption/limit tests, existing regression tests and release asset tests. No connected Android device/emulator is available for launcher rendering tests. On-device verification remains necessary for actual visual proportions, resizing, alarm routing, edit controls and edge hit targets.
 
 ## Photos
 
 Open **Choose photos & customize** to pick multiple images through Android's document picker. Only selected images are accessed; no broad gallery permission is requested. Copies are stored privately, so deleting or moving a gallery original does not break the widget. Each image may be up to 100 MB. Unsupported or unavailable selections are reported; successfully imported images are retained. GIF/animated images display as stills.
 
 - **Add Photos** pins a resizable widget, starting at 2 × 2 cells. The launcher widget list also works. An empty widget opens photo setup.
-- **Rounded, Circle, Arch, Pebble, Flower, Soft star, Bloom, Scallop, Clover** shape masks have a live preview and center-crop the widget image. Circular shapes keep their proportions when resized.
+- **Rounded, Circle, Capsule, Arch, Pebble, Flower, Soft star, Bloom, Scallop, Clover** shape masks have a live preview and center-crop the widget image. Circular shapes keep their proportions when resized.
 - **Black & white widget** applies to the rendered widget only. Originals, exports and the full-screen viewer remain in color.
 - Set the interval in minutes: **0** means manual; **15–10080** minutes enables automatic rotation. A 15-minute periodic Android job checks whether a change is due. This is approximate: non-multiple intervals round up to a later job, and Doze/battery saving can delay it further. No exact alarm or battery exemption is requested.
 - **Invisible touch zones** cover the full widget height: the left 25% goes to the previous photo, the middle 50% opens the displayed photo, and the right 25% goes to the next photo. No arrows, shadows, button backgrounds or settings icon are drawn. Navigation restarts that widget's interval. All three zones retain accessibility labels and keyboard focus. The in-app widget preview uses the same zones. An empty album opens setup; if a photo cannot be decoded, the center opens album management and the edges still let you skip it. The dedicated full-screen photo viewer retains horizontal swipes and accessible navigation buttons.
+- **Import photos from ZIP** appends decoded images to the private album, including images in nested folders and archives exported by this app. Archive names never become output paths: private filenames are generated. Unsupported files and hidden metadata are skipped. The limits are 100 MB per entry, 512 MB total inflated bytes and 1000 entries, measured while reading even ignored entries. CRC/size errors stop the import; already imported valid photos are retained, and the result reports added/skipped counts and any stop reason. Invalid entries leave no partial photo files. Keep the app open during import.
 - **Save all originals as ZIP** writes the complete album to a location selected in Android's document picker. Photos retain their original bytes; archive names are generated unique names. A failed export may leave a partial destination file: retry and replace it. The source photos remain intact.
 - Album thumbnails let you inspect and remove private copies, with confirmation. Removal never deletes gallery originals. The album is paginated in groups of 20.
 
@@ -39,9 +58,12 @@ Sizes below are **width × height** in launcher cells.
 | Contributions | 2 × 1 | Dense activity grid: 26 weeks (up to 182 days), 7 days per week |
 | Code / Life | 2 × 1 | Notification suppression on/off, without changing audio volumes |
 | GitHub streak | 1 × 1 | Consecutive contribution days, with current/cached/unknown states |
-| Photos | 2 × 2 and larger | Selected photos, nine shapes, monochrome and invisible edge navigation |
+| Photos | 2 × 2 and larger | Selected photos, ten shapes, monochrome and invisible edge navigation |
+| Pixel analog clock | 2 × 2 and larger | Live Pixel-style faces with ten monochrome shapes |
+| Stretch clock | 4 × 2, resizable both ways | Independently stretched live digits, no date, optional shaped background |
+| Material weather | 1 × 2, also 2 × 1 and larger | One or two selected cities, current weather, high/low and cache time |
 
-Contributions and Code / Life are one row high and two columns wide. GitHub streak occupies one cell (1 × 1), with a centered auto-sized number and a short caption. The app provides an individual preview and Add button for each widget. You can also add them through the launcher's **Widgets → DevWidgets** list.
+Contributions and Code / Life are one row high and two columns wide. GitHub streak occupies one cell (1 × 1), with a centered auto-sized number and a short caption. The app provides an individual preview and Add button for each widget. You can also add them through the launcher's **Widgets → Homelet** list.
 
 Contribution calendars use **your configured GitHub username**. Brighter squares mean more contributions; outlines mean data is unavailable. The small grid dims after a failed update and exposes the cached timestamp in its accessibility description. Tap the configured small grid to refresh. The larger calendar opens your GitHub profile.
 
@@ -57,7 +79,7 @@ Streak means consecutive calendar days with any GitHub contribution activity (no
 
 ## Code / Life setup
 
-1. Open DevWidgets and tap **Allow Do Not Disturb access**.
+1. Open Homelet and tap **Allow Do Not Disturb access**.
 2. Grant policy access in Android Settings, return and add **Code / Life**.
 3. Tap **Code** to suppress notification interruptions, or **Life** to stop suppression.
 
@@ -96,7 +118,7 @@ python3 build.py --offline
 python3 tests/run.py
 ```
 
-Build output: `dist/DevWidgets-4.4-standalone.apk` (separate app) or `dist/DevWidgets-4.4.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/DevWidgets-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. Android 8+; target API 35. No Gradle or third-party libraries required.
+Build output: `dist/Homelet-4.7-standalone.apk` (separate app) or `dist/Homelet-4.7.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/Homelet-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. Android 8+; target API 35. No Gradle or third-party libraries required.
 
 ## Validation and device check
 
@@ -165,3 +187,5 @@ The APK version name comes from the tag (`v4.4.0` → `4.4.0`); other tag names 
 Release source archives contain `BUILD-INFO.json` with the effective version and SDK arguments; tagged builds do not modify the source manifest. Use its values with `build.py --version-name ... --version-code ... --standalone` to reproduce that version. `--output-dir` lets CI isolate fresh artifacts from older APKs checked into `dist/`.
 
 No release has been published by this local change. The workflow takes effect after it and the required app sources are committed/pushed and the two repository secrets are configured. GitHub's generated notes behavior is documented in [the release CLI](https://cli.github.com/manual/gh_release_create).
+
+Contributions to this Android app are recorded in [CONTRIBUTORS.md](CONTRIBUTORS.md).

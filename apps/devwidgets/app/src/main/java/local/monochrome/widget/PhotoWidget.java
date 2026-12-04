@@ -43,7 +43,7 @@ public class PhotoWidget extends AppWidgetProvider {
                 int height=Math.max(110,Math.min(600,options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,220)));
                 float scale=Math.min(2f,720f/Math.max(width,height));
                 try {
-                    Bitmap b=PhotoRenderer.render(file,(int)(width*scale),(int)(height*scale),p.getString("shape","Rounded"),p.getBoolean("mono",false));
+                    Bitmap b=PhotoRenderer.render(file,(int)(width*scale),(int)(height*scale),p.getString("shape","Rounded"),p.getBoolean("mono",true));
                     v.setImageViewBitmap(R.id.photo,b);
                     v.setContentDescription(R.id.photo_open,"Photo "+(index+1)+" of "+files.size()+". Open full screen.");
                     v.setOnClickPendingIntent(R.id.photo_open,activity(c,id,PhotoViewerActivity.class,file.getName()));

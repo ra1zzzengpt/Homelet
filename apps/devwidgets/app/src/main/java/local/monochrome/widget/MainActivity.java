@@ -21,7 +21,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private final Handler handler = new Handler();
-    private View preview, miniPreview, modePreview, photoPreview, streakPreview;
+    private View preview, miniPreview, modePreview, photoPreview, streakPreview, analogPreview, clockPreview, weatherPreview;
     private int photoPreviewIndex, photoPreviewGeneration;
     private TextView modeStatus;
     private Button access;
@@ -46,10 +46,34 @@ public class MainActivity extends Activity {
                 }
             });
         }
-        text(root, "DevWidgets", 28, "#E0E0E0");
+        text(root, "Homelet", 28, "#E0E0E0");
         text(root, "Your moments. Your activity. Your focus.", 15, "#A0A0A0");
         button(root, "GitHub and server settings", v -> startActivity(new Intent(this, SettingsActivity.class)));
         button(root, "Widget shapes", v -> startActivity(new Intent(this, AppearanceActivity.class)));
+        text(root, "Pixel-style clocks & weather", 22, "#E0E0E0");
+        analogPreview=getLayoutInflater().inflate(R.layout.analog_bloom,root,false);
+        root.addView(analogPreview,new LinearLayout.LayoutParams(dp(190),dp(190)));
+        button(root, "Add analog clock", v -> pin(PixelClockWidget.class));
+        text(root, "Pixel-style Minimal, Numeral and Outline faces, with ten Material shapes in gray. Tap any clock to open alarms; customize it under Widget shapes.",14,"#A0A0A0");
+        clockPreview=getLayoutInflater().inflate(R.layout.ios_clock,root,false);
+        root.addView(clockPreview,new LinearLayout.LayoutParams(-1,dp(230)));
+        clockPreview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r>l&&b>t)ClockFace.sizeDigital(v.findViewById(R.id.clock_digits),r-l-8,b-t-8);});
+        clockPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
+        analogPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
+        ((ImageView)analogPreview.findViewById(R.id.clock_surface)).setImageBitmap(ClockFace.dial("Scallop","Minimal",400));
+        button(root, "Add stretch clock", v -> pin(IosClockWidget.class));
+        text(root, "Homelet Display: light, open numerals with fine strokes and round punctuation. Drag the handles to change height and width. No date. Transparent or shaped background.",14,"#A0A0A0");
+        weatherPreview=getLayoutInflater().inflate(R.layout.weather_narrow,root,false);
+        root.addView(weatherPreview,new LinearLayout.LayoutParams(dp(82),dp(180)));
+        ((ImageView)weatherPreview.findViewById(R.id.weather_surface)).setImageBitmap(WidgetAppearance.surface("Rounded",164,360));
+        ((TextView)weatherPreview.findViewById(R.id.weather_city)).setText("Saint Petersburg");
+        ((TextView)weatherPreview.findViewById(R.id.weather_temp)).setText("-12°");
+        ((TextView)weatherPreview.findViewById(R.id.weather_detail)).setText("Partly cloudy\n↑ 23°  ↓ 16°");
+        ((TextView)weatherPreview.findViewById(R.id.weather_status)).setText("09:41");
+        ((ImageView)weatherPreview.findViewById(R.id.weather_icon)).setImageBitmap(WeatherArt.icon(this,2,true));
+        text(root,"Weather · 1 × 2 preview · sample data",13,"#A0A0A0");
+        button(root, "Add Material weather", v -> pin(WeatherWidget.class));
+        text(root, "After adding, tap Choose a city. Select one or two cities per widget. Fits a narrow 1 × 2 column, a horizontal 2 × 1 strip or a larger card. Invisible left/right quarters switch cities, just like Photos. Tap the middle to open weather.",14,"#A0A0A0");
         text(root, "Photos · 2 × 2 and larger", 18, "#E0E0E0");
         text(root, "Your photos in soft clock-inspired shapes. Monochrome, automatic rotation and an archive of your originals.", 14, "#A0A0A0");
         photoPreview = getLayoutInflater().inflate(R.layout.photo_widget, root, false);
@@ -93,7 +117,7 @@ public class MainActivity extends Activity {
         modeStatus = text(root, "", 14, "#E0E0E0");
         access = button(root, "Allow Do Not Disturb access", v -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
-            catch (RuntimeException e) { Toast.makeText(this, "Open Android Settings and allow Do Not Disturb access for DevWidgets.", Toast.LENGTH_LONG).show(); }
+            catch (RuntimeException e) { Toast.makeText(this, "Open Android Settings and allow Do Not Disturb access for Homelet.", Toast.LENGTH_LONG).show(); }
         });
         button(root, "Open Android Modes", v -> {
             try { startActivity(new Intent("android.settings.ZEN_MODE_SETTINGS")); }
@@ -106,7 +130,7 @@ public class MainActivity extends Activity {
     private void pin(Class<?> provider) {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         if (manager.isRequestPinAppWidgetSupported()) manager.requestPinAppWidget(new ComponentName(this, provider), null, null);
-        else Toast.makeText(this, "Long-press the home screen → Widgets → DevWidgets", Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, "Long-press the home screen → Widgets → Homelet", Toast.LENGTH_LONG).show();
     }
     private void mode(boolean dev) { startActivity(new Intent(this, ModeActionActivity.class).setAction(dev ? "DEV" : "LIFE")); }
     private Button button(LinearLayout root, String title, View.OnClickListener action) {
@@ -144,7 +168,7 @@ public class MainActivity extends Activity {
         photoPreviewIndex = PhotoRotation.index(photoPreviewIndex, 0, photos.size());
         java.io.File file = photos.get(photoPreviewIndex);
         String shape = PhotoStore.prefs(this).getString("shape", "Rounded");
-        boolean mono = PhotoStore.prefs(this).getBoolean("mono", false);
+        boolean mono = PhotoStore.prefs(this).getBoolean("mono", true);
         PhotoRenderer.PREVIEWS.execute(() -> {
             try {
                 android.graphics.Bitmap b = PhotoRenderer.render(file, 640, 460, shape, mono);

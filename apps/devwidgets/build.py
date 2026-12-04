@@ -190,7 +190,7 @@ def main():
         key.chmod(0o600)
     if not password.is_file(): raise RuntimeError('Signing password file missing; preserve the original signing folder.')
     dist=args.output_dir; dist.mkdir(parents=True,exist_ok=True)
-    apk=dist/('DevWidgets-'+version+('-standalone' if args.standalone else '')+'.apk')
+    apk=dist/('Homelet-'+version+('-standalone' if args.standalone else '')+'.apk')
     signer=[home/'bin/java','-jar',bt/'lib/apksigner.jar']
     run([*signer,'sign','--ks',key,'--ks-key-alias','monochrome','--ks-pass','file:'+str(password),
          '--out',apk,BUILD/'aligned.apk'])
@@ -198,13 +198,13 @@ def main():
     run([bt/'zipalign','-c','4',apk])
     with ZipFile(apk) as z:
         assert z.testzip() is None and 'classes.dex' in z.namelist()
-    source_archive=dist/'DevWidgets-source.zip'
-    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore']
-    source_files.extend(p for folder in ('app','tests') for p in (ROOT/folder).rglob('*')
+    source_archive=dist/'Homelet-source.zip'
+    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore',ROOT/'CONTRIBUTORS.md']
+    source_files.extend(p for folder in ('app','tests','tools') for p in (ROOT/folder).rglob('*')
                         if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.class'))
     with ZipFile(source_archive,'w',ZIP_DEFLATED) as z:
-        for path in sorted(source_files):z.write(path,'devwidgets/'+str(path.relative_to(ROOT)))
-        z.writestr('devwidgets/BUILD-INFO.json',json.dumps({'version_name':version,'version_code':version_code,
+        for path in sorted(source_files):z.write(path,'homelet/'+str(path.relative_to(ROOT)))
+        z.writestr('homelet/BUILD-INFO.json',json.dumps({'version_name':version,'version_code':version_code,
             'standalone':args.standalone,'compile_sdk':args.compile_sdk,'build_tools':args.build_tools},indent=2)+'\n')
     (dist/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in (apk,source_archive)))
     print('INSTALLABLE APK:',apk)

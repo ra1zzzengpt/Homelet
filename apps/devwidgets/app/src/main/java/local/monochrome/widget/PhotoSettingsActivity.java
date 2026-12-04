@@ -12,7 +12,7 @@ import java.io.*;
 import java.util.*;
 
 public class PhotoSettingsActivity extends Activity {
-    private static final int PICK=20,EXPORT=21;
+    private static final int PICK=20,EXPORT=21,IMPORT_ZIP=22;
     private LinearLayout content, album; private ImageView preview; private TextView status;
     private EditText minutes; private int previewGeneration, albumGeneration, albumPage;
     private final List<View> controls=new ArrayList<>();
@@ -29,13 +29,14 @@ public class PhotoSettingsActivity extends Activity {
         preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setContentDescription("Widget shape and monochrome preview");
         content.addView(preview,new LinearLayout.LayoutParams(-1,PhotoUi.dp(this,230)));
         addButton("Add photos",v -> {Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);launch(i,PICK);});
-        addButton("Save all originals as ZIP",v -> launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"DevWidgets-photos.zip"),EXPORT));
+        addButton("Import photos from ZIP",v -> launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/x-zip-compressed","application/octet-stream"}).addCategory(Intent.CATEGORY_OPENABLE),IMPORT_ZIP));
+        addButton("Save all originals as ZIP",v -> launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Homelet-photos.zip"),EXPORT));
         PhotoUi.text(this,content,"Shape",18);
         ShapePicker shape=new ShapePicker(this,PhotoRenderer.SHAPES,PhotoStore.prefs(this).getString("shape","Rounded"),name -> {
             PhotoStore.prefs(this).edit().putString("shape",name).apply();updatePreview();PhotoWidget.refresh(this);
         });
         content.addView(shape);controls.add(shape);
-        Switch mono=new Switch(this);mono.setText("Black & white widget");mono.setTextSize(17);mono.setMinHeight(PhotoUi.dp(this,56));mono.setChecked(PhotoStore.prefs(this).getBoolean("mono",false));content.addView(mono);controls.add(mono);
+        Switch mono=new Switch(this);mono.setText("Black & white widget");mono.setTextSize(17);mono.setMinHeight(PhotoUi.dp(this,56));mono.setChecked(PhotoStore.prefs(this).getBoolean("mono",true));content.addView(mono);controls.add(mono);
         mono.setOnCheckedChangeListener((b,checked) -> {PhotoStore.prefs(this).edit().putBoolean("mono",checked).apply();updatePreview();PhotoWidget.refresh(this);});
         PhotoUi.text(this,content,"Change photo every…",18);
         minutes=new EditText(this);minutes.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);minutes.setSingleLine(true);minutes.setHint("Minutes · 0 = manual");minutes.setText(String.valueOf(PhotoStore.prefs(this).getLong("interval",3600000L)/60000));content.addView(minutes);controls.add(minutes);
@@ -49,10 +50,10 @@ public class PhotoSettingsActivity extends Activity {
         int widgetId=getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
         addButton(widgetId<0?"Add Photos widget":"Done",v -> {
             if(widgetId>=0) {PhotoWidget.refresh(this);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();}
-            else {AppWidgetManager m=AppWidgetManager.getInstance(this);if(m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else Toast.makeText(this,"Long-press home → Widgets → DevWidgets",Toast.LENGTH_LONG).show();}
+            else {AppWidgetManager m=AppWidgetManager.getInstance(this);if(m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else Toast.makeText(this,"Long-press home → Widgets → Homelet",Toast.LENGTH_LONG).show();}
         });
         status=PhotoUi.text(this,content,"",14);album=new LinearLayout(this);album.setOrientation(1);content.addView(album);
-        PhotoUi.text(this,content,"Selected images are copied into private storage (up to 100 MB each). Originals stay unchanged. ZIP includes original files, without the widget's crop or filter. Removing a copy here never deletes it from your gallery.",13);
+        PhotoUi.text(this,content,"Selected images are copied into private storage (up to 100 MB each). ZIP import appends to this album, including photos in folders. Non-images are skipped; up to 100 MB per entry, 512 MB unpacked and 1000 entries per archive. If import stops, successfully added photos remain. Originals stay unchanged. ZIP includes original files, without the widget's crop or filter. Removing a copy here never deletes it from your gallery.",13);
         reload();
     }
     private void addButton(String text,View.OnClickListener listener) {controls.add(PhotoUi.button(this,content,text,listener));}
@@ -84,7 +85,7 @@ public class PhotoSettingsActivity extends Activity {
         if(preview==null)return;int request=++previewGeneration;
         List<File> files=PhotoStore.files(this);if(files.isEmpty()) {preview.setImageDrawable(null);preview.setBackgroundResource(R.drawable.widget_bg);return;}
         preview.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        String shape=PhotoStore.prefs(this).getString("shape","Rounded");boolean mono=PhotoStore.prefs(this).getBoolean("mono",false);
+        String shape=PhotoStore.prefs(this).getString("shape","Rounded");boolean mono=PhotoStore.prefs(this).getBoolean("mono",true);
         PhotoRenderer.PREVIEWS.execute(() -> {if(request!=previewGeneration)return;try {Bitmap b=PhotoRenderer.render(files.get(0),560,460,shape,mono);runOnUiThread(() -> {if(!isDestroyed()&&request==previewGeneration)preview.setImageBitmap(b);else b.recycle();});} catch(Exception | OutOfMemoryError ignored) {runOnUiThread(() -> {if(!isDestroyed()&&request==previewGeneration)preview.setImageDrawable(null);});}});
     }
     private interface Task {String run() throws Exception;}
@@ -98,6 +99,7 @@ public class PhotoSettingsActivity extends Activity {
         if(request==PICK) {
             Set<Uri> uris=new LinkedHashSet<>();if(data.getClipData()!=null) for(int i=0;i<data.getClipData().getItemCount();i++)uris.add(data.getClipData().getItemAt(i).getUri());else if(data.getData()!=null)uris.add(data.getData());
             work(() -> {int ok=0,failed=0;for(Uri uri:uris)try{PhotoStore.add(app,uri);ok++;}catch(IOException|RuntimeException e){failed++;}return ok+" photos added"+(failed>0?" · "+failed+" could not be imported (unsupported, too large or unavailable)":"");});
+        } else if(request==IMPORT_ZIP && data.getData()!=null) {Uri uri=data.getData();work(() -> PhotoArchive.importZip(app,uri).message());
         } else if(request==EXPORT && data.getData()!=null) {Uri uri=data.getData();work(() -> {PhotoStore.export(app,uri);return "ZIP saved with all originals";});}
     }
 }

@@ -16,7 +16,7 @@ final class MaterialShape {
         if ("Soft star".equals(shape)) {lobes=5;amplitude=.17;phase=Math.PI/2;}
         else if ("Bloom".equals(shape)) {lobes=6;amplitude=.10;}
         else if ("Scallop".equals(shape)) {lobes=12;amplitude=.06;}
-        else if ("Clover".equals(shape)) {lobes=4;amplitude=.14;}
+        else if ("Clover".equals(shape)) {lobes=4;amplitude=.14;phase=Math.PI/4;}
         boolean wide=!preserveAspect && Math.max(width,height)>Math.min(width,height)*1.3;
         if (wide) amplitude=Math.min(amplitude,.08);
         double rx=(preserveAspect?Math.min(width,height):width)/2.0;

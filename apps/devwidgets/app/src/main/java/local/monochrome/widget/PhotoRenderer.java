@@ -7,7 +7,7 @@ import java.io.*;
 
 final class PhotoRenderer {
     static final java.util.concurrent.ExecutorService PREVIEWS = java.util.concurrent.Executors.newSingleThreadExecutor();
-    static final String[] SHAPES = {"Rounded", "Circle", "Arch", "Pebble", "Flower", "Soft star", "Bloom", "Scallop", "Clover"};
+    static final String[] SHAPES = {"Rounded", "Circle", "Capsule", "Arch", "Pebble", "Flower", "Soft star", "Bloom", "Scallop", "Clover"};
     static Bitmap decode(File file, int edge) throws IOException {
         if (Build.VERSION.SDK_INT >= 28) {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(file), (decoder, info, source) -> {
@@ -48,7 +48,7 @@ final class PhotoRenderer {
             path.addCircle(w/2,h/2,Math.min(w,h)/2,Path.Direction.CW);
         } else if ("Arch".equals(shape)) path.addRoundRect(new RectF(0,0,w,h),new float[]{w/2,w/2,w/2,w/2,24,24,24,24},Path.Direction.CW);
         else if ("Pebble".equals(shape)) path.addRoundRect(new RectF(0,0,w,h),new float[]{w*.42f,h*.42f,w*.16f,h*.16f,w*.42f,h*.42f,w*.16f,h*.16f},Path.Direction.CW);
-        else path.addRoundRect(new RectF(0,0,w,h),Math.min(w,h)*.13f,Math.min(w,h)*.13f,Path.Direction.CW);
+        else {float radius=Math.min(w,h)*("Capsule".equals(shape)?.5f:.13f);path.addRoundRect(new RectF(0,0,w,h),radius,radius,Path.Direction.CW);}
         BitmapShader shader=new BitmapShader(source,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
         float scale=Math.max(w/source.getWidth(),h/source.getHeight());
         Matrix matrix=new Matrix(); matrix.setScale(scale,scale); matrix.postTranslate((w-source.getWidth()*scale)/2,(h-source.getHeight()*scale)/2);
