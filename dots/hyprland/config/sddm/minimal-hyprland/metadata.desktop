@@ -1,8 +1,8 @@
 [SddmGreeterTheme]
-Name=Minimal Hyprland
-Description=Minimal monochrome login screen
+Name=Homelet Material
+Description=Pixel-inspired lavender surfaces and expressive shapes
 Type=sddm-theme
-Version=1.0
+Version=2.0
 MainScript=Main.qml
 ConfigFile=theme.conf
 Theme-Id=minimal-hyprland

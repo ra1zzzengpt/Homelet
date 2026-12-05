@@ -20,9 +20,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--offline', action='store_true')
     p.add_argument('--validator', type=Path, help='Official Google wff-validator.jar')
-    p.add_argument('--variant', choices=['stretch', 'pixel'], default='stretch')
+    p.add_argument('--variant', choices=['stretch', 'pixel', 'bubble'], default='stretch')
     args = p.parse_args()
-    app = ROOT/('pixel' if args.variant == 'pixel' else 'app')/'src/main'
+    app = ROOT/('app' if args.variant == 'stretch' else args.variant)/'src/main'
     home = sdk.java_home()
     android, bt = sdk.tools(args.offline)
     run = sdk.run
@@ -34,10 +34,17 @@ def main():
     run([bt/'aapt2','link','-o',build/'unsigned.apk','--manifest',app/'AndroidManifest.xml',
          '-I',android,build/'resources.zip'])
     run([bt/'zipalign','-f','4',build/'unsigned.apk',build/'aligned.apk'])
-    signing=ROOT/'signing'; signing.mkdir(mode=0o700,exist_ok=True)
+    # Bubble is a separate package, with its own key. Never replace the
+    # original Stretch/Pixel signing identity when their key is unavailable.
+    brand = {'stretch': 'Stretch', 'pixel': 'Pixel', 'bubble': 'Bubble'}[args.variant]
+    signing=ROOT/'signing'
+    if args.variant == 'bubble':
+        signing = signing/'bubble'
+    signing.mkdir(mode=0o700,parents=True,exist_ok=True)
     key=signing/'release.p12'; password=signing/'password.txt'
     if not key.exists():
-        if list(dist.glob('*.apk')):
+        releases = 'Homelet-Bubble-*.apk' if args.variant == 'bubble' else 'Homelet-Stretch-*.apk'
+        if list(dist.glob(releases)) or (args.variant != 'bubble' and list(dist.glob('Homelet-Pixel-*.apk'))):
             raise RuntimeError('Restore the original signing/ directory before updating this APK.')
         password.write_text(secrets.token_urlsafe(32)); password.chmod(0o600)
         run([home/'bin/keytool','-genkeypair','-keystore',key,'-storetype','PKCS12','-alias','homelet',
@@ -46,7 +53,6 @@ def main():
             env=dict(os.environ,HOMELET_WATCH_PASSWORD=password.read_text()))
         key.chmod(0o600)
     version = ET.parse(app/'AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
-    brand = 'Pixel' if args.variant == 'pixel' else 'Stretch'
     apk=dist/f'Homelet-{brand}-{version}.apk'
     signer=[home/'bin/java','-jar',bt/'lib/apksigner.jar']
     run([*signer,'sign','--ks',key,'--ks-key-alias','homelet','--ks-pass','file:'+str(password),'--out',apk,build/'aligned.apk'])

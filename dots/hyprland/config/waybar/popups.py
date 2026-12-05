@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+import cairo
 
 # Keep these popup labels and calendar names in English without changing the session.
 os.environ["LC_ALL"] = "C.UTF-8"
@@ -25,38 +26,7 @@ from github_activity import load
 from timekeeper import Timekeeper, duration_text
 import server_status
 
-CSS = b"""
-* { font-family: 'JetBrains Mono'; font-size: 12px; color: #ddd;
-    border-radius: 0; box-shadow: none; text-shadow: none; background-image: none; }
-window { background: #000; border: 1px solid #888; }
-button { background: #000; border: 1px solid #444; padding: 5px 9px; }
-button:hover, button:focus { background: #222; border-color: #bbb; }
-scale trough { background: #444; min-height: 4px; }
-scale highlight { background: #aaa; }
-scale slider { background: #ddd; min-width: 9px; min-height: 14px; }
-calendar { background: #000; color: #ddd; }
-calendar:selected { background: #ddd; color: #000; }
-calendar.header { background: #111; }
-notebook, notebook header, spinbutton, entry { background: #000; color: #ddd; }
-notebook tab { padding: 6px; }
-notebook tab:checked { background: #222; }
-spinbutton { border: 1px solid #444; }
-.time-display { font-size: 26px; padding: 8px; }
-.section { color: #fff; padding-top: 8px; }
-.muted { color: #888; }
-.stopped { color: #777; }
-.warn { color: #fff; }
-.critical { color: #fff; background: #333; }
-.server-popup { background: #101113; border: 1px solid #44474c; border-radius: 18px; }
-.server-popup .section { font-size: 11px; color: #a4a8af; padding-top: 16px; padding-bottom: 5px; }
-.server-popup button { border-radius: 10px; padding: 8px 14px; background: #1b1d21; }
-.metric-card { background: #1b1d21; border: 1px solid #30333a; border-radius: 12px; padding: 12px; }
-.metric-value { font-size: 24px; font-weight: bold; color: #f5f5f5; }
-.server-popup progressbar trough { background: #30333a; min-height: 5px; border-radius: 3px; }
-.server-popup progressbar progress { background: #d7dbe2; min-height: 5px; border-radius: 3px; }
-.server-popup .warn progress { background: #d9b775; }
-.server-popup .critical progress { background: #df8d8d; }
-"""
+CSS = Path(__file__).with_name("popups.css").read_bytes()
 
 
 def command(args):
@@ -83,28 +53,40 @@ class Popup(Gtk.Application):
         if self.window:
             self.window.destroy()
         self.mode = mode
-        win = Gtk.ApplicationWindow(application=self, title="Minimal " + mode)
+        win = Gtk.ApplicationWindow(application=self, title="Homelet " + mode)
         self.window = win
         win.set_decorated(False)
+        visual = win.get_screen().get_rgba_visual()
+        if visual:
+            win.set_visual(visual)
+        win.set_app_paintable(True)
+        win.connect("draw", self.draw_surface)
         win.set_resizable(False)
         Layer.init_for_window(win)
         Layer.set_namespace(win, "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
         Layer.set_anchor(win, Layer.Edge.TOP, True)
-        Layer.set_margin(win, Layer.Edge.TOP, 28)
+        # Layer-shell already accounts for the panel's exclusive zone.
+        Layer.set_margin(win, Layer.Edge.TOP, 12)
         if mode not in ("calendar", "clock"):
             Layer.set_anchor(win, Layer.Edge.RIGHT, True)
-            Layer.set_margin(win, Layer.Edge.RIGHT, 6)
+            Layer.set_margin(win, Layer.Edge.RIGHT, 12)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_border_width(10)
+        box.set_border_width(20)
         win.add(box)
         header = Gtk.Box(spacing=12)
         title = {"volume": "Volume", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server"}[mode]
-        header.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
+        emblem = Gtk.Label(label="✦")
+        emblem.get_style_context().add_class("popup-emblem")
+        header.pack_start(emblem, False, False, 0)
+        heading = Gtk.Label(label=title, xalign=0)
+        heading.get_style_context().add_class("popup-title")
+        header.pack_start(heading, True, True, 0)
         close = Gtk.Button(label="×")
+        close.get_style_context().add_class("close")
         close.connect("clicked", lambda _: win.destroy())
         header.pack_end(close, False, False, 0)
         box.pack_start(header, False, False, 0)
@@ -118,6 +100,21 @@ class Popup(Gtk.Application):
         box.pack_end(status, False, False, 0)
         win.show_all()
         return 0
+
+    @staticmethod
+    def draw_surface(win, cr):
+        # Paint the rounded CSS surface onto an alpha channel. An app-paintable
+        # GtkWindow does not paint its own CSS background automatically.
+        cr.save()
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        width, height = win.get_allocated_width(), win.get_allocated_height()
+        Gtk.render_background(win.get_style_context(), cr, 0, 0, width, height)
+        Gtk.render_frame(win.get_style_context(), cr, 0, 0, width, height)
+        cr.restore()
+        return False
 
     def closed(self, win):
         if self.window == win:
@@ -167,7 +164,12 @@ class Popup(Gtk.Application):
 
     def power(self, box):
         actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        box.pack_start(actions, False, False, 0)
+        reveal = Gtk.Revealer()
+        reveal.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+        reveal.set_transition_duration(220)
+        reveal.add(actions)
+        box.pack_start(reveal, False, False, 0)
+        GLib.idle_add(lambda: reveal.set_reveal_child(True))
         for label, action in [("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.power_action, action, actions)
@@ -186,11 +188,34 @@ class Popup(Gtk.Application):
         cancel = Gtk.Button(label="Cancel")
         cancel.connect("clicked", lambda _: self.window.destroy())
         confirm = Gtk.Button(label="Confirm " + ("reboot" if action == "reboot" else "power off"))
-        confirm.connect("clicked", lambda _: self.safe(["systemctl", action]))
+        confirm.connect("clicked", self.confirm_power, action, actions)
         actions.pack_start(cancel, False, False, 0)
         actions.pack_start(confirm, False, False, 0)
         actions.show_all()
         cancel.grab_focus()
+
+    def confirm_power(self, button, action, actions):
+        # Only an explicit confirmation reaches this method. Never execute on preview.
+        actions.set_sensitive(False)
+        self.status.set_text("Restarting…" if action == "reboot" else "Powering off…")
+        spinner = Gtk.Spinner(); spinner.start()
+        actions.pack_start(spinner, False, False, 0); spinner.show()
+        win = self.window
+        def finish(error):
+            if self.window != win: return False
+            spinner.stop()
+            if error:
+                self.status.set_text(error); actions.set_sensitive(True)
+            return False
+        def run():
+            try: command(["systemctl", action]); error = ""
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc: error = str(exc)
+            GLib.idle_add(finish, error)
+        def begin():
+            if self.window == win:
+                threading.Thread(target=run, daemon=True).start()
+            return False
+        GLib.timeout_add(220, begin)
 
     def calendar(self, box):
         calendar = Gtk.Calendar()
@@ -543,9 +568,10 @@ class Popup(Gtk.Application):
 
     @staticmethod
     def draw_square(widget, cr, level):
-        shade = [0.10, 0.30, 0.50, 0.75, 1.0][int(level)]
-        cr.set_source_rgb(shade, shade, shade)
-        cr.paint()
+        color = ["2d2d2d", "474747", "6a6a6a", "959595", "c5c5c5"][int(level)]
+        cr.set_source_rgb(*(int(color[i:i+2], 16) / 255 for i in (0, 2, 4)))
+        cr.rectangle(1, 1, widget.get_allocated_width()-2, widget.get_allocated_height()-2)
+        cr.fill()
         return False
 
 

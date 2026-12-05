@@ -31,3 +31,13 @@ Modifications: numeric subset, tight vertical metrics, renamed Homelet Round.
 Generator: `tools/pixel_round_font.py`; requires fonttools.
 License included in the APK: [google_sans_license.txt](pixel/src/main/res/raw/google_sans_license.txt).
 This is an independent Homelet watch face, not an official Google Pixel watch face.
+
+## Bubble 1.0 — Homelet Bubble
+
+Bubble uses the same pinned Google Sans Flex source and SIL OFL license listed
+above. Static axes: wght 900, wdth 100, opsz 144, ROND 0, GRAD 0, slnt 0.
+The heavy oval digits and flat terminals follow the shape reference in
+`../../clock.jpg`; individual rotation, overlap and colors are defined in WFF XML.
+Modifications: numeric subset, tight vertical metrics, renamed Homelet Bubble.
+Generator: `tools/pixel_round_font.py SOURCE --bubble` (fonttools).
+License bundled with the APK: [google_sans_license.txt](bubble/src/main/res/raw/google_sans_license.txt).

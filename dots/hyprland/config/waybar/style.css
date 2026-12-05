@@ -1,78 +1,122 @@
+/* Homelet Material · monochrome. Layout stays in config.jsonc. */
+@define-color surface #1f1f1f;
+@define-color raised #2d2d2d;
+@define-color outline #454545;
+@define-color primary #c5c5c5;
+@define-color on_primary #2a2a2a;
+@define-color text #e3e3e3;
+@define-color muted #c6c6c6;
+@define-color sage #cecece;
+@define-color error #c3c3c3;
+
 * {
     border: none;
-    border-radius: 0;
-    font-family: "JetBrains Mono", "Iosevka Nerd Font", "Symbols Nerd Font Mono", monospace;
-    font-size: 11px;
+    font-family: "Google Sans", "Noto Sans", "Symbols Nerd Font Mono", sans-serif;
+    font-size: 12px;
     min-height: 0;
+    box-shadow: none;
+    text-shadow: none;
 }
-window#waybar {
-    background: #000000;
-    color: #dddddd;
+window#waybar { background: transparent; color: @text; }
+.modules-left, .modules-center, .modules-right {
+    background: @surface;
+    border-radius: 22px;
+    padding: 3px 6px;
 }
+.modules-right { padding-right: 8px; }
 #workspaces label {
-    padding: 0 6px;
-    background: #000000;
-    color: #dddddd;
+    min-width: 26px;
+    padding: 0 3px;
+    margin: 0 1px;
+    border-radius: 16px;
+    color: @muted;
+    font-weight: 600;
 }
-#workspaces label.empty {
-    color: #666666;
-}
+#workspaces label.empty { color: #8f8f8f; }
 #workspaces label.active {
-    color: #ffffff;
-    background: #444444;
-    border-bottom: 2px solid #ffffff;
+    color: @on_primary;
+    background-color: transparent;
+    background-image: url("petal.svg");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    font-weight: 800;
 }
-#workspaces label:hover {
-    color: #ffffff;
+#workspaces label:hover { background-color: @raised; color: @text; }
+#workspaces label.active:hover { color: @on_primary; }
+#clock, #language, #cpu, #memory, #network, #bluetooth,
+#custom-weather, #pulseaudio, #backlight, #battery, #custom-power,
+#custom-github, #custom-ssh, #custom-notifications, #custom-session {
+    padding: 0 8px;
+    margin: 0 1px;
+    border-radius: 16px;
+    color: @text;
+    transition: background-color 160ms ease, color 160ms ease;
 }
-#clock, #language, #cpu, #memory, #network, #bluetooth, #custom-weather, #pulseaudio, #backlight, #battery, #custom-power, #custom-github, #custom-ssh, #custom-notifications {
-    padding: 0 4px;
-    color: #dddddd;
+#clock.date { color: @muted; }
+#clock.time { background: #333333; color: #e2e2e2; font-weight: 700; padding: 0 12px; }
+#custom-weather { color: @sage; }
+#cpu, #memory { color: @muted; padding: 0 5px; font-size: 11px; }
+#language { color: @muted; font-size: 11px; font-weight: 700; }
+#custom-session { background: @raised; color: @primary; border-radius: 16px 8px 16px 8px; }
+#network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-github:hover,
+#custom-ssh:hover, #custom-notifications:hover, #clock:hover, #custom-session:hover {
+    background: #3c3c3c;
+}
+#battery { color: @sage; background: #353535; }
+#battery.warning { color: #d4d4d4; background: #3d3d3d; }
+#battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
+#custom-power { color: @on_primary; background: @primary; min-width: 16px; border-radius: 12px; }
+#custom-power:hover { background: #dbdbdb; }
+#custom-notifications.dnd { color: #c6c6c6; background: #373737; }
+#custom-notifications.unavailable, #custom-ssh.offline { color: #8f8f8f; }
+#custom-ssh.warn { color: #d4d4d4; }
+#pulseaudio.muted, #network.disconnected, #bluetooth.disabled { color: #9e9e9e; }
+tooltip { background: @surface; border: 1px solid @outline; border-radius: 16px; }
+tooltip label { color: @text; padding: 8px 12px; }
+
+/* Stable baselines for mixed text and Nerd Font icons on the right. */
+.modules-right label {
+    font-family: "JetBrains Mono", "Symbols Nerd Font Mono", monospace;
+    font-size: 11px;
+    min-height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+#workspaces label.occupied {
+    color: #d0d0d0;
+    background-image: url("occupied.svg");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+#workspaces #custom-ws2.occupied, #workspaces #custom-ws4.occupied,
+#workspaces #custom-ws6.occupied, #workspaces #custom-ws8.occupied {
+    background-image: url("occupied-alt.svg");
 }
 
-* { box-shadow: none; text-shadow: none; transition: none; }
+/* Material motion without moving text baselines. */
+button, #workspaces label { transition: background-color 180ms ease, color 180ms ease, border-radius 220ms ease; }
+button:active { border-radius: 10px; }
 
-/* Keep the rightmost controls clear of the display's rounded corner. */
-.modules-right {
-    padding-right: 10px;
+/* Rotate the background only; workspace numbers stay upright. */
+@keyframes workspace-turn {
+    0% { background-image: url("petal-turn-00.svg"); }
+    6.25% { background-image: url("petal-turn-01.svg"); }
+    12.5% { background-image: url("petal-turn-02.svg"); }
+    18.75% { background-image: url("petal-turn-03.svg"); }
+    25% { background-image: url("petal-turn-04.svg"); }
+    31.25% { background-image: url("petal-turn-05.svg"); }
+    37.5% { background-image: url("petal-turn-06.svg"); }
+    43.75% { background-image: url("petal-turn-07.svg"); }
+    50% { background-image: url("petal-turn-08.svg"); }
+    56.25% { background-image: url("petal-turn-09.svg"); }
+    62.5% { background-image: url("petal-turn-10.svg"); }
+    68.75% { background-image: url("petal-turn-11.svg"); }
+    75% { background-image: url("petal-turn-12.svg"); }
+    81.25% { background-image: url("petal-turn-13.svg"); }
+    87.5% { background-image: url("petal-turn-14.svg"); }
+    93.75% { background-image: url("petal-turn-15.svg"); }
+    100% { background-image: url("petal-turn-16.svg"); }
 }
-
-/* Notifications: the highlighted, crossed-out bell means Do Not Disturb. */
-#custom-notifications.dnd {
-    color: #ffffff;
-    background: #333333;
-    border-bottom: 1px solid #ffffff;
-}
-#custom-notifications.unavailable {
-    color: #666666;
-}
-#custom-notifications:hover {
-    background: #222222;
-}
-
-/* Server agent: white/grey states, dimmed when the agent is unreachable. */
-#custom-ssh.offline {
-    color: #666666;
-}
-#custom-ssh.warn {
-    color: #ffffff;
-}
-#custom-ssh.critical {
-    color: #ffffff;
-    background: #333333;
-    border-bottom: 1px solid #ffffff;
-}
-#custom-ssh:hover {
-    background: #222222;
-}
-
-/* Launch the development layout beside the workspace numbers. */
-#custom-session {
-    padding: 0 7px;
-    color: #b5b5b5;
-    border-left: 1px solid #303030;
-}
-#custom-session:hover {
-    color: #ffffff;
-    background: #222222;
-}
+#workspaces label.active { animation: workspace-turn 420ms linear 1; }

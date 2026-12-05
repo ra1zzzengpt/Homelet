@@ -23,6 +23,7 @@ def main():
     repo = Path(__file__).resolve().parent
     original = json.loads((repo/'notification-update.json').read_text())
     original['waybar/notifications.py'] = None
+    original['waybar/petal.svg'] = None
     changes = []
     for relative, old in original.items():
         source = repo/'config'/relative

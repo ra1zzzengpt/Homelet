@@ -6,9 +6,9 @@ import subprocess
 import sys
 
 ENV = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="en")
-MENU = ["fuzzel", "--dmenu", "--anchor=top-right", "--y-margin=28",
-        "--x-margin=4", "--width=42", "--lines=8", "--minimal-lines",
-        "--horizontal-pad=8", "--vertical-pad=4", "--no-sort"]
+MENU = ["fuzzel", "--dmenu", "--anchor=top-right", "--y-margin=12",
+        "--x-margin=12", "--width=42", "--lines=8", "--minimal-lines",
+        "--horizontal-pad=20", "--vertical-pad=16", "--no-sort"]
 
 
 def run(args, text="", timeout=35):

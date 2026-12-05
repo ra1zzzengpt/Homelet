@@ -1,21 +1,26 @@
-font=JetBrains Mono 10
-background-color=#000000
-text-color=#dddddd
-border-color=#888888
-border-size=1
-border-radius=0
-padding=6
-margin=4,0
-width=300
-height=80
+font=Google Sans 11
+background-color=#1f1f1f
+text-color=#e3e3e3
+border-color=#626262
+border-size=2
+border-radius=20
+padding=16
+margin=8
+width=340
+height=130
 default-timeout=5000
 ignore-timeout=0
-icons=0
+icons=1
+max-icon-size=40
 markup=0
 anchor=top-right
-outer-margin=28,12,8,8
+outer-margin=12,12,8,8
 max-visible=3
 layer=overlay
+
+[urgency=critical]
+border-color=#c3c3c3
+default-timeout=10000
 
 # Toggled by the Waybar bell; applies to all notification priorities.
 [mode=do-not-disturb]

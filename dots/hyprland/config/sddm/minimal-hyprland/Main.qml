@@ -1,47 +1,212 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
     id: root
     width: 1920; height: 1080
-    color: "#000000"
-    property color foreground: "#dddddd"
-    property color muted: "#888888"
+    color: "#131313"
+    property color foreground: "#e3e3e3"
+    property color muted: "#c6c6c6"
+    property color primary: "#c5c5c5"
+    property string uiFont: "Google Sans"
+    property bool busy: false
+    property bool entered: false
+    property bool leaving: false
+    Component.onCompleted: entered = true
+    Timer {
+        id: powerTimer; interval: 260
+        onTriggered: { if (root.powerAction === "restart") sddm.reboot(); else sddm.powerOff() }
+    }
+    property string powerAction: ""
+    property date now: new Date()
+    property real uiScale: Math.max(1, Math.min(width / 1920, height / 1080))
 
+    function signIn() {
+        if (busy || user.currentIndex < 0 || session.currentIndex < 0) return
+        busy = true
+        message.text = "Signing in…"
+        sddm.login(user.currentText, password.text, session.currentIndex)
+    }
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
     Connections {
         target: sddm
-        function onLoginFailed() { message.text = "Login failed"; password.text = ""; password.forceActiveFocus() }
-        function onLoginSucceeded() { message.text = "Signing in..." }
+        function onLoginFailed() {
+            root.busy = false
+            message.text = "Couldn't sign in. Check your password and try again."
+            password.text = ""
+            password.forceActiveFocus()
+        }
+        function onLoginSucceeded() { message.text = "Welcome back"; root.leaving = true }
     }
-    ColumnLayout {
+    Image { anchors.fill: parent; source: "wallpaper.png"; fillMode: Image.PreserveAspectCrop }
+
+    component MaterialButton: Button {
+        id: control
+        property bool prominent: false
+        font.family: root.uiFont
+        font.pixelSize: 14
+        implicitHeight: 48
+        scale: down ? 0.96 : 1
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        leftPadding: 20; rightPadding: 20
+        contentItem: Text {
+            text: control.text; font: control.font
+            color: !control.enabled ? "#969696" : control.prominent ? "#2a2a2a" : root.foreground
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: 24
+            color: control.prominent ? (control.hovered ? "#dbdbdb" : root.primary) : (control.hovered ? "#3e3e3e" : "#2d2d2d")
+            border.width: control.activeFocus ? 2 : 0
+            border.color: root.primary
+            Behavior on color { ColorAnimation { duration: 140 } }
+        }
+    }
+    component MaterialCombo: ComboBox {
+        id: control
+        font.family: root.uiFont; font.pixelSize: 14
+        implicitHeight: 48
+        leftPadding: 16; rightPadding: 40
+        textRole: "name"
+        contentItem: Text {
+            text: control.displayText; font: control.font; color: root.foreground
+            verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+        }
+        indicator: Text {
+            text: "⌄"; color: root.primary; font.pixelSize: 24
+            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+        }
+        background: Rectangle {
+            radius: 16; color: "#2d2d2d"
+            border.width: 1; border.color: control.activeFocus ? root.primary : "#454545"
+        }
+        delegate: ItemDelegate {
+            id: choice
+            required property int index
+            required property var model
+            width: control.width - 12; height: 44
+            highlighted: control.highlightedIndex === choice.index
+            contentItem: Text { text: choice.model.name; color: root.foreground; font: control.font; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
+            background: Rectangle { radius: 12; color: choice.highlighted ? "#414141" : "transparent" }
+        }
+        popup: Popup {
+            enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
+            exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 120 } }
+            y: control.height + 6; width: control.width
+            padding: 6
+            implicitHeight: Math.min(contentItem.implicitHeight + 12, 250)
+            contentItem: ListView {
+                clip: true; implicitHeight: contentHeight
+                model: control.popup.visible ? control.delegateModel : null
+                currentIndex: control.highlightedIndex
+                ScrollIndicator.vertical: ScrollIndicator {}
+            }
+            background: Rectangle { color: "#2d2d2d"; radius: 20; border.color: "#5c5c5c" }
+        }
+    }
+    Item {
         anchors.centerIn: parent
-        width: Math.min(360, parent.width - 40)
-        spacing: 12
-        Text { text: Qt.formatDateTime(new Date(), "HH:mm"); color: "white"; font.family: "JetBrains Mono"; font.pixelSize: 32; Layout.alignment: Qt.AlignHCenter
-            Timer { interval: 10000; running: true; repeat: true; onTriggered: parent.text = Qt.formatDateTime(new Date(), "HH:mm") }
+        width: root.width / root.uiScale; height: root.height / root.uiScale
+        opacity: root.entered && !root.leaving ? 1 : 0
+        scale: root.uiScale * (root.entered && !root.leaving ? 1 : 0.96)
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(420, parent.width - 48)
+            spacing: 18
+            Item {
+                Layout.fillWidth: true; Layout.preferredHeight: 218
+                Image { source: "petal.png"; width: 218; height: 218; anchors.centerIn: parent }
+                Text {
+                    anchors.centerIn: parent
+                    text: Qt.formatDateTime(root.now, "HH:mm")
+                    color: "#dbdbdb"; font.family: root.uiFont; font.pixelSize: 60; font.weight: Font.DemiBold
+                }
+            }
+            Text {
+                text: Qt.formatDateTime(root.now, "dddd, d MMMM")
+                color: root.muted; font.family: root.uiFont; font.pixelSize: 16
+                Layout.alignment: Qt.AlignHCenter
+            }
+            Rectangle {
+                Layout.fillWidth: true; implicitHeight: form.implicitHeight + 48
+                color: "#1f1f1f"; radius: 32; border.color: "#454545"
+                ColumnLayout {
+                    id: form
+                    anchors.fill: parent; anchors.margins: 24
+                    spacing: 12
+                    Text { text: "Welcome back"; color: root.foreground; font.family: root.uiFont; font.pixelSize: 26; font.weight: Font.DemiBold }
+                    Text { text: "Your space, ready when you are."; color: root.muted; font.family: root.uiFont; font.pixelSize: 13; Layout.bottomMargin: 8 }
+                    MaterialCombo {
+                        id: user; Layout.fillWidth: true; model: userModel
+                        currentIndex: Math.max(0, userModel.lastIndex); enabled: !root.busy
+                        Accessible.name: "User"
+                    }
+                    TextField {
+                        id: password; Layout.fillWidth: true; Layout.preferredHeight: 52
+                        placeholderText: "Password"; echoMode: TextInput.Password; focus: true
+                        passwordCharacter: "✦"; passwordMaskDelay: 0
+                        enabled: !root.busy; selectByMouse: true
+                        leftPadding: 16; rightPadding: 52
+                        onAccepted: root.signIn()
+                        color: root.foreground; placeholderTextColor: "#9f9f9f"
+                        selectionColor: "#414141"; selectedTextColor: "#ececec"
+                        font.family: root.uiFont; font.pixelSize: 16
+                        Accessible.name: "Password"
+                        Image {
+                            source: "petal.png"; width: 28; height: 28
+                            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                            rotation: password.text.length * 22.5
+                            opacity: password.activeFocus ? 1 : 0.55
+                            Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                        }
+                        background: Rectangle {
+                            radius: 18; color: "#2d2d2d"
+                            border.color: password.activeFocus ? root.primary : "#5c5c5c"
+                            border.width: password.activeFocus ? 2 : 1
+                            Behavior on border.color { ColorAnimation { duration: 180 } }
+                        }
+                    }
+                    MaterialCombo {
+                        id: session; Layout.fillWidth: true; model: sessionModel
+                        currentIndex: Math.max(0, sessionModel.lastIndex); enabled: !root.busy
+                        Accessible.name: "Desktop session"
+                    }
+                    MaterialButton {
+                        Layout.fillWidth: true; text: root.busy ? "Signing in…" : "Sign in"
+                        prominent: true; enabled: !root.busy
+                        onClicked: root.signIn()
+                    }
+                    Text {
+                        id: message; Layout.fillWidth: true; visible: text.length > 0
+                        color: "#c3c3c3"; font.family: root.uiFont; font.pixelSize: 12
+                        wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                        Accessible.role: Accessible.AlertMessage
+                    }
+                }
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter; spacing: 12
+                MaterialButton { text: "Restart"; visible: sddm.canReboot; enabled: !root.busy; onClicked: root.powerAction = "restart" }
+                MaterialButton { text: "Power off"; visible: sddm.canPowerOff; enabled: !root.busy; onClicked: root.powerAction = "power off" }
+            }
+            RowLayout {
+                visible: root.powerAction !== ""; Layout.alignment: Qt.AlignHCenter
+                MaterialButton {
+                    text: "Confirm " + root.powerAction; prominent: true
+                    enabled: !root.leaving
+                    onClicked: { root.leaving = true; root.busy = true; powerTimer.start() }
+                }
+                MaterialButton { text: "Cancel"; onClicked: root.powerAction = "" }
+            }
         }
-        Text { text: "SIGN IN"; color: root.muted; font.family: "JetBrains Mono"; font.pixelSize: 12; Layout.topMargin: 16 }
-        ComboBox {
-            id: user; Layout.fillWidth: true; model: userModel; textRole: "name"; currentIndex: userModel.lastIndex
-            delegate: ItemDelegate { width: user.width; text: model.name; highlighted: user.highlightedIndex === index }
-        }
-        TextField {
-            id: password; Layout.fillWidth: true; placeholderText: "Password"; echoMode: TextInput.Password; focus: true
-            onAccepted: sddm.login(user.currentText, password.text, session.currentIndex)
-            color: root.foreground; placeholderTextColor: root.muted; font.family: "JetBrains Mono"
-            background: Rectangle { color: "black"; border.color: password.activeFocus ? "white" : root.muted; border.width: 1 }
-        }
-        ComboBox {
-            id: session; Layout.fillWidth: true; model: sessionModel; textRole: "name"; currentIndex: sessionModel.lastIndex
-            delegate: ItemDelegate { width: session.width; text: model.name; highlighted: session.highlightedIndex === index }
-        }
-        Button { Layout.fillWidth: true; text: "SIGN IN"; onClicked: sddm.login(user.currentText, password.text, session.currentIndex) }
-        Text { id: message; color: "#dddddd"; font.family: "JetBrains Mono"; font.pixelSize: 12; Layout.alignment: Qt.AlignHCenter }
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            Button { text: "RESTART"; visible: sddm.canReboot; onClicked: sddm.reboot() }
-            Button { text: "POWER OFF"; visible: sddm.canPowerOff; onClicked: sddm.powerOff() }
+        Text {
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
+            text: "HOMELET  /  MATERIAL"; color: "#969696"; font.family: root.uiFont; font.pixelSize: 11; font.letterSpacing: 2
         }
     }
 }

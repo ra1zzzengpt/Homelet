@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Exercise the visual updater against isolated configurations and symlinks."""
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / 'apply-material.py'
+
+class MaterialTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.release = self.root / 'release'
+        shutil.copytree(ROOT / 'config', self.release)
+        self.config = self.root / 'config'; self.config.mkdir()
+        for name in ('hypr','waybar','mako','fuzzel','kitty'):
+            (self.config/name).symlink_to(self.release/name)
+        self.state = self.root / 'backups'
+        self.bar = self.release/'waybar/config.jsonc'
+        data = json.loads(self.bar.read_text())
+        data.update(height=23, spacing=8)
+        data['modules-right'].remove('custom/ssh')
+        data['custom/session']['tooltip-format'] = 'Personal workflow'
+        data['clock#date']['format'] = '{:%A} |'
+        self.bar.write_text(json.dumps(data)+'\n')
+        self.original = self.bar.read_bytes()
+        self.host = self.release/'hypr/host.lua'; self.host.write_text('scale = 1.5\n')
+        self.secret = self.release/'waybar/agent.token'; self.secret.write_text('test-only-token\n')
+
+    def run_update(self, *args, success=True):
+        result = subprocess.run([sys.executable,str(SCRIPT),'--no-reload','--config-dir',str(self.config),
+                                 '--state-dir',str(self.state),*map(str,args)],text=True,capture_output=True)
+        self.assertEqual(result.returncode == 0, success, result.stdout+result.stderr)
+        return result
+
+    def test_check_apply_repeat_restore_preserves_personal_data(self):
+        self.run_update('--check')
+        self.assertFalse(self.state.exists())
+        self.assertEqual(self.bar.read_bytes(), self.original)
+        self.run_update()
+        data=json.loads(self.bar.read_text())
+        self.assertEqual(data['height'],40)
+        self.assertNotIn('custom/ssh',data['modules-right'])
+        self.assertEqual(data['custom/session']['tooltip-format'],'Personal workflow')
+        self.assertEqual(data['clock#date']['format'],'{:%A}')
+        self.assertEqual(self.host.read_text(),'scale = 1.5\n')
+        self.assertEqual(self.secret.read_text(),'test-only-token\n')
+        self.assertTrue((self.config/'waybar').is_symlink())
+        self.run_update()
+        backups=list(self.state.iterdir());self.assertEqual(len(backups),1)
+        self.run_update('--restore',backups[0])
+        self.assertEqual(self.bar.read_bytes(),self.original)
+
+    def test_local_edits_block_apply_before_writing(self):
+        (self.release/'waybar/style.css').write_text('/* personal custom style */')
+        self.run_update(success=False)
+        self.assertEqual(self.bar.read_bytes(),self.original)
+        self.assertFalse(self.state.exists())
+
+    def test_new_edits_block_restore(self):
+        self.run_update()
+        self.bar.write_text(self.bar.read_text()+'\n')
+        changed=self.bar.read_bytes()
+        self.run_update('--restore',next(self.state.iterdir()),success=False)
+        self.assertEqual(self.bar.read_bytes(),changed)
+
+    def test_write_failure_rolls_back_already_written_files(self):
+        (self.release/'waybar/popups.css').unlink()
+        spec = importlib.util.spec_from_file_location('material_update', SCRIPT)
+        updater = importlib.util.module_from_spec(spec); spec.loader.exec_module(updater)
+        original_write = updater.write
+        calls = 0
+        def fail_second(path, data):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError('Simulated disk failure')
+            original_write(path, data)
+        argv = [str(SCRIPT),'--no-reload','--config-dir',str(self.config),'--state-dir',str(self.state)]
+        with mock.patch.object(sys,'argv',argv), mock.patch.object(updater,'write',side_effect=fail_second):
+            with self.assertRaises(OSError):
+                updater.main()
+        self.assertEqual(self.bar.read_bytes(),self.original)
+        self.assertFalse((self.release/'waybar/popups.css').exists())
+
+    def test_layout_and_actions_match_baseline(self):
+        # Visual-only config keys must not change the original order or actions.
+        baseline=json.loads(subprocess.check_output(['git','show','HEAD:dots/hyprland/config/waybar/config.jsonc'],cwd=ROOT))
+        current=json.loads((ROOT/'config/waybar/config.jsonc').read_text())
+        for key in ('modules-left','modules-center','modules-right'):
+            self.assertEqual(current[key],baseline[key])
+        for key,value in baseline.items():
+            if isinstance(value,dict):
+                for action in ('on-click','on-click-right','on-scroll-up','on-scroll-down','modules'):
+                    if action in value:self.assertEqual(current[key][action],value[action])
+
+if __name__ == '__main__':
+    unittest.main()

@@ -11,8 +11,14 @@ if [[ -e $theme && ! -f $theme/.minimal-hyprland ]]; then
     echo "Refusing to overwrite $theme" >&2; exit 1
 fi
 install -d -m 755 "$theme" /etc/sddm.conf.d
-install -m 644 "$repo/config/sddm/minimal-hyprland/"{Main.qml,metadata.desktop,theme.conf} "$theme/"
+backup_root=/var/lib/homelet/sddm-backups
+install -d -m 700 "$backup_root"
+backup=$(mktemp -d "$backup_root/$(date +%Y%m%d-%H%M%S)-XXXXXX")
+cp -a "$theme" "$backup/theme"
+if [[ -e $conf ]]; then cp -a "$conf" "$backup/99-minimal-hyprland.conf"; fi
+install -m 644 "$repo/config/sddm/minimal-hyprland/"{Main.qml,metadata.desktop,theme.conf,wallpaper.png,petal.png} "$theme/"
 touch "$theme/.minimal-hyprland"
 printf '# Managed by minimal-hyprland\n[Theme]\nCurrent=minimal-hyprland\n' > "$conf"
 chmod 644 "$conf"
 echo 'SDDM theme installed; it will appear at the next login screen.'
+echo "Previous theme saved in $backup"

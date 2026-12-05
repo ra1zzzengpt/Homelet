@@ -1,8 +1,8 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 23,
-  "spacing": 8,
+  "height": 40,
+  "spacing": 2,
   "modules-left": [
     "group/workspaces",
     "custom/session"
@@ -128,13 +128,13 @@
     "format-ru": "RU"
   },
   "clock#date": {
-    "format": "{:%d %b} |",
+    "format": "{:%d %b}",
     "interval": 60,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" calendar",
     "locale": "C"
   },
   "clock#time": {
-    "format": "{:%H:%M} |",
+    "format": "{:%H:%M}",
     "interval": 60,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" clock",
     "locale": "C"
@@ -247,5 +247,8 @@
     "tooltip": true,
     "tooltip-format": "Start development session\n1 · CLion\n2 · RustRover\n3 · Zen + Telegram\n4 · Kitty + WezTerm\nExisting windows are moved; missing apps are launched.",
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/workspace_session.py\""
-  }
+  },
+  "margin-top": 6,
+  "margin-left": 8,
+  "margin-right": 8
 }

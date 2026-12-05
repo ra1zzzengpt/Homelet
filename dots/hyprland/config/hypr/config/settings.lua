@@ -1,16 +1,17 @@
--- Temporary trial: set false to immediately disable all animations.
+-- Material motion: set false to disable transitions.
 local fastAnimations = true
 
 hl.config({
   general = {
-    layout = "dwindle", border_size = 1,
-    -- Hyprland applies the inner gap to each neighbour: 1 + 1 = 2.
-    gaps_in = 1, gaps_out = 0, float_gaps = 0, resize_on_border = true,
-    col = { active_border = "rgb(b8b8b8)", inactive_border = "rgb(444444)" },
+    layout = "dwindle", border_size = 2,
+    -- Keep the same tiling layout with a little breathing room.
+    gaps_in = 4, gaps_out = 8, float_gaps = 8, resize_on_border = true,
+    col = { active_border = "rgb(bfbfbf)", inactive_border = "rgb(454545)" },
   },
   decoration = {
-    rounding = 0, active_opacity = 1, inactive_opacity = 1, fullscreen_opacity = 1,
-    blur = { enabled = false }, shadow = { enabled = false },
+    rounding = 18, active_opacity = 1, inactive_opacity = 1, fullscreen_opacity = 1,
+    blur = { enabled = false },
+    shadow = { enabled = true, range = 16, render_power = 3, color = "rgba(00000030)" },
   },
   animations = { enabled = fastAnimations },
   input = {
@@ -19,18 +20,25 @@ hl.config({
       disable_while_typing = false },
   },
   misc = {
-    font_family = "JetBrains Mono", disable_hyprland_logo = true,
-    disable_splash_rendering = true, background_color = "rgb(000000)",
+    font_family = "Google Sans", disable_hyprland_logo = true,
+    disable_splash_rendering = true, background_color = "rgb(131313)",
     focus_on_activate = false,
   },
 })
 
--- Start from disabled animation branches; opt in only to these two transitions.
+-- Short eased transitions: responsive on a 120 Hz display without continuous effects.
 if fastAnimations then
-  hl.animation({ leaf = "global", enabled = false })
-  hl.curve("minimalQuick", { type = "bezier", points = { {0.2, 0.8}, {0.2, 1.0} } })
-  hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.0,
-    bezier = "minimalQuick", style = "popin 98%" })
-  hl.animation({ leaf = "workspaces", enabled = true, speed = 1.2,
-    bezier = "minimalQuick", style = "slide 10%" })
+  hl.curve("materialOut", { type = "bezier", points = { {0.16, 1.0}, {0.3, 1.0} } })
+  hl.curve("materialIn", { type = "bezier", points = { {0.4, 0.0}, {1.0, 1.0} } })
+  hl.animation({ leaf = "global", enabled = true, speed = 2.5, bezier = "materialOut" })
+  hl.animation({ leaf = "windowsIn", enabled = true, speed = 3.0, bezier = "materialOut", style = "popin 92%" })
+  hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.8, bezier = "materialIn", style = "popin 96%" })
+  hl.animation({ leaf = "windowsMove", enabled = true, speed = 3.0, bezier = "materialOut" })
+  hl.animation({ leaf = "workspaces", enabled = true, speed = 3.5, bezier = "materialOut", style = "slide 18%" })
+  hl.animation({ leaf = "fade", enabled = true, speed = 2.0, bezier = "materialOut" })
+  hl.animation({ leaf = "border", enabled = true, speed = 3.0, bezier = "materialOut" })
+  hl.animation({ leaf = "layers", enabled = true, speed = 2.5, bezier = "materialOut", style = "fade" })
 end
+hl.layer_rule({ name = "homelet-popup-motion", match = { namespace = "minimal-popup|launcher|notifications" }, animation = "slide top" })
+hl.layer_rule({ name = "homelet-wallpaper-stable", match = { namespace = "homelet-wallpaper" }, no_anim = true })
+hl.layer_rule({ name = "homelet-picker-motion", match = { namespace = "homelet-wallpaper-picker" }, animation = "slide bottom" })

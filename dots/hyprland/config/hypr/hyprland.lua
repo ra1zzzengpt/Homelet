@@ -1,5 +1,6 @@
 require("config/settings")
 require("config/keybinds")
+require("material/bindings")
 -- Generic fallback for external displays. Host overrides are kept out of Git.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 local host = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/host.lua"
@@ -9,6 +10,7 @@ hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.on("hyprland.start", function()
+  hl.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/wallpaper.py"]])
   hl.exec_cmd("waybar")
   hl.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/workspaces.py"]])
   hl.exec_cmd("mako")
@@ -23,6 +25,7 @@ local command = process and process:read("*a") or ""
 if process then process:close() end
 if not command:find("--verify-config", 1, true) then
   hl.on("config.reloaded", function()
+    hl.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/wallpaper.py"]])
     hl.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/workspaces.py"]])
     hl.exec_cmd([[bash "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/clipboard.sh" watch]])
   end)

@@ -1,17 +1,78 @@
-# Minimal Hyprland
+# Homelet Material · Hyprland
 
 Install with [Homelet](../../installers/homelet/README.md) from the repository root: `bash install.sh`. The wizard generates your GitHub, server, weather, monitor and application settings.
 
-A small, monochrome Wayland desktop: black background, square opaque windows,
-one-pixel borders, two-pixel spacing, no wallpaper, blur or shadows.
+A dark Pixel / Material You inspired desktop: near-black surfaces, neutral grey accents, soft surfaces, flower-shaped active workspaces and original geometric
+wallpaper. The panel stays at the top: workspaces and the development launcher
+on the left, date/time/weather in the center, system controls on the right.
+All existing hotkeys, module actions and workspace assignments are retained.
 Configuration uses the official Hyprland Lua API, checked with Hyprland 0.56.2.
+
+## Material redesign: apply, review and restore
+
+Первый проход сохраняет структуру рабочего стола и меняет оформление Waybar,
+всех шести popup-окон, Fuzzel, Mako, Kitty, рамок окон, Hyprlock и SDDM.
+Палитра пока фиксированная: чёрный, белый и нейтральные оттенки серого.
+Автоматический подбор цветов из произвольных обоев в этот проход не входит.
+Вдохновение: [Material 3](https://m3.material.io/styles/shape/overview-principles)
+и [end-4](https://github.com/end-4/dots-hyprland); здесь остаётся существующий стек
+Waybar / GTK / Hyprlock. Код чужой оболочки не копировался.
+
+Для уже установленной версии:
+
+```sh
+python3 dots/hyprland/apply-material.py --check
+python3 dots/hyprland/apply-material.py
+sudo bash dots/hyprland/install-sddm.sh
+```
+
+Обновление сохраняет ссылки Homelet и персональные JSON, токен сервера,
+`host.lua`, масштаб экрана, хоткеи, порядок модулей и обработчики кнопок.
+Неизвестные ручные правки в заменяемых файлах останавливают применение
+до записи. Waybar, Mako, Hyprland и открытые Kitty перечитывают конфиги;
+уже работающий экран блокировки обновится при следующем запуске Hyprlock.
+SDDM меняется при следующем входе, служба и текущая сессия не перезапускаются.
+
+Резервная копия пользовательских файлов выводится после применения:
+
+```sh
+python3 dots/hyprland/apply-material.py --restore /path/printed/after/apply
+```
+
+Она хранится в `~/.local/state/homelet/material-backups/` (с учётом XDG_STATE_HOME).
+Каждое применение — отдельный шаг: для полного отката нескольких обновлений
+восстанавливай копии от новой к старой. Новые ручные изменения блокируют
+автоматический откат. Копия прежней
+темы SDDM и её конфигурации — в `/var/lib/homelet/sddm-backups/`; путь выводит
+системный установщик. Для отката SDDM восстанови `theme/` в
+`/usr/share/sddm/themes/minimal-hyprland/` и сохранённый конфиг в `/etc/sddm.conf.d/`.
+
+Оригинальные фигуры генерирует `tools/material_assets.py` (нужен `rsvg-convert`).
+Готовые PNG/SVG включены в конфиги, поэтому для установки генератор не нужен.
+Статический фон отображает один GTK layer-shell процесс из
+`config/hypr/material/wallpaper.py`: без постоянного таймера перерисовки, с поддержкой
+подключения мониторов и защитой от повторного запуска. SIG HUP перечитывает фон.
+Общие цвета панели и popup-окон находятся в `waybar/style.css` и `waybar/popups.css`.
+В отдельной теме SDDM оформление задаёт `Main.qml`.
+
+```sh
+python3 dots/hyprland/tests/test_material.py
+python3 installers/homelet/tests/test_installer.py
+python3 scripts/check.py
+fuzzel --check-config --config dots/hyprland/config/fuzzel/fuzzel.ini
+```
+
+Проверены сохранность персональных настроек и ссылок, повторное применение,
+откат и защита новых правок; порядок модулей и действия кнопок не изменены.
+Hyprlock отрисован в отдельной вложенной сессии, SDDM — через `--test-mode`.
+Проверка внешнего вида не заменяет реальный вход с паролем после выхода из сессии.
 
 ## Components and requirements
 
 Arch Linux or an Arch derivative with pacman, Bash, Git and a working Hyprland
 session. Components: Waybar, Fuzzel, Kitty, Mako, Hyprlock, Hypridle, Grim, Slurp,
 wl-clipboard, brightnessctl, PipeWire/WirePlumber, playerctl, libnotify and
-JetBrains Mono. Clicking WIFI or BT opens a small monochrome Fuzzel menu at the
+JetBrains Mono. Clicking WIFI or BT opens a rounded Fuzzel menu at the
 upper right, using nmcli and bluetoothctl. No GNOME settings window or extra
 applet runs in the background. NetworkManager, BlueZ, portals and the existing
 power manager remain system responsibilities. Hyprpolkitagent supplies prompts.
@@ -63,13 +124,14 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Space | Switch US/Russian keyboard layout |
 | Super+L / power key | Lock |
 | Super+R | Reload configuration |
+| Super+W | Local wallpaper gallery |
 | Print / Super+Print | Region / all displays to clipboard |
 | Shift+Print / Super+Shift+Print | Region / all displays in Satty editor |
 | Audio, microphone, brightness and media keys | Native controls |
 
 Three-finger horizontal swipes switch workspaces. The former Super+Space media
-binding conflicted with layout switching and is omitted. Serpantinum widgets,
-wallpaper shortcuts are omitted.
+binding conflicted with layout switching and is omitted. Serpantinum widgets
+are replaced with the Homelet controls.
 
 ## Editing and displays
 
@@ -82,7 +144,10 @@ hold their normal native configuration files. Edit the installed files in
 Homelet can generate it; `config/hypr/host.example.lua` documents the format.
 Without an override, displays use their preferred mode, automatic placement
 and scale 1. Use `hyprctl monitors` to determine names and modes.
-The panel height is 23 logical pixels and follows compositor scaling.
+The panel height is 40 logical pixels, with a 6-pixel top margin; it follows
+compositor scaling. The visual updater keeps the existing monitor scale.
+Windows use 18-pixel corners, 2-pixel borders, 8-pixel outer gaps and 4-pixel
+inner gaps. Blur stays off; shadows and short transitions provide depth.
 
 Validate changes with:
 
@@ -127,12 +192,12 @@ uses the format in `weather.example.json`.
 
 ### Panel popups
 
-The center reads `Date | Time | Weather`. Click the date for a month calendar.
+The center keeps `Date · Time · Weather` in the same order, with time in a pill. Click the date for a month calendar.
 Click `VOL` for a compact 0–100% volume slider; right-click still toggles mute.
 `PWR` opens lock/reboot/power-off buttons, with confirmation for the last two.
 `GH` shows the public contribution calendar for the username in the ignored
 `config/waybar/github.json` file (`{"username": "your-login"}`). Homelet creates
-this file from your input. White/grey squares show GitHub's contribution levels.
+this file from your input. Grey squares show GitHub's contribution levels.
 
 All popups share one small GTK3 / gtk-layer-shell application using already
 installed libraries. Close with Esc, ×, or the same panel button. No popup process
@@ -147,15 +212,38 @@ An empty username in Homelet disables the GitHub button.
 Panel menus, popup labels, calendar names and notifications use English. The
 system tray is intentionally omitted; WIFI, BT, VOL and PWR provide direct controls.
 
-Small monochrome Nerd Font symbols identify the right-hand indicators; hover
-for English labels. Numbers remain JetBrains Mono. Homelet includes Symbols Nerd Font Mono among the dependencies.
+Small Nerd Font symbols identify the right-hand indicators; hover
+for English labels. The panel uses Google Sans when installed, with Noto Sans as a fallback.
+Kitty keeps JetBrains Mono and gains a coordinated, readable ANSI palette. Homelet includes Symbols Nerd Font Mono among the dependencies.
 An existing Iosevka Nerd Font can also supply the icons. Icons add no background processes.
 
-### Fast animation trial
+### Material motion
 
-Window opening uses a subtle 98–100% size transition; workspace switching uses
-a short 10% slide. Other animation branches stay disabled. Set `fastAnimations`
-to `false` at the top of `config/hypr/config/settings.lua` to disable the trial.
+Windows ease in from 92% size and ease out to 96%; movement and workspace
+switching use short eased transitions (18% slide for workspaces). Menus and
+notifications animate on entry, and panel buttons smoothly change hover colours.
+The active workspace flower rotates into place over 420 ms, with its number
+remaining upright. This one-shot panel animation is defined in `waybar/style.css`.
+Set `fastAnimations` to `false` at the top of `config/hypr/config/settings.lua`
+to disable compositor animations.
+
+### Local wallpapers
+
+Press **Super+W** to toggle the compact wallpaper widget at the bottom of the
+screen. Use **Left/Right** to browse, **Enter** to apply, and **Esc** to close.
+The central card is selected; click a neighboring card to move to it. It initially reads `~/Pictures/Wallpapers`;
+use **Add folder** for other directories, **Refresh** after adding images, and
+the folder selector to narrow the gallery. Search matches filenames and
+**Favorites** shows starred images. Browse the previews, then press **Apply**. Supported formats: JPEG, PNG, WebP and BMP. Each added
+folder is scanned directly; add subfolders separately if needed.
+
+Folders, favorites and the selected image are stored in
+`~/.local/state/homelet/wallpaper/` (or `$XDG_STATE_HOME/homelet/wallpaper/`).
+The applied image is saved as an independent copy, survives login and remains
+available if the original is moved. Wallpaper changes crossfade over 450 ms;
+the renderer only requests animation frames during that transition.
+The wallpaper applies to all desktop monitors. Lockscreen and SDDM retain their
+bundled background, and the monochrome panel palette is preserved.
 
 ### Timer, stopwatch and notifications
 
@@ -166,7 +254,7 @@ The display updates once per second only while open. No Python process stays
 running for the clock when its popup is closed.
 
 Timer delivery uses a transient user systemd timer and notify-send. At expiry,
-a small monochrome Mako notification appears at the top right for 10 seconds.
+a rounded Mako notification appears at the top right for 10 seconds.
 Timers count real elapsed time and do not wake the laptop; a deadline passed
 during sleep is delivered after resume. Stopwatch elapsed time includes sleep.
 Clock state is session-local in `$XDG_RUNTIME_DIR/minimal-hyprland`; restarting
@@ -198,8 +286,8 @@ edited image; Save writes to your Pictures/Screenshots folder; Esc exits without
 saving. Plain Print and Super+Print still copy screenshots directly. Satty runs
 only while editing. Temporary captures are removed when it exits.
 
-Workspace buttons 1–9 are always visible. Empty workspaces are grey, occupied
-ones light grey, and the active one white with an underline. Clicking a number
+Workspace buttons 1–9 are always visible. Empty workspaces are muted, occupied
+ones light, and the active one sits on a light eight-petal shape; occupied workspaces use darker four- and six-petal shapes. Clicking a number
 uses the Lua focus dispatcher. Super+0 still accesses workspace 10 via keyboard.
 Waybar 0.15's built-in workspace buttons send legacy commands, so this configuration
 uses nine custom buttons updated by a small event listener on the Hyprland IPC
@@ -238,7 +326,7 @@ change the server. `agent_url` accepts HTTP or HTTPS; set `verify_tls` to
 ### Notification toggle
 
 The bell next to Power toggles Mako's `do-not-disturb` mode. A crossed-out bell
-with a grey background means notifications are paused; click again to resume.
+with a dark highlighted background means notifications are paused; click again to resume.
 All notification priorities, including timer and battery notifications, are
 hidden while paused. Mako's on-notify hooks are disabled for that mode. This
 controls Mako popups; sound played directly by an application is independent.
@@ -345,3 +433,12 @@ bash dots/hyprland/install.sh --update
 сохранённого плана. Ручные изменения управляемых конфигов заменяются, поэтому
 персональные параметры меняй через мастер. Перед заменой создаётся резервная
 копия; откат: `bash dots/hyprland/install.sh --restore`.
+
+### Authentication and power motion
+
+SDDM masks passwords with `✦` immediately; a small flower turns as characters
+are entered. The login form fades/scales in and out, buttons respond to presses,
+and session menus fade. Confirmed power actions play a short exit transition.
+Hyprlock uses the same password symbol, with animated input colours, dots and
+lock/unlock fades. The desktop power menu reveals its controls and displays
+an animated busy indicator only after explicit confirmation.
