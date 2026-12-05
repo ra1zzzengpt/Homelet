@@ -317,3 +317,31 @@ does not need new permanent window rules or a reload.
 The helper is retained for older copies of the original panel. For a personalized
 Homelet installation, rerun Homelet with the dots component instead; custom
 profiles may intentionally differ from the legacy update hashes.
+
+Fastfetch устанавливается вместе с дотсами: пакет `fastfetch` и сохранённый
+конфиг `~/.config/fastfetch/config.jsonc` с белым логотипом Arch.
+
+## Отдельная установка и регулярные обновления
+
+```sh
+bash dots/hyprland/install.sh
+```
+
+Мастер устанавливает только дотсы и их зависимости. Настройки сохраняются в
+`~/.local/state/homelet/dots-settings.json` с закрытыми правами (учитывается
+XDG_STATE_HOME). При первом запуске используются настройки прежнего общего
+установщика, если они есть. Сохранённые город и координаты можно оставить без
+повторного ввода. Для изменения настроек снова запусти команду без флагов.
+
+Обновление после получения изменений репозитория:
+
+```sh
+git pull
+bash dots/hyprland/install.sh --update
+```
+
+`--update --dry-run` показывает план; `--update --yes` пропускает итоговое
+подтверждение. Настройки погоды, сервера, монитора и приложений берутся из
+сохранённого плана. Ручные изменения управляемых конфигов заменяются, поэтому
+персональные параметры меняй через мастер. Перед заменой создаётся резервная
+копия; откат: `bash dots/hyprland/install.sh --restore`.

@@ -1,26 +1,12 @@
-# Homelet server agent.
-#
-# Build and push the image from the machine where you develop:
-#   docker build -t ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest .
-#   docker push ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest
-#
-# On the server, set AGENT_IMAGE in .env, for example:
-#   AGENT_IMAGE=ghcr.io/YOUR_GITHUB_USER/homelet-agent:latest
-# then:
-#   docker compose pull
-#   docker compose up -d
-#
-# The agent listens on AGENT_PORT (8787 by default). Forward that host port on
-# the router/firewall to reach http://SERVER_IP:8787 from the laptop.
 services:
   homelet-agent:
-    image: ${AGENT_IMAGE:?set AGENT_IMAGE in .env}
-    # build: .   # uncomment to build locally instead of pulling
+    image: ${AGENT_IMAGE:-homelet-agent:local}
+    build: .
     container_name: homelet-agent
     restart: unless-stopped
     environment:
       # Set AGENT_TOKEN (recommended) or AGENT_TOKEN_FILE for a Docker secret.
-      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      AGENT_TOKEN: ${AGENT_TOKEN:?run python3 manage.py init first}
       AGENT_TOKEN_FILE: ${AGENT_TOKEN_FILE:-}
       AGENT_PORT: ${AGENT_PORT:-8787}
       AGENT_INTERVAL: ${AGENT_INTERVAL:-3}

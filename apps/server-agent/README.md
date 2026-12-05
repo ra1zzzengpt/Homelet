@@ -11,29 +11,22 @@ read-only bind mounts.
 
 ## Сборка и запуск
 
-Образ собирается на основном ПК и публикуется в registry, например в GitHub
-Container Registry:
+На сервере из каталога репозитория:
 
 ```sh
 cd apps/server-agent
-docker build -t ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest .
-docker push ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
+python3 manage.py init    # создаёт .env с уникальным токеном и правами 600
+python3 manage.py up      # собирает образ и запускает в фоне
+python3 manage.py status
+python3 manage.py logs
 ```
 
-На сервере:
+Нужны Python 3 и Docker с Compose. Registry не требуется. Повторный `init`
+сохраняет существующий .env. Для обновления после git pull снова выполни `up`;
+для остановки — `python3 manage.py down`. Адрес и порт меняются в `.env`.
+Токен для сопряжения Waybar находится в `.env` (AGENT_TOKEN).
+Можно использовать Compose напрямую: `docker compose up -d --build`.
 
-```sh
-cd apps/server-agent
-cp .env.example .env
-# В .env укажи:
-#   AGENT_IMAGE=ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
-#   AGENT_TOKEN=...   (например, openssl rand -hex 32)
-chmod 600 .env
-docker compose pull
-docker compose up -d
-```
-
-Если registry приватный, сначала выполни на сервере `docker login ghcr.io`.
 Агент слушает `AGENT_PORT` (по умолчанию `8787`) и публикует этот же порт на
 хосте; именно его нужно пробрасывать на роутере/файрволе. Проверка:
 
@@ -139,8 +132,7 @@ Homelet спрашивает URL и токен агента на шаге «Ва
 | `AGENT_ALLOW_ANONYMOUS` | — | `1` отключает токен; только для локальной отладки |
 
 `AGENT_IMAGE` читает только `docker-compose.yml`: это имя образа, который ты
-собрал и запушил (например, `ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest`). Без него
-`docker compose pull` не стартует. `AGENT_BIND` в compose задаёт адрес
+собрал и запушил (например, `ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest`). По умолчанию используется локальная сборка `homelet-agent:local`. `AGENT_BIND` в compose задаёт адрес
 публикации порта на хосте, а внутри контейнера агент слушает `AGENT_PORT`.
 
 Токен можно не хранить в `.env`, а положить в файл и смонтировать его как
@@ -206,3 +198,49 @@ chmod 600 secrets/homelet_agent_token
 ```sh
 docker compose logs -f homelet-agent
 ```
+
+## Без Git на сервере: перенос готового образа
+
+На основном ПК (Docker должен быть запущен):
+
+```sh
+python3 apps/server-agent/package.py --output /tmp/homelet-agent-deploy.tar.gz
+scp /tmp/homelet-agent-deploy.tar.gz user@server:/tmp/
+```
+
+Если Docker сообщает `permission denied` для `/var/run/docker.sock`, добавь
+`--sudo` к команде `package.py`. Только команды Docker будут запущены через
+sudo; итоговый архив останется собственностью пользователя.
+
+Сборка должна соответствовать архитектуре сервера (например, оба x86_64).
+Архив содержит образ, самостоятельный compose.yaml и помощник запуска.
+Исходники и Git на сервере не нужны; нужны Docker Compose и Python 3.
+
+На сервере:
+
+```sh
+mkdir -p ~/homelet-agent
+cd ~/homelet-agent
+tar -xzf /tmp/homelet-agent-deploy.tar.gz
+docker load -i image.tar
+python3 manage.py init
+python3 manage.py up
+python3 manage.py status
+```
+
+Для обновления повтори те же команды: `.env` не входит в архив, а `init`
+не перезаписывает существующий файл. Для диагностики: `python3 manage.py logs`.
+Volume `./config:/config` агенту не нужен: настройки передаются через `.env`,
+история метрик не хранится. Системные mounts из Compose нужны для метрик хоста.
+
+На ноутбуке, после установки дотсов:
+
+```sh
+python3 ~/.config/waybar/server_status.py --pair http://SERVER:8787
+python3 ~/.config/waybar/server_status.py --check
+```
+
+Вставь значение `AGENT_TOKEN` из серверного `.env` в скрытый запрос токена.
+Используй адрес сервера в своей LAN/VPN; при SSH-туннеле — localhost.
+Затем в установщике дотсов укажи тот же URL и токен: они сохраняются для обновлений.
+Клик по серверу в Waybar открывает панель метрик.

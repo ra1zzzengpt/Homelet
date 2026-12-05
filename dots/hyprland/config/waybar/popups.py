@@ -47,6 +47,15 @@ spinbutton { border: 1px solid #444; }
 .stopped { color: #777; }
 .warn { color: #fff; }
 .critical { color: #fff; background: #333; }
+.server-popup { background: #101113; border: 1px solid #44474c; border-radius: 18px; }
+.server-popup .section { font-size: 11px; color: #a4a8af; padding-top: 16px; padding-bottom: 5px; }
+.server-popup button { border-radius: 10px; padding: 8px 14px; background: #1b1d21; }
+.metric-card { background: #1b1d21; border: 1px solid #30333a; border-radius: 12px; padding: 12px; }
+.metric-value { font-size: 24px; font-weight: bold; color: #f5f5f5; }
+.server-popup progressbar trough { background: #30333a; min-height: 5px; border-radius: 3px; }
+.server-popup progressbar progress { background: #d7dbe2; min-height: 5px; border-radius: 3px; }
+.server-popup .warn progress { background: #d9b775; }
+.server-popup .critical progress { background: #df8d8d; }
 """
 
 
@@ -254,6 +263,9 @@ class Popup(Gtk.Application):
         notebook.connect("destroy", lambda _: GLib.source_remove(source))
 
     def ssh(self, box):
+        self.window.get_style_context().add_class("server-popup")
+        box.set_border_width(18)
+        box.set_size_request(520, -1)
         settings = Path(__file__).with_name("ssh.json")
         try:
             config = server_status.load_config(settings)
@@ -308,6 +320,23 @@ class Popup(Gtk.Application):
             for child in content.get_children():
                 child.destroy()
 
+        def meter(parent, title, value, detail):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            card.get_style_context().add_class("metric-card")
+            card.pack_start(Gtk.Label(label=title, xalign=0), False, False, 0)
+            label = Gtk.Label(label=server_status.percent(value), xalign=0)
+            label.get_style_context().add_class("metric-value")
+            card.pack_start(label, False, False, 0)
+            bar = Gtk.ProgressBar()
+            bar.set_fraction(max(0, min(1, float(value or 0) / 100)))
+            if value is not None and float(value) >= 75:
+                bar.get_style_context().add_class("critical" if float(value) >= 90 else "warn")
+            card.pack_start(bar, False, False, 0)
+            label = Gtk.Label(label=detail, xalign=0, wrap=True)
+            label.get_style_context().add_class("muted")
+            card.pack_start(label, False, False, 0)
+            parent.pack_start(card, True, True, 0)
+
         def render(status):
             clear()
             host = status.get("host") or {}
@@ -324,6 +353,13 @@ class Popup(Gtk.Application):
                 meta.append(host["arch"])
             note(" · ".join(meta))
 
+            cards = Gtk.Box(spacing=10, homogeneous=True)
+            meter(cards, "CPU", cpu.get("percent"), f"{cpu.get('cores', 0)} cores")
+            meter(cards, "MEMORY", memory.get("percent"), server_status.format_bytes(memory.get("used")))
+            disks = (status.get("disk") or {}).get("filesystems") or []
+            root_disk = next((d for d in disks if d.get("mount") == "/"), disks[0] if disks else {})
+            meter(cards, "DISK", root_disk.get("percent"), server_status.format_bytes(root_disk.get("used")))
+            content.pack_start(cards, False, False, 8)
             section("CPU")
             row("Usage", f"{server_status.percent(cpu.get('percent'))} · {cpu.get('cores', 0)} cores")
             if cpu.get("model"):
@@ -434,8 +470,8 @@ class Popup(Gtk.Application):
 
         def start(_=None):
             refresh.set_sensitive(False)
-            clear()
-            note("Loading server metrics…")
+            if not content.get_children():
+                note("Loading server metrics…")
             content.show_all()
             self.status.set_text("")
 
@@ -449,7 +485,16 @@ class Popup(Gtk.Application):
 
             threading.Thread(target=worker, daemon=True).start()
 
+        def tick():
+            if self.window != win:
+                return False
+            if refresh.get_sensitive():
+                start()
+            return True
+
         refresh.connect("clicked", start)
+        timer = GLib.timeout_add_seconds(15, tick)
+        win.connect("destroy", lambda _: GLib.source_remove(timer))
         start()
 
     def github(self, box):

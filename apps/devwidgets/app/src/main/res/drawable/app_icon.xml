@@ -1,1 +1,2 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"><path android:fillColor="#181818" android:pathData="M0,0h48v48h-48z"/><path android:fillColor="@android:color/transparent" android:strokeColor="#E0E0E0" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15,16L7,24L15,32M33,16L41,24L33,32M28,12L20,36"/></vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/homelet_logo" android:gravity="fill" android:filter="true" />

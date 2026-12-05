@@ -1,5 +1,7 @@
 # Homelet
 
+<p align="center"><img src="logo.png" alt="Homelet" width="192"></p>
+
 Вайбкод-проект с тёмными темами и дотсами, которыми я пользуюсь на постоянной основе. Почти чёрные поверхности, серые детали, белый текст и минимум визуального шума. В IDE сохраняется привычная подсветка синтаксиса Islands Dark.
 
 Здесь лежат мои настройки Hyprland, Waybar и Kitty, темы для CLion, RustRover, Telegram, Zen и Firefox, оформление Google, GitHub, YouTube и ChatGPT, а также Android-виджеты **DevWidgets**: квадратики активности GitHub, доступность сервера и переключатель Dev / Life. Для расширенного виджета сервера в Waybar есть небольшой агент метрик с Docker-развёртыванием.

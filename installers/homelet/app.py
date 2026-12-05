@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import fcntl
+import getpass
 import json
 import os
 from pathlib import Path
@@ -57,17 +58,20 @@ def choose_profile(browser, previous=''):
         print('Нужна папка профиля с prefs.js.')
 
 
-def wizard(saved, config):
+def wizard(saved, config, dots_only=False):
     print('\nHomelet — тёмные темы и персональные дотсы\n')
-    print('Шаг 1/5 · Компоненты')
-    for i,name in enumerate(core.COMPONENTS,1):print(f'  {i}. {LABELS[name]}')
-    default=' '.join(str(core.COMPONENTS.index(c)+1) for c in saved.get('components',['dots','zen','clion','rustrover','telegram','android']))
-    while True:
-        try:
-            indices=[int(v) for v in ask('Номера через пробел',default).replace(',',' ').split()]
-            if not indices or any(i<1 or i>len(core.COMPONENTS) for i in indices):raise ValueError()
-            components=list(dict.fromkeys(core.COMPONENTS[i-1] for i in indices));break
-        except ValueError:print('Выберите номера из списка.')
+    if dots_only:
+        components=['dots']
+    else:
+        print('Шаг 1/5 · Компоненты')
+        for i,name in enumerate(core.COMPONENTS,1):print(f'  {i}. {LABELS[name]}')
+        default=' '.join(str(core.COMPONENTS.index(c)+1) for c in saved.get('components',['dots','zen','clion','rustrover','telegram','android']))
+        while True:
+            try:
+                indices=[int(v) for v in ask('Номера через пробел',default).replace(',',' ').split()]
+                if not indices or any(i<1 or i>len(core.COMPONENTS) for i in indices):raise ValueError()
+                components=list(dict.fromkeys(core.COMPONENTS[i-1] for i in indices));break
+            except ValueError:print('Выберите номера из списка.')
     plan={'version':1,'components':components}
     print('\nШаг 2/5 · Ваши данные (пустые поля отключают соответствующие проверки)')
     prior=saved.get('user',{})
@@ -81,7 +85,8 @@ def wizard(saved, config):
             port=number('TCP-порт',prior.get('port',22),1,65535) if host else 22
             agent_default=(prior.get('agent_url') or f'http://{host}:8787') if host else ''
             agent_url=optional('URL агента метрик (http://сервер:8787)',agent_default)
-            agent_token=ask('Токен агента (пусто — без токена)',prior.get('agent_token','')) if agent_url else ''
+            agent_token=(getpass.getpass('Токен агента (Enter — сохранить, - — удалить): ').strip() or prior.get('agent_token','')) if agent_url else ''
+            if agent_token=='-':agent_token=''
             github,host,port=core.validate_user(github,host,port);break
         except (ValueError,UnicodeError) as error:print(error)
     if agent_url and not agent_token:
@@ -90,8 +95,8 @@ def wizard(saved, config):
                   'agent_url':agent_url,'agent_token':agent_token}
     plan['weather']=saved.get('weather');plan['monitor']=saved.get('monitor')
     weather_enabled='dots' in components and yes('Показывать погоду?',bool(saved.get('weather')))
-    if 'dots' in components:plan['weather']=None
-    if weather_enabled:
+    if not weather_enabled:plan['weather']=None
+    if weather_enabled and (not saved.get('weather') or yes('Изменить сохранённый город и координаты?',False)):
         weather=saved.get('weather') or {}
         plan['weather']={'city':ask('Название города',weather.get('city','')),
                          'latitude':number('Широта',weather.get('latitude',0),-90,90,False),
@@ -151,7 +156,7 @@ def review(plan,config,data,state):
     print('  Персональные файлы:',data/'homelet')
     print('  Резервные копии:',state/'backups')
     if 'dots' in plan['components']:
-        print('  Будут заменены с резервной копией:',', '.join(str(config/name) for name in ('hypr','waybar','fuzzel','mako','kitty')))
+        print('  Будут заменены с резервной копией:',', '.join(str(config/name) for name in ('hypr','waybar','fuzzel','mako','kitty','fastfetch')))
         print('  Сессия:',', '.join(f"{row['workspace']}: {row['name']}" for row in plan['session']))
         weather=plan.get('weather');monitor=plan.get('monitor')
         print('  Погода:',f"{weather['city']} ({weather['latitude']}, {weather['longitude']})" if weather else 'выключена')
@@ -181,7 +186,7 @@ def check_closed(plan):
                 raise RuntimeError(f'Закройте {name} перед изменением его профиля. Затем повторите Homelet.')
 
 
-def apply(plan,config,data,state):
+def apply(plan,config,data,state,settings_name='settings.json'):
     check_closed(plan)
     artifacts=core.artifact_files(plan['components']) # fail before package changes if the checkout is incomplete
     for browser,profile in plan.get('profiles',{}).items():
@@ -195,7 +200,7 @@ def apply(plan,config,data,state):
     try:
         if 'dots' in plan['components']:
             dots=staging/'config';core.prepare_dots(plan,dots);core.validate_hypr(dots)
-            for name in ('hypr','waybar','fuzzel','mako','kitty'):tx.link(config/name,dots/name)
+            for name in ('hypr','waybar','fuzzel','mako','kitty','fastfetch'):tx.link(config/name,dots/name)
             instructions.append('Дотсы установлены. Войдите в сессию Hyprland заново для запуска всех компонентов.')
         for browser,profile in plan.get('profiles',{}).items():
             if browser not in plan['components']:continue
@@ -217,7 +222,7 @@ def apply(plan,config,data,state):
         if 'telegram' in plan['components']:instructions.append('Telegram: отправьте .tdesktop-theme / .attheme в Избранное и примените тему в нужном клиенте.')
         if 'android' in plan['components']:instructions.append('DevWidgets: передайте APK на Android, установите, откройте GitHub and server settings и заполните свои данные. Для Dev/Life отдельно разрешите Do Not Disturb access.')
         (staging/'NEXT-STEPS.txt').write_text('\n'.join(instructions)+'\n')
-        tx.write(state/'settings.json',json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
+        tx.write(state/settings_name,json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
         tx.link(data/'homelet/current',staging)
         tx.commit()
     except BaseException:
@@ -247,8 +252,9 @@ def apply(plan,config,data,state):
     return tx.backup
 
 
-def main(argv=None):
+def main(argv=None, dots_only=False):
     parser=argparse.ArgumentParser(description='Homelet — пошаговая установка тем и персональных дотсов')
+    parser.add_argument('--update',action='store_true',help='Применить сохранённые настройки без повторного мастера')
     parser.add_argument('--plan',type=Path,help='Загрузить ранее сохранённый JSON-план вместо мастера')
     parser.add_argument('--dry-run',action='store_true',help='Показать план, ничего не устанавливать')
     parser.add_argument('--yes',action='store_true',help='Применить JSON-план без заключительного вопроса; pacman/yay сохраняют свои подтверждения')
@@ -282,7 +288,18 @@ def main(argv=None):
         if os.geteuid()==0 and not args.dry_run:raise ValueError('Запустите Homelet обычным пользователем, без sudo. Он сам запросит sudo для пакетов.')
         saved={}
         if (state/'settings.json').is_file():saved=json.loads((state/'settings.json').read_text())
-        plan=core.validate_plan(json.loads(args.plan.read_text())) if args.plan else wizard(saved,config)
+        settings_name='dots-settings.json' if dots_only else 'settings.json'
+        if dots_only and (state/settings_name).is_file():
+            saved=json.loads((state/settings_name).read_text())
+        if args.update and args.plan:raise ValueError('--update и --plan несовместимы.')
+        if args.update:
+            if not saved:raise ValueError('Сначала запустите установщик без --update.')
+            plan=saved
+        else:
+            plan=json.loads(args.plan.read_text()) if args.plan else wizard(saved,config,dots_only)
+        if dots_only:
+            plan.update(components=['dots'],profiles={},ide_versions={})
+        core.validate_plan(plan)
         # Normalize defaults for saved/noninteractive plans.
         plan.setdefault('browser','zen');plan.setdefault('file_manager','nautilus');plan.setdefault('session',core.default_session(plan['browser']))
         for browser in ('zen','firefox'):
@@ -295,7 +312,7 @@ def main(argv=None):
         with (state/'installer.lock').open('a') as lock:
             try:fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:raise RuntimeError('Другой Homelet уже выполняет установку.')
-            apply(plan,config,data,state)
+            apply(plan,config,data,state,settings_name)
     except (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError) as error:
         parser.exit(1,f'Homelet: {error}\n')
     except (KeyboardInterrupt,EOFError):

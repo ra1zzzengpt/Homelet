@@ -398,7 +398,7 @@ class Sampler:
         load, processes = parse_loadavg(read_text(PROC_ROOT / "loadavg"))
         temperatures = parse_temperatures()
 
-        network_now = parse_net_dev(read_text(PROC_ROOT / "net/dev"))
+        network_now = parse_net_dev(read_text(PROC_ROOT / "1/net/dev") or read_text(PROC_ROOT / "net/dev"))
         elapsed = (started - self._previous_net_time) if self._previous_net_time else 0
         interfaces = []
         for name, (rx, tx) in sorted(network_now.items()):
