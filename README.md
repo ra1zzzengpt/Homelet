@@ -18,6 +18,7 @@
 | Telegram Desktop и Android | [themes/telegram](themes/telegram/README.md) |
 | Zen и оформление сайтов | [themes/zen](themes/zen/README.md) |
 | Firefox и оформление сайтов | [themes/firefox](themes/firefox/README.md) |
+| Циферблат Homelet Stretch для Pixel Watch | [apps/watchface](apps/watchface/README.md) |
 | Android-виджеты DevWidgets | [apps/devwidgets](apps/devwidgets/README.md) |
 | Агент метрик сервера для виджета SSH | [apps/server-agent](apps/server-agent/README.md) |
 | Плагин License Header для JetBrains IDE | [apps/license-header](apps/license-header/README.md) |

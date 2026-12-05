@@ -37,10 +37,10 @@ def stretch_y(y, cap, factor, name=""):
     else: shift = 1
     return round(y + extra * shift)
 
-def build(source):
+def build(source, weight=300, output_root=ROOT):
     if hashlib.sha256(source.read_bytes()).hexdigest() != SOURCE_SHA256:
         raise ValueError('Unexpected Inter source; use the version recorded in app/THIRD_PARTY_NOTICES.md')
-    base = instantiateVariableFont(TTFont(source), {'wght': 300, 'opsz': 32}, inplace=True)
+    base = instantiateVariableFont(TTFont(source), {'wght': weight, 'opsz': 32}, inplace=True)
     options = subset.Options()
     options.layout_features = ['tnum', 'cv02']
     options.hinting = False
@@ -103,14 +103,14 @@ def build(source):
         os2 = font['OS/2']; os2.sTypoAscender = ascent; os2.sTypoDescender = descent; os2.sTypoLineGap = 0
         os2.usWinAscent = ascent; os2.usWinDescent = -descent; os2.sCapHeight = round(cap * factor)
         os2.fsSelection |= 1 << 7  # use these explicit typographic metrics
-        tag = str(round(factor * 100)); family = 'Homelet Display ' + tag
+        tag = str(round(factor * 100)); family = 'Homelet Display ' + tag + (f' W{weight}' if weight != 300 else '')
         for name_id, value in {1:family,2:'Light',3:'HomeletDisplay-'+tag+'-Light-1.0',
                                4:family+' Light',6:'HomeletDisplay'+tag+'-Light',16:family,17:'Light'}.items():
             font['name'].removeNames(nameID=name_id)
             font['name'].setName(value,name_id,3,1,0x409)
         # Deterministic output; do not use the wall-clock build time.
         font.recalcTimestamp = False
-        font.save(ROOT/'app/src/main/res/font'/('clock_display_'+tag+'.ttf'))
+        font.save(output_root/'app/src/main/res/font'/('clock_display_'+tag+'.ttf'))
     print('Built', len(FACTORS), 'Homelet Display height masters')
 
 if __name__ == '__main__':
