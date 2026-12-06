@@ -27,12 +27,14 @@
   "cpu": {
     "format": " {usage}%",
     "interval": 10,
-    "tooltip-format": "CPU: {usage}%"
+    "tooltip-format": "CPU: {usage}%",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" cpu"
   },
   "memory": {
     "format": "󰍛 {used:0.1f}G",
     "interval": 10,
-    "tooltip-format": "Memory: {used:0.1f} / {total:0.1f} GiB"
+    "tooltip-format": "Memory: {used:0.1f} / {total:0.1f} GiB",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" memory"
   },
   "network": {
     "format-wifi": " {signalStrength}%",

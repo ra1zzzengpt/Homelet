@@ -26,8 +26,10 @@ from github_activity import load
 from timekeeper import Timekeeper, duration_text
 import server_status
 from material_surface import draw_surface, flower
+from system_stats import add_stats
+import palettes
 
-CSS = Path(__file__).with_name("popups.css").read_bytes()
+CSS = Path(__file__).with_name("popups.css").read_bytes() + b"\n" + Path(__file__).with_name("colors.css").read_bytes()
 
 
 def command(args):
@@ -46,7 +48,7 @@ class Popup(Gtk.Application):
 
     def activate_command(self, app, invocation):
         mode = invocation.get_arguments()[-1]
-        if mode not in ("volume", "power", "calendar", "github", "clock", "ssh"):
+        if mode not in ("volume", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes"):
             return 2
         if self.window and self.mode == mode:
             self.window.destroy()
@@ -79,7 +81,7 @@ class Popup(Gtk.Application):
         box.set_border_width(20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server"}[mode]
+        title = {"volume": "Volume", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -116,6 +118,34 @@ class Popup(Gtk.Application):
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
             self.status.set_text(str(error))
             return False
+
+    def cpu(self, box):
+        add_stats(box,self.window,'cpu')
+
+    def memory(self, box):
+        add_stats(box,self.window,'memory')
+
+    def themes(self, box):
+        current = palettes.selected()
+        for name,(label,surface,raised,accent,text,muted) in palettes.PALETTES.items():
+            button=Gtk.Button()
+            row=Gtk.Box(spacing=12)
+            swatch=Gtk.DrawingArea();swatch.set_size_request(22,22)
+            def paint(widget,cr,hexcolor=accent):
+                import math
+                cr.set_source_rgb(*(int(hexcolor[i:i+2],16)/255 for i in (1,3,5)))
+                flower(cr,11,11,10,6);return False
+            swatch.connect('draw',paint);row.pack_start(swatch,False,False,0)
+            row.pack_start(Gtk.Label(label=label+('  ✓' if name==current else ''),xalign=0),True,True,0)
+            button.add(row)
+            provider=Gtk.CssProvider()
+            provider.load_from_data(f'button {{ background: {raised}; }} button label {{ color: {accent}; }}'.encode())
+            button.get_style_context().add_provider(provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION+1)
+            def choose(_,key=name):
+                try: palettes.apply(key); self.window.destroy()
+                except (OSError,subprocess.SubprocessError) as error:self.status.set_text(str(error))
+            button.connect('clicked',choose);box.pack_start(button,False,False,0)
+        box.set_size_request(320,-1)
 
     def volume(self, box):
         value = command(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
@@ -180,12 +210,17 @@ class Popup(Gtk.Application):
         reveal.add(actions)
         box.pack_start(reveal, False, False, 0)
         GLib.idle_add(lambda: reveal.set_reveal_child(True))
-        for label, action in [("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
+        for label, action in [("Widgets", "widgets"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.power_action, action, actions)
             actions.pack_start(button, False, False, 0)
 
     def power_action(self, button, action, actions):
+        if action == "widgets":
+            script = Path(os.getenv("XDG_CONFIG_HOME",Path.home()/".config"))/"hypr/material/widgets.py"
+            subprocess.Popen([sys.executable,str(script),"edit"],start_new_session=True)
+            self.window.destroy()
+            return
         if action == "lock":
             try:
                 subprocess.Popen(["bash", str(Path(os.getenv("XDG_CONFIG_HOME", Path.home()/".config"))/"hypr/material/lock.sh")], start_new_session=True)

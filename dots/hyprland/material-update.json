@@ -41,5 +41,14 @@
   "hypr/config/keybinds.lua": "259c3580b4f626395ec1c7db3b048556445e78594ee38a9e854f2dfd73bc0f5c",
   "hypr/hypridle.conf": "46e5b831f97c7671a52fb447d4846d02f83c829764db919d0a30436a226539a8",
   "waybar/material_surface.py": null,
-  "hypr/material/lock.sh": null
+  "hypr/material/lock.sh": null,
+  "waybar/system_stats.py": null,
+  "waybar/palettes.py": null,
+  "waybar/colors.css": null,
+  "hypr/material/colors.lua": null,
+  "hypr/material/widgets.py": null,
+  "hypr/material/widget_layout.py": null,
+  "hypr/material/widget_audio.py": null,
+  "hypr/material/homelet_bubble.ttf": null,
+  "hypr/material/FONT-LICENSE.txt": null
 }

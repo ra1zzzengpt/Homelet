@@ -85,11 +85,15 @@
       </Group>
     </Group>
     <PartImage x="22" y="97" width="84" height="84" name="slot_background_1">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_1" />
     </PartImage>
+    <PartImage x="22" y="97" width="84" height="84" name="slot_outline_1" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_1" />
+    </PartImage>
     <ComplicationSlot x="22" y="97" width="84" height="84" slotId="1" displayName="@string/slot_1" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -98,15 +102,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -119,15 +123,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -142,17 +146,21 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
     <PartImage x="14" y="183" width="84" height="84" name="slot_background_2">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_2" />
     </PartImage>
+    <PartImage x="14" y="183" width="84" height="84" name="slot_outline_2" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_2" />
+    </PartImage>
     <ComplicationSlot x="14" y="183" width="84" height="84" slotId="2" displayName="@string/slot_2" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -161,15 +169,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -182,15 +190,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -205,17 +213,21 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
     <PartImage x="22" y="269" width="84" height="84" name="slot_background_3">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_3" />
     </PartImage>
+    <PartImage x="22" y="269" width="84" height="84" name="slot_outline_3" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_3" />
+    </PartImage>
     <ComplicationSlot x="22" y="269" width="84" height="84" slotId="3" displayName="@string/slot_3" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="DATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -224,15 +236,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -245,15 +257,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -268,17 +280,21 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
     <PartImage x="344" y="97" width="84" height="84" name="slot_background_4">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_4" />
     </PartImage>
+    <PartImage x="344" y="97" width="84" height="84" name="slot_outline_4" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_4" />
+    </PartImage>
     <ComplicationSlot x="344" y="97" width="84" height="84" slotId="4" displayName="@string/slot_4" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -287,15 +303,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -308,15 +324,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -331,17 +347,21 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
     <PartImage x="352" y="183" width="84" height="84" name="slot_background_5">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_5" />
     </PartImage>
+    <PartImage x="352" y="183" width="84" height="84" name="slot_outline_5" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_5" />
+    </PartImage>
     <ComplicationSlot x="352" y="183" width="84" height="84" slotId="5" displayName="@string/slot_5" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -350,15 +370,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -371,15 +391,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -394,17 +414,21 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
     <PartImage x="344" y="269" width="84" height="84" name="slot_background_6">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_6" />
     </PartImage>
+    <PartImage x="344" y="269" width="84" height="84" name="slot_outline_6" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="200" />
+      <Image resource="pixel_outline_6" />
+    </PartImage>
     <ComplicationSlot x="344" y="269" width="84" height="84" slotId="6" displayName="@string/slot_6" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
-      <Variant mode="AMBIENT" target="alpha" value="210" />
+      <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="DAY_OF_WEEK" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -413,15 +437,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -434,15 +458,15 @@
         </PartImage>
         <PartText x="4" y="32" width="76" height="27">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#F2F2F2">
+            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="60" width="76" height="18">
+        <PartText x="4" y="52" width="76" height="18">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="12" color="#D8D8D8">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -457,7 +481,7 @@
       <Complication type="EMPTY">
         <PartText x="4" y="28" width="76" height="30">
           <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#D8D8D8">—</Font>
+            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
           </Text>
         </PartText>
       </Complication>

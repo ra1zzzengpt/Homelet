@@ -172,6 +172,6 @@ class Picker(Gtk.Application):
         return False
 
 if __name__ == '__main__':
-    provider = Gtk.CssProvider(); provider.load_from_data(CSS)
+    provider = Gtk.CssProvider(); provider.load_from_data(CSS + b'\n' + (Path(__file__).resolve().parents[2]/'waybar/colors.css').read_bytes())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     raise SystemExit(Picker().run(sys.argv))

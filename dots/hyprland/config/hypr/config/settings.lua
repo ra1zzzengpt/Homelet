@@ -31,14 +31,25 @@ if fastAnimations then
   hl.curve("materialOut", { type = "bezier", points = { {0.16, 1.0}, {0.3, 1.0} } })
   hl.curve("materialIn", { type = "bezier", points = { {0.4, 0.0}, {1.0, 1.0} } })
   hl.animation({ leaf = "global", enabled = true, speed = 2.5, bezier = "materialOut" })
-  hl.animation({ leaf = "windowsIn", enabled = true, speed = 3.0, bezier = "materialOut", style = "popin 92%" })
-  hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.8, bezier = "materialIn", style = "popin 96%" })
-  hl.animation({ leaf = "windowsMove", enabled = true, speed = 3.0, bezier = "materialOut" })
+  hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.0, bezier = "materialOut", style = "popin 86%" })
+  hl.animation({ leaf = "windowsOut", enabled = true, speed = 2.5, bezier = "materialIn", style = "popin 92%" })
+  hl.animation({ leaf = "windowsMove", enabled = true, speed = 4.0, bezier = "materialOut" })
   hl.animation({ leaf = "workspaces", enabled = true, speed = 3.5, bezier = "materialOut", style = "slide 18%" })
   hl.animation({ leaf = "fade", enabled = true, speed = 2.0, bezier = "materialOut" })
   hl.animation({ leaf = "border", enabled = true, speed = 3.0, bezier = "materialOut" })
+  hl.animation({ leaf = "fadeIn", enabled = true, speed = 3.5, bezier = "materialOut" })
+  hl.animation({ leaf = "fadeOut", enabled = true, speed = 2.0, bezier = "materialIn" })
+  hl.animation({ leaf = "layersIn", enabled = true, speed = 3.5, bezier = "materialOut", style = "slide" })
+  hl.animation({ leaf = "layersOut", enabled = true, speed = 2.0, bezier = "materialIn", style = "fade" })
+  hl.animation({ leaf = "fadeSwitch", enabled = true, speed = 3.0, bezier = "materialOut" })
   hl.animation({ leaf = "layers", enabled = true, speed = 2.5, bezier = "materialOut", style = "fade" })
 end
 hl.layer_rule({ name = "homelet-popup-motion", match = { namespace = "minimal-popup|launcher|notifications" }, animation = "slide top" })
 hl.layer_rule({ name = "homelet-wallpaper-stable", match = { namespace = "homelet-wallpaper" }, no_anim = true })
 hl.layer_rule({ name = "homelet-picker-motion", match = { namespace = "homelet-wallpaper-picker" }, animation = "slide bottom" })
+
+-- Palette overrides never change personal monitor or input settings.
+pcall(require, "material/colors")
+
+hl.layer_rule({ name = "homelet-widgets-stable", match = { namespace = "homelet-desktop-widgets" }, no_anim = true })
+hl.layer_rule({ name = "homelet-widget-editor-motion", match = { namespace = "homelet-widget-editor" }, animation = "fade" })

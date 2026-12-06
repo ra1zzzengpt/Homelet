@@ -34,7 +34,7 @@ def write(path, data):
 def reload_session(config):
     # Load updated renderer code as well as updated artwork. Wait for the old
     # singleton to release its lock before Hyprland's reload starts a new one.
-    pattern = '^python3 ' + re.escape(str(config / 'hypr/material/wallpaper.py')) + '$'
+    pattern = r'^(/usr/bin/)?python3 ' + re.escape(str(config / 'hypr/material/')) + r'/(wallpaper|widgets)\.py( edit)?$'
     found = subprocess.run(['pgrep', '-u', str(os.getuid()), '-f', pattern],
                            text=True, capture_output=True)
     for value in found.stdout.split():
@@ -79,10 +79,15 @@ def changes(config, state):
             theme = json.loads(new)
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
                 current[key] = theme[key]
+            for key in ('cpu', 'memory'):
+                if key in current and 'on-click' not in current[key]:
+                    current[key]['on-click'] = theme[key]['on-click']
             for key in ('clock#date', 'clock#time'):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')
             new = (json.dumps(current, ensure_ascii=False, indent=2) + '\n').encode()
+        elif relative in ('waybar/colors.css', 'hypr/material/colors.lua') and old is not None:
+            new = old  # User-selected palette survives visual updates.
         elif relative in ('hypr/config/keybinds.lua', 'hypr/hypridle.conf') and old is not None:
             # Update only the stock lock command; preserve personal bindings/timers.
             invocation = 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/lock.sh"'

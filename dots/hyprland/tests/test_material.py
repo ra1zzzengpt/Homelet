@@ -72,6 +72,20 @@ class MaterialTest(unittest.TestCase):
         self.run_update('--restore', next(self.state.iterdir()))
         self.assertEqual(bindings.read_text(), original)
 
+    def test_palette_and_custom_metric_actions_survive_update(self):
+        colors=self.release/'waybar/colors.css'
+        colors.write_text('/* selected forest palette */')
+        lua=self.release/'hypr/material/colors.lua'
+        lua.write_text('-- selected palette')
+        data=json.loads(self.bar.read_text());data['cpu']['on-click']='personal-monitor';data['memory'].pop('on-click',None)
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        self.assertEqual(colors.read_text(),'/* selected forest palette */')
+        self.assertEqual(lua.read_text(),'-- selected palette')
+        data=json.loads(self.bar.read_text())
+        self.assertEqual(data['cpu']['on-click'],'personal-monitor')
+        self.assertTrue(data['memory']['on-click'].endswith(' memory'))
+
     def test_local_edits_block_apply_before_writing(self):
         (self.release/'waybar/style.css').write_text('/* personal custom style */')
         self.run_update(success=False)

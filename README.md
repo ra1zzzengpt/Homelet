@@ -43,7 +43,7 @@ bash install.sh
 
 ## На часы: Wear Installer 2
 
-[Скачать Homelet Bubble 1.1](apps/watchface/dist/Homelet-Bubble-1.1.apk) —
+[Скачать Homelet Bubble 1.2](apps/watchface/dist/Homelet-Bubble-1.2.apk) —
 циферблат для Wear OS 4+ с формой цифр по [clock.jpg](clock.jpg).
 Это отдельное приложение **Homelet Bubble**; шесть полей настраиваются на часах.
 [Превью и подробности](apps/watchface/README.md).
@@ -59,7 +59,7 @@ bash install.sh
    через пробел и нажми **Done**. Дождись успешного сопряжения.
 5. Вернись на основной экран беспроводной отладки часов. Укажи в Wear Installer 2
    порт подключения рядом с IP. **Это другой порт, не порт сопряжения.**
-6. Выбери **Custom APK → Homelet-Bubble-1.1.apk → Install**.
+6. Выбери **Custom APK → Homelet-Bubble-1.2.apk → Install**.
 7. Удерживай текущий циферблат на часах → добавление циферблата → **Homelet Bubble**.
    Через **Изменить** назначь данные шести полям. Беспроводную отладку можно выключить.
 

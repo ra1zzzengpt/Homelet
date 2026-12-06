@@ -24,12 +24,15 @@ def main():
         x, y, w, h = (int(slot.get(k)) for k in ('x', 'y', 'width', 'height'))
         assert ((x+w/2-225)**2+(y+h/2-225)**2)**.5 + max(w,h)/2 <= 225
         assert slot.get('isCustomizable') == 'TRUE'
-        assert int(slot.find('Variant[@mode="AMBIENT"]').get('value')) >= 160
+        assert int(slot.find('Variant[@mode="AMBIENT"]').get('value')) >= 150
         assert set(slot.get('supportedTypes').split()) == {c.get('type') for c in slot.findall('Complication')}
         assert slot.find('Complication[@type="EMPTY"]/PartText') is not None
         background = face.find(f'.//PartImage[@name="slot_background_{slot.get("slotId")}"]')
         assert background is not None
-        assert int(background.find('Variant').get('value')) > 0
+        assert int(background.find('Variant').get('value')) == 0
+        outline = face.find(f'.//PartImage[@name="slot_outline_{slot.get("slotId")}"]')
+        assert outline is not None and outline.get('alpha') == '0'
+        assert int(outline.find('Variant').get('value')) > 0
         draw.rectangle((x*scale, y*scale, (x+w)*scale-1, (y+h)*scale-1), fill=255)
         for other in slots[i+1:]:
             ox, oy, ow, oh = (int(other.get(k)) for k in ('x', 'y', 'width', 'height'))

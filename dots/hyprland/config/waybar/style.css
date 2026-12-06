@@ -120,3 +120,6 @@ button:active { border-radius: 10px; }
     100% { background-image: url("petal-turn-16.svg"); }
 }
 #workspaces label.active { animation: workspace-turn 420ms linear 1; }
+
+@import "colors.css";
+#cpu:hover, #memory:hover { background: @raised; }

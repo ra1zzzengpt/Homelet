@@ -29,8 +29,12 @@ def main():
             angle = 2*math.pi*step/1440
             radius = 160*(1-amplitude+amplitude*math.cos(lobes*(angle-phase)))
             points.append((168+radius*math.cos(angle),168+radius*math.sin(angle)))
-        ImageDraw.Draw(im).polygon(points, fill='#505050' if args.variant == 'bubble' else '#292929')
+        ImageDraw.Draw(im).polygon(points, fill='#353535' if args.variant == 'bubble' else '#292929')
         im.resize((168,168), Image.Resampling.LANCZOS).save(out/f'pixel_shape_{i}.png')
+        if args.variant == 'bubble':
+            outline = Image.new('RGBA', (size, size))
+            ImageDraw.Draw(outline).line(points + [points[0]], fill='#787878', width=5, joint='curve')
+            outline.resize((168,168), Image.Resampling.LANCZOS).save(out/f'pixel_outline_{i}.png')
 
 
 if __name__ == '__main__':

@@ -55,3 +55,6 @@ button:active { border-radius: 10px; }
 
 .volume-hero { padding: 12px; }
 .volume-value { font-size: 44px; font-weight: bold; }
+
+progressbar.corebar trough { min-width: 36px; }
+progressbar.corebar { min-width: 0; }

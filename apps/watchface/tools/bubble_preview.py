@@ -91,8 +91,9 @@ def render(hour=8, minute=20, use_24=True, ambient=False, scale=3):
             size = tuple(int(slot.get(k)) * scale for k in ('width', 'height'))
             comp = slot.find('Complication[@type="SHORT_TEXT"]')
             shape_name = face.find(f'.//PartImage[@name="slot_background_{slot.get("slotId")}"]/Image').get('resource')
+            if ambient: shape_name = shape_name.replace('shape', 'outline')
             shape = Image.open(RES / 'drawable-nodpi' / (shape_name + '.png')).convert('RGBA')
-            if ambient: shape.putalpha(shape.getchannel('A').point(lambda a: round(a * 160 / 255)))
+            if ambient: shape.putalpha(shape.getchannel('A').point(lambda a: round(a * 200 / 255)))
             canvas.alpha_composite(shape.resize(size, Image.Resampling.LANCZOS), (x, y))
             draw = ImageDraw.Draw(canvas)
             draw.ellipse((x + 35*scale, y + 11*scale, x + 49*scale, y + 25*scale),
@@ -104,7 +105,7 @@ def render(hour=8, minute=20, use_24=True, ambient=False, scale=3):
                 cy = y + (int(part.get('y')) + int(part.get('height')) / 2) * scale
                 ascent, descent = font.getmetrics()
                 draw.text((cx, cy + (ascent - descent) / 2), text, font=font,
-                          anchor='ms', fill=tuple(round(int(node.get('color')[i:i+2],16)*210/255) for i in (1,3,5)) if ambient else node.get('color'))
+                          anchor='ms', fill=tuple(round(int(node.get('color')[i:i+2],16)*155/255) for i in (1,3,5)) if ambient else node.get('color'))
     return canvas.convert('RGB').resize((450, 450), Image.Resampling.LANCZOS)
 
 

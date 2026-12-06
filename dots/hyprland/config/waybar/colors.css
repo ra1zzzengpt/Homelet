@@ -1,0 +1,18 @@
+@define-color surface #1f1f1f;
+@define-color raised #2d2d2d;
+@define-color primary #c5c5c5;
+@define-color text #e3e3e3;
+@define-color muted #c6c6c6;
+@define-color on_primary #1f1f1f;
+@define-color sage #c5c5c5;
+@define-color outline #2d2d2d;
+@define-color error #c5c5c5;
+window { background: @surface; }
+window#waybar { background: transparent; }
+.card, .preview { background: @raised; }
+.current { border: 2px solid @primary; }
+.modules-left, .modules-center, .modules-right { background: @surface; }
+.popup-emblem, .metric-card { background: @raised; }
+.popup-title, .metric-value, .volume-value { color: @primary; }
+.primary { background: @primary; }
+.primary label { color: @on_primary; }

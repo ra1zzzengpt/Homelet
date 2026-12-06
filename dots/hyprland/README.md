@@ -219,7 +219,7 @@ An existing Iosevka Nerd Font can also supply the icons. Icons add no background
 
 ### Material motion
 
-Windows ease in from 92% size and ease out to 96%; movement and workspace
+Windows ease in from 86% size and ease out to 92%; movement and workspace
 switching use short eased transitions (18% slide for workspaces). Menus and
 notifications animate on entry, and panel buttons smoothly change hover colours.
 The active workspace flower rotates into place over 420 ms, with its number
@@ -468,3 +468,49 @@ background shapes in `waybar/material_surface.py`; volume includes a large
 percentage, a rotating flower and a thick slider.
 
 Upstream reference: [Hyprlock renderer](https://github.com/hyprwm/hyprlock/tree/v0.9.7/src/renderer).
+
+### Palette picker and local system statistics
+
+**Super+Shift+W** opens Colors: Monochrome, Sage, Forest, Ocean, Lavender and
+Sand. The selection applies to the panel, GTK widgets, wallpaper picker and
+window borders. Wallpaper images, SDDM and terminal application themes keep
+their own colours. The choice is saved in `$XDG_STATE_HOME/homelet/palette.json`
+(default `~/.local/state/homelet/palette.json`); generated `waybar/colors.css`
+and `hypr/material/colors.lua` survive visual updates.
+
+Click **CPU** or **memory** on Waybar for a live popup: a 60-second graph of
+the selected metric, per-core activity, RAM/swap, root filesystem usage, load
+and uptime. Collection starts on opening and stops on closing. Custom click
+actions already assigned to these indicators are preserved. Opening and
+closing windows now use distinct scale/fade timings, with separate layer
+entry/exit and focus-change fades.
+
+### Desktop widgets
+
+Open the panel's **Power** menu → **Widgets** → choose a connected screen.
+The fullscreen editor shows that monitor's wallpaper. Add **Weather**,
+**Clock** or **Equalizer**, drag a card to move it, and drag the selected card's
+lower-right handle to resize it. **Remove** / Delete removes the selection.
+**Save** commits the layout; **Cancel** / Esc discards changes. Multiple
+instances of each widget are supported (up to 32 per monitor).
+
+Saved widgets sit above the wallpaper and below application windows, with
+click-through surfaces. They appear on every workspace on their monitor.
+Positions/sizes are normalized and stored per connector in
+`$XDG_STATE_HOME/homelet/widgets.json` (default `~/.local/state/homelet/widgets.json`).
+Disconnected monitor layouts remain saved. Monitor selection is based on
+Hyprland connector names; moving a display to a different connector may require
+setting up that connector's layout. No widgets are added until you save them.
+
+Weather shares `waybar/weather.json` with the panel, updates every ten minutes
+and keeps its last reading in memory when offline. The clock uses the bundled
+Homelet Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
+local system time in 24-hour format. Colors follow the selected shell palette.
+
+Equalizer is an audio **visualizer**, not an audio-effects control. It uses
+[CAVA's raw output](https://github.com/karlstav/cava/blob/master/example_files/config)
+from the default PulseAudio/PipeWire **output monitor**, never the microphone.
+CAVA starts only while a visualizer is present on a connected screen or in the
+editor, sleeps on silence and stops when no visualizers remain. Missing CAVA or
+audio output is shown on the card; install `cava` to enable it. The desktop
+renderer starts with Hyprland and uses the existing GTK/layer-shell stack.
