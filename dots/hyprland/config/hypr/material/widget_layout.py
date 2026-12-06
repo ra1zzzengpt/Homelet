@@ -7,7 +7,35 @@ import tempfile
 import uuid
 
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/widgets.json'
-KINDS = ('weather','clock','visualizer')
+SPECS = {
+    'weather': ('Weather',300,190), 'clock': ('Bubble clock',260,300),
+    'visualizer': ('Equalizer',360,170), 'cpu': ('CPU',280,170),
+    'gpu': ('GPU',300,170), 'memory': ('Memory',280,170),
+    'disk': ('Storage',280,170), 'battery': ('Battery',240,150),
+}
+KINDS = tuple(SPECS)
+MIN_SCALE, MAX_SCALE = .7, 2.0
+
+
+def fit(item,screen):
+    """Keep old normalized positions, but constrain pixel aspect and readable scale."""
+    item=dict(item);sw,sh=screen;_,bw,bh=SPECS[item['kind']]
+    maximum=min(MAX_SCALE,sw/bw,sh/bh)
+    scale=min(maximum,max(min(MIN_SCALE,maximum),item['w']*sw/bw))
+    item['w'],item['h']=bw*scale/sw,bh*scale/sh
+    item['x']=max(0,min(1-item['w'],item['x']))
+    item['y']=max(0,min(1-item['h'],item['y']))
+    return item
+
+
+def resize(item,screen,dx,dy):
+    """Project a diagonal drag onto a single scale; never stretch axes independently."""
+    item=fit(item,screen);sw,sh=screen;_,bw,bh=SPECS[item['kind']]
+    scale=item['w']*sw/bw+(dx*bw+dy*bh)/(bw*bw+bh*bh)
+    maximum=min(MAX_SCALE,(1-item['x'])*sw/bw,(1-item['y'])*sh/bh)
+    scale=max(min(MIN_SCALE,maximum),min(maximum,scale))
+    item['w'],item['h']=bw*scale/sw,bh*scale/sh
+    return item
 
 
 def normalize(item):

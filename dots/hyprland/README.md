@@ -488,9 +488,13 @@ entry/exit and focus-change fades.
 ### Desktop widgets
 
 Open the panel's **Power** menu → **Widgets** → choose a connected screen.
-The fullscreen editor shows that monitor's wallpaper. Add **Weather**,
-**Clock** or **Equalizer**, drag a card to move it, and drag the selected card's
-lower-right handle to resize it. **Remove** / Delete removes the selection.
+The fullscreen editor shows that monitor's wallpaper. Select **Weather**,
+**Bubble clock**, **Equalizer**, **CPU**, **GPU**, **Memory**, **Storage** or
+**Battery** from the list and click **Add**. Drag a widget to move it; the
+lower-right handle scales it uniformly from 70% to 200% of its base size.
+Screen bounds take priority. Widget backgrounds are transparent; only the
+selected widget has a frame in the editor. Older layouts retain their positions
+and use the new aspect/size limits without being rewritten until Save. **Remove** / Delete removes the selection.
 **Save** commits the layout; **Cancel** / Esc discards changes. Multiple
 instances of each widget are supported (up to 32 per monitor).
 
@@ -503,7 +507,10 @@ Hyprland connector names; moving a display to a different connector may require
 setting up that connector's layout. No widgets are added until you save them.
 
 Weather shares `waybar/weather.json` with the panel, updates every ten minutes
-and keeps its last reading in memory when offline. The clock uses the bundled
+and keeps its last reading in memory when offline. Its transparent Pixel-style
+layout uses oversized temperature, palette-colored day/night weather symbols,
+city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
+The clock uses the bundled
 Homelet Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
 local system time in 24-hour format. Colors follow the selected shell palette.
 
@@ -514,3 +521,16 @@ CAVA starts only while a visualizer is present on a connected screen or in the
 editor, sleeps on silence and stops when no visualizers remain. Missing CAVA or
 audio output is shown on the card; install `cava` to enable it. The desktop
 renderer starts with Hyprland and uses the existing GTK/layer-shell stack.
+
+System widgets collect data in a worker only when a corresponding widget is
+placed on a connected monitor or shown in the editor. CPU and GPU need two
+samples before displaying utilization. Memory shows used/total RAM and swap;
+Storage shows the root filesystem; Battery shows charge and status.
+
+GPU uses a driver busy counter or NVIDIA telemetry when available. On Intel,
+`User engines` is a bounded sample of readable DRM clients owned by the current
+user, plus current frequency if available; it is not guaranteed whole-device
+utilization. Dedicated VRAM is shown only when the driver reports it. Missing
+telemetry displays `—`, not a fabricated zero.
+
+Contributor guide for new widget types: [agent.md](../../agent.md).

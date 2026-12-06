@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Desktop widgets and a per-monitor drag/resize editor using GTK layer-shell."""
-import copy
 import ctypes
 import datetime as dt
-import html
 import json
 import math
 import os
@@ -30,6 +28,7 @@ import weather
 from material_surface import flower, draw_surface
 import widget_layout as layouts
 from widget_audio import Spectrum
+from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
 
 
@@ -57,13 +56,69 @@ def text(cr,value,x,y,size,fill,family='Google Sans',center=False):
     cr.set_font_size(size)
     if center:
         ext=cr.text_extents(value);x-=(ext.width/2+ext.x_bearing)
-    color(cr,fill);cr.move_to(x,y);cr.show_text(value)
+    cr.move_to(x,y);cr.text_path(value)
+    cr.set_source_rgba(0,0,0,.55);cr.set_line_width(2);cr.stroke_preserve()
+    color(cr,fill);cr.fill()
+
+
+def weather_condition(code,day=True):
+    if code == 0:return ('clear','Sunny' if day else 'Clear night')
+    if code in (1,2):return ('partly','Mostly sunny' if code == 1 and day else 'Partly cloudy')
+    if code == 3:return ('cloud','Cloudy')
+    if code in (45,48):return ('fog','Fog')
+    if code in (51,53,55,56,57):return ('rain','Drizzle')
+    if code in (61,63,65,66,67,80,81,82):return ('rain','Rain')
+    if code in (71,73,75,77,85,86):return ('snow','Snow')
+    if code in (95,96,99):return ('storm','Thunderstorms')
+    return ('unknown','Weather')
+
+
+def weather_icon(cr,x,y,kind,day,accent,fg):
+    cr.save();cr.translate(x,y);cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    if kind=='unknown':
+        text(cr,'—',0,10,40,fg,center=True);cr.restore();return
+    if kind in ('clear','partly'):
+        cr.save()
+        if kind=='partly':cr.translate(12,-15);cr.scale(.72,.72)
+        color(cr,accent)
+        if day:
+            flower(cr,0,0,39,12)
+            color(cr,fg,.7);cr.arc(0,0,22,0,math.tau);cr.fill()
+        else:
+            # Crescent silhouette, no opaque cutout over the wallpaper.
+            cr.arc(0,0,33,math.pi/2,math.pi*2)
+            cr.curve_to(3,-27,-13,-10,0,33);cr.close_path();cr.fill()
+        cr.restore()
+    if kind not in ('clear','unknown'):
+        color(cr,fg)
+        cr.move_to(-36,17);cr.curve_to(-58,17,-57,-14,-36,-15)
+        cr.curve_to(-37,-44,7,-46,14,-20)
+        cr.curve_to(46,-29,55,17,27,17);cr.close_path();cr.fill()
+        color(cr,accent);cr.set_line_width(5)
+        if kind=='rain':
+            for xx in (-25,-4,17):cr.move_to(xx,28);cr.line_to(xx-5,40)
+            cr.stroke()
+        elif kind=='snow':
+            cr.set_line_width(2.5)
+            for xx in (-24,0,24):
+                for a in (0,math.pi/3,2*math.pi/3):
+                    dx,dy=6*math.cos(a),6*math.sin(a)
+                    cr.move_to(xx-dx,34-dy);cr.line_to(xx+dx,34+dy)
+            cr.stroke()
+        elif kind=='storm':
+            cr.move_to(0,21);cr.line_to(-13,40);cr.line_to(-1,40)
+            cr.line_to(-7,56);cr.line_to(18,30);cr.line_to(5,30);cr.close_path();cr.fill()
+        elif kind=='fog':
+            for yy,ww in ((28,32),(39,22)):
+                cr.move_to(-ww,yy);cr.line_to(ww,yy)
+            cr.stroke()
+    cr.restore()
 
 
 class Surface:
     def __init__(self,app,name,monitor,editing=False):
         self.app=app;self.name=name;self.monitor=monitor;self.editing=editing;self.selected=None;self.drag=None
-        self.items=copy.deepcopy(app.layout.get(name,[])) if editing else app.layout.get(name,[])
+        self.items=[layouts.fit(item,(monitor.get_geometry().width,monitor.get_geometry().height)) for item in app.layout.get(name,[])]
         self.wallpaper=None
         if editing:
             for path in (WALLPAPER_STATE/'current.png',DEFAULT_WALLPAPER):
@@ -89,11 +144,13 @@ class Surface:
             toolbar.set_margin_top(58);toolbar.set_border_width(12);toolbar.get_style_context().add_class('editor-toolbar')
             overlay.add_overlay(toolbar)
             toolbar.pack_start(Gtk.Label(label=name),False,False,0)
-            for label,callback in [('+ Weather',lambda *_:self.add('weather')),('+ Clock',lambda *_:self.add('clock')),
-                                   ('+ Equalizer',lambda *_:self.add('visualizer')),('Remove',self.remove),
-                                   ('Cancel',lambda *_:app.end_edit(False)),('Save',lambda *_:app.end_edit(True))]:
+            choices=Gtk.ComboBoxText()
+            for kind,(label,_,_) in layouts.SPECS.items():choices.append(kind,label)
+            choices.set_active(0);toolbar.pack_start(choices,False,False,0)
+            for label,callback in [('Add',lambda *_:self.add(choices.get_active_id())),
+                                   ('Remove',self.remove),('Cancel',lambda *_:app.end_edit(False)),('Save',lambda *_:app.end_edit(True))]:
                 b=Gtk.Button(label=label);b.connect('clicked',callback);toolbar.pack_start(b,False,False,0)
-            hint=Gtk.Label(label='Drag to move · lower-right handle to resize · Delete to remove · Esc to cancel')
+            hint=Gtk.Label(label='Drag to move · lower-right handle to scale · Delete to remove · Esc to cancel')
             hint.set_halign(Gtk.Align.CENTER);hint.set_valign(Gtk.Align.END);hint.set_margin_bottom(24)
             hint.get_style_context().add_class('editor-toolbar');overlay.add_overlay(hint)
         else:
@@ -106,14 +163,15 @@ class Surface:
         return geometry.width,geometry.height
 
     def rect(self,item):
-        return tuple(item[k]*size for k,size in zip(('x','y','w','h'),self.size()*2))
+        fitted=layouts.fit(item,self.size())
+        return tuple(fitted[k]*size for k,size in zip(('x','y','w','h'),self.size()*2))
 
     def add(self,kind):
         if len(self.items)>=32:return
         w,h=self.size()
-        size={'clock':(260,300),'weather':(300,190),'visualizer':(360,170)}[kind]
+        size=layouts.SPECS[kind][1:]
         item=layouts.normalize({'id':uuid.uuid4().hex,'kind':kind,'x':.12+.025*len(self.items),'y':.2+.025*len(self.items),'w':size[0]/w,'h':size[1]/h})
-        self.items.append(item);self.selected=item['id'];self.area.queue_draw();self.app.sync_data()
+        item=layouts.fit(item,self.size());self.items.append(item);self.selected=item['id'];self.area.queue_draw();self.app.sync_data()
 
     def remove(self,*_):
         self.items[:]=[item for item in self.items if item['id']!=self.selected]
@@ -125,7 +183,7 @@ class Surface:
         for item in reversed(self.items):
             x,y,w,h=self.rect(item)
             if x<=event.x<=x+w and y<=event.y<=y+h:
-                self.selected=item['id'];self.drag=(item,event.x,event.y,dict(item),event.x>x+w-24 and event.y>y+h-24);break
+                item.update(layouts.fit(item,self.size()));self.selected=item['id'];self.drag=(item,event.x,event.y,dict(item),event.x>x+w-24 and event.y>y+h-24);break
         area.queue_draw();return True
 
     def motion(self,area,event):
@@ -133,7 +191,7 @@ class Surface:
         item,sx,sy,old,resize=self.drag;w,h=area.get_allocated_width(),area.get_allocated_height()
         dx,dy=(event.x-sx)/w,(event.y-sy)/h
         if resize:
-            item['w']=min(1-old['x'],max(120/w,old['w']+dx));item['h']=min(1-old['y'],max(100/h,old['h']+dy))
+            item.update(layouts.resize(old,(w,h),event.x-sx,event.y-sy))
         else:
             item['x']=max(0,min(1-item['w'],old['x']+dx));item['y']=max(0,min(1-item['h'],old['y']+dy))
         area.queue_draw();return True
@@ -153,13 +211,13 @@ class Surface:
             cr.scale(factor,factor);cr.set_source_surface(self.wallpaper);cr.paint();cr.restore()
             cr.set_source_rgba(0,0,0,.2);cr.paint()
         for item in self.items:
-            x,y,w,h=self.rect(item);cr.save();rounded(cr,x,y,w,h,28);cr.clip()
-            color(cr,self.app.colors[1],.92);cr.paint()
-            color(cr,self.app.colors[3],.05);flower(cr,x+w-20,y+25,min(w,h)*.65,6,.3)
-            cr.translate(x,y)
-            if item['kind']=='clock':self.draw_clock(cr,w,h)
-            elif item['kind']=='weather':self.draw_weather(cr,w,h)
-            else:self.draw_audio(cr,w,h)
+            x,y,w,h=self.rect(item);cr.save();cr.rectangle(x,y,w,h);cr.clip()
+            _,bw,bh=layouts.SPECS[item['kind']]
+            cr.translate(x,y);cr.scale(w/bw,h/bh)
+            if item['kind']=='clock':self.draw_clock(cr,bw,bh)
+            elif item['kind']=='weather':self.draw_weather(cr,bw,bh)
+            elif item['kind']=='visualizer':self.draw_audio(cr,bw,bh)
+            else:self.draw_metric(cr,bw,bh,item['kind'])
             cr.restore()
             if self.editing and item['id']==self.selected:
                 color(cr,self.app.colors[3]);cr.set_line_width(2);rounded(cr,x+1,y+1,w-2,h-2,28);cr.stroke()
@@ -177,13 +235,27 @@ class Surface:
         cr.restore();text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
 
     def draw_weather(self,cr,w,h):
-        cr.save();cr.scale(w/300,h/190)
-        color(cr,self.app.colors[3],.25);flower(cr,245,70,38,8)
-        text(cr,self.app.weather_text,22,92,47,self.app.colors[4])
-        lines=self.app.weather_detail.splitlines()
-        text(cr,(lines[0] if lines else 'Weather')[:32],22,130,14,self.app.colors[3])
-        text(cr,(lines[1] if len(lines)>1 else 'Waiting for data')[:49],22,152,10,self.app.colors[5])
-        text(cr,'Open-Meteo'+(' · offline' if self.app.weather_offline else ''),22,175,10,self.app.colors[5]);cr.restore()
+        data=self.app.weather_data
+        accent,fg,muted=self.app.colors[3:6]
+        code=data.get('code');day=data.get('day',True)
+        kind,label=weather_condition(code,day)
+        # Pixel's generous type and sculpted weather symbol, without a card backdrop.
+        weather_icon(cr,225,78,kind,day,accent,fg)
+        value=data.get('temperature')
+        value=f'{value:.0f}°' if value is not None else '—°'
+        size=76
+        cr.select_font_face('Google Sans');cr.set_font_size(size)
+        extent=cr.text_extents(value).width
+        if extent>174:size*=174/extent
+        text(cr,value,14,110,size,fg)
+        city=data.get('city','Weather')
+        cr.set_font_size(15)
+        while len(city)>1 and cr.text_extents(city).width>264:city=city[:-2]+'…'
+        text(cr,city,16,29,15,fg)
+        text(cr,label if data else ('Unavailable' if self.app.weather_offline else 'Loading…'),17,140,17,fg)
+        degrees=lambda value: '—' if value is None else f'{value:.0f}°'
+        text(cr,f"↑ {degrees(data.get('high'))}   ↓ {degrees(data.get('low'))}",17,166,14,muted)
+        text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',17,184,9,muted)
 
     def draw_audio(self,cr,w,h):
         text(cr,'Equalizer',18,28,13,self.app.colors[5])
@@ -194,14 +266,27 @@ class Surface:
             rounded(cr,18+i*step,h-20-height,max(2,step-4),height,5);cr.fill()
         if self.app.audio.error:text(cr,self.app.audio.error[:48],18,h/2,11,self.app.colors[5])
 
+    def draw_metric(self,cr,w,h,kind):
+        data=self.app.metric_data.get(kind,{'value':'…','detail':'Waiting for sample','fraction':None})
+        text(cr,layouts.SPECS[kind][0].upper(),18,28,13,self.app.colors[3])
+        text(cr,data['value'],18,85,42,self.app.colors[4])
+        text(cr,data['detail'][:46],18,112,11,self.app.colors[5])
+        value=data.get('fraction')
+        if value is not None:
+            color(cr,self.app.colors[3],.2);rounded(cr,18,h-24,w-36,7,3);cr.fill()
+            if value>0:
+                color(cr,self.app.colors[3]);rounded(cr,18,h-24,max(1,(w-36)*min(1,value)),7,3);cr.fill()
+
+
 
 class Widgets(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={}
-        self.weather_text='—°';self.weather_detail='Weather\nLoading…';self.weather_offline=False;self.fetching=False;self.weather_updated=0
+        self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
+        self.metrics=Metrics();self.metric_data={};self.metric_busy=False;self.metric_updated=0
         self.connect('startup',self.start);self.connect('command-line',self.command);self.connect('shutdown',self.shutdown)
 
     def start(self,*_):
@@ -283,7 +368,7 @@ class Widgets(Gtk.Application):
     def end_edit(self,save):
         if not self.editor:return
         if save:
-            try:layouts.save_monitor(self.editor.name,self.editor.items)
+            try:layouts.save_monitor(self.editor.name,[layouts.fit(item,self.editor.size()) for item in self.editor.items])
             except OSError as exc:
                 dialog=Gtk.MessageDialog(transient_for=self.editor.window,modal=True,message_type=Gtk.MessageType.ERROR,buttons=Gtk.ButtonsType.OK,text='Could not save widgets',secondary_text=str(exc));dialog.run();dialog.destroy();return
         self.editor.window.destroy();self.editor=None;self.layout=layouts.load();self.rebuild()
@@ -294,18 +379,28 @@ class Widgets(Gtk.Application):
     def sync_data(self):
         kinds={i['kind'] for i in self.all_items()}
         self.audio.sync('visualizer' in kinds)
+        wanted=kinds & METRIC_KINDS
+        if wanted and not self.metric_busy and time.monotonic()-self.metric_updated>=2:
+            self.metric_busy=True
+            def sample():
+                data=self.metrics.sample(wanted)
+                GLib.idle_add(self.got_metrics,data)
+            threading.Thread(target=sample,daemon=True).start()
         if 'weather' in kinds and not self.fetching and time.time()-self.weather_updated>600:
             self.fetching=True
             def fetch():
-                try:result=weather.weather();error=False
+                try:result=weather.weather(details=True);error=False
                 except (OSError,ValueError,KeyError,TypeError):result=None;error=True
                 GLib.idle_add(self.got_weather,result,error)
             threading.Thread(target=fetch,daemon=True).start()
 
+    def got_metrics(self,data):
+        self.metric_busy=False;self.metric_updated=time.monotonic();self.metric_data.update(data)
+        self.redraw();return False
+
     def got_weather(self,result,error):
         self.fetching=False;self.weather_updated=time.time();self.weather_offline=error
-        if result:self.weather_text=result['text'];self.weather_detail=html.unescape(result['tooltip'])
-        elif self.weather_text=='—°':self.weather_detail='Weather unavailable\nCheck network and weather location'
+        if result:self.weather_data=result
         self.redraw();return False
 
     def redraw(self):
