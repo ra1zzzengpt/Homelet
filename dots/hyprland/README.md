@@ -442,3 +442,29 @@ and session menus fade. Confirmed power actions play a short exit transition.
 Hyprlock uses the same password symbol, with animated input colours, dots and
 lock/unlock fades. The desktop power menu reveals its controls and displays
 an animated busy indicator only after explicit confirmation.
+
+### Material password shapes and desktop-to-lock transition
+
+`tools/build-material-lock.sh` builds the pinned upstream Hyprlock v0.9.7 revision
+with `tools/material-lock.patch` and installs it in `~/.local/lib/homelet/hyprlock`.
+It requires the upstream CMake/C++ build dependencies (the installed Hyprlock
+development libraries, Wayland, EGL, PAM, Cairo/Pango, xkbcommon and sdbus-c++).
+The patch changes only rendering: the `✦` password indicator becomes a sequence
+of geometric shapes, and foreground widgets slide/scale into place over the
+upstream desktop screenshot crossfade. Symbols depend on position, never on
+password content. Authentication and session-lock handling remain upstream.
+
+`hypr/material/lock.sh` uses this local build, falling back to `/usr/bin/hyprlock`
+when it is absent or cannot run. Super+L, the power key, the power popup and
+Hypridle use the helper. Existing personal bindings and idle timeouts are
+preserved by the updater. Restart Hypridle after changing its command.
+After system library upgrades, rebuild the local binary if necessary.
+To revert the custom renderer, remove `~/.local/lib/homelet/hyprlock`; the
+regular secure lock and a single repeated mask symbol remain available.
+
+SDDM draws alternating geometric mask symbols over its native password input,
+with immediate masking and short entry animations. GTK widgets share quiet
+background shapes in `waybar/material_surface.py`; volume includes a large
+percentage, a rotating flower and a thick slider.
+
+Upstream reference: [Hyprlock renderer](https://github.com/hyprwm/hyprlock/tree/v0.9.7/src/renderer).

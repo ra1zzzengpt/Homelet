@@ -83,6 +83,12 @@ def changes(config, state):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')
             new = (json.dumps(current, ensure_ascii=False, indent=2) + '\n').encode()
+        elif relative in ('hypr/config/keybinds.lua', 'hypr/hypridle.conf') and old is not None:
+            # Update only the stock lock command; preserve personal bindings/timers.
+            invocation = 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/lock.sh"'
+            if relative.endswith('.lua'):
+                invocation = invocation.replace('"', chr(92) + '"')
+            new = old.replace(b'pidof hyprlock || hyprlock', ('pidof hyprlock || ' + invocation).encode())
         elif (old != new and (digest(old) if old is not None else None) != original
               and (digest(old) if old is not None else None) not in installed.get(str(target), set())):
             raise RuntimeError(f'Local changes in {target}; merge that file before applying. Nothing written.')

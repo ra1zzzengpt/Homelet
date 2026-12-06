@@ -152,10 +152,28 @@ Rectangle {
                         enabled: !root.busy; selectByMouse: true
                         leftPadding: 16; rightPadding: 52
                         onAccepted: root.signIn()
-                        color: root.foreground; placeholderTextColor: "#9f9f9f"
-                        selectionColor: "#414141"; selectedTextColor: "#ececec"
+                        color: "transparent"; cursorVisible: false; placeholderTextColor: "#9f9f9f"
+                        selectionColor: "transparent"; selectedTextColor: "transparent"
                         font.family: root.uiFont; font.pixelSize: 16
                         Accessible.name: "Password"
+                        Row {
+                            anchors.left: parent.left; anchors.leftMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 5
+                            Repeater {
+                                model: Math.min(password.text.length, 12)
+                                delegate: Text {
+                                    required property int index
+                                    text: ["◆", "●", "✿", "■", "✦", "⬟"][(index + Math.max(0, password.text.length - 12)) % 6]
+                                    color: root.foreground; font.pixelSize: 18; width: 18
+                                    horizontalAlignment: Text.AlignHCenter
+                                    opacity: 0; scale: 0.6
+                                    Component.onCompleted: { opacity = 1; scale = 1 }
+                                    Behavior on opacity { NumberAnimation { duration: 130 } }
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                }
+                            }
+                        }
                         Image {
                             source: "petal.png"; width: 28; height: 28
                             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter

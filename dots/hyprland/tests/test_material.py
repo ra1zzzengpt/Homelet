@@ -59,6 +59,19 @@ class MaterialTest(unittest.TestCase):
         self.run_update('--restore',backups[0])
         self.assertEqual(self.bar.read_bytes(),self.original)
 
+    def test_lock_command_merge_preserves_personal_settings(self):
+        bindings = self.release/'hypr/config/keybinds.lua'
+        original = 'hl.bind("SUPER + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))\n-- personal launcher\n'
+        bindings.write_text(original)
+        idle = self.release/'hypr/hypridle.conf'
+        idle.write_text('general {\n lock_cmd = pidof hyprlock || hyprlock\n}\n# custom timeout: 900\n')
+        self.run_update()
+        self.assertIn('-- personal launcher', bindings.read_text())
+        self.assertIn('material/lock.sh', bindings.read_text())
+        self.assertIn('# custom timeout: 900', idle.read_text())
+        self.run_update('--restore', next(self.state.iterdir()))
+        self.assertEqual(bindings.read_text(), original)
+
     def test_local_edits_block_apply_before_writing(self):
         (self.release/'waybar/style.css').write_text('/* personal custom style */')
         self.run_update(success=False)

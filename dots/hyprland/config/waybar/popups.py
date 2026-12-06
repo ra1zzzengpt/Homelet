@@ -25,6 +25,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer
 from github_activity import load
 from timekeeper import Timekeeper, duration_text
 import server_status
+from material_surface import draw_surface, flower
 
 CSS = Path(__file__).with_name("popups.css").read_bytes()
 
@@ -101,20 +102,7 @@ class Popup(Gtk.Application):
         win.show_all()
         return 0
 
-    @staticmethod
-    def draw_surface(win, cr):
-        # Paint the rounded CSS surface onto an alpha channel. An app-paintable
-        # GtkWindow does not paint its own CSS background automatically.
-        cr.save()
-        cr.set_operator(cairo.OPERATOR_SOURCE)
-        cr.set_source_rgba(0, 0, 0, 0)
-        cr.paint()
-        cr.set_operator(cairo.OPERATOR_OVER)
-        width, height = win.get_allocated_width(), win.get_allocated_height()
-        Gtk.render_background(win.get_style_context(), cr, 0, 0, width, height)
-        Gtk.render_frame(win.get_style_context(), cr, 0, 0, width, height)
-        cr.restore()
-        return False
+    draw_surface = staticmethod(draw_surface)
 
     def closed(self, win):
         if self.window == win:
@@ -137,7 +125,24 @@ class Popup(Gtk.Application):
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         scale.set_size_request(280, -1)
         scale.set_digits(0)
+        scale.set_draw_value(False)
         scale.set_value(min(100, int(match[1])))
+        hero = Gtk.Box(spacing=18)
+        hero.get_style_context().add_class("volume-hero")
+        emblem = Gtk.DrawingArea(); emblem.set_size_request(96,96)
+        def paint_volume(widget, cr):
+            import math
+            cr.set_source_rgb(.68,.68,.68)
+            flower(cr,48,48,42,8,scale.get_value()/100*math.pi/2)
+            cr.set_source_rgb(.12,.12,.12)
+            cr.arc(48,48,13,0,math.tau);cr.fill()
+            return False
+        emblem.connect("draw",paint_volume)
+        hero.pack_start(emblem,False,False,0)
+        readout = Gtk.Label(label=f"{round(scale.get_value())}%")
+        readout.get_style_context().add_class("volume-value")
+        hero.pack_start(readout,True,True,0)
+        box.pack_start(hero,False,False,0)
         pending = [None]
 
         def apply():
@@ -146,6 +151,7 @@ class Popup(Gtk.Application):
             return False
 
         def changed(widget):
+            readout.set_text(f"{round(scale.get_value())}%"); emblem.queue_draw()
             if pending[0]:
                 GLib.source_remove(pending[0])
             pending[0] = GLib.timeout_add(60, apply)
@@ -158,8 +164,12 @@ class Popup(Gtk.Application):
         scale.connect("value-changed", changed)
         scale.connect("destroy", cleanup)
         box.pack_start(scale, False, False, 0)
-        mute = Gtk.Button(label="Mute / unmute")
-        mute.connect("clicked", lambda _: self.safe(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]))
+        muted = ["yes" in command(["pactl","get-sink-mute","@DEFAULT_SINK@"]).lower()]
+        mute = Gtk.Button(label="Unmute" if muted[0] else "Mute")
+        def toggle(_):
+            if self.safe(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]):
+                muted[0] = not muted[0]; mute.set_label("Unmute" if muted[0] else "Mute")
+        mute.connect("clicked", toggle)
         box.pack_start(mute, False, False, 0)
 
     def power(self, box):
@@ -178,7 +188,7 @@ class Popup(Gtk.Application):
     def power_action(self, button, action, actions):
         if action == "lock":
             try:
-                subprocess.Popen(["hyprlock"], start_new_session=True)
+                subprocess.Popen(["bash", str(Path(os.getenv("XDG_CONFIG_HOME", Path.home()/".config"))/"hypr/material/lock.sh")], start_new_session=True)
                 self.window.destroy()
             except OSError as error:
                 self.status.set_text(str(error))

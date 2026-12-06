@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Upstream v0.9.7; patch changes rendering only, never authentication or lock ownership.
+revision=74efcdc96ee6d08480815064dab5112e0101eb1a
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/homelet/material-lock
+mkdir -p "$cache"
+if [[ ! -d $cache/source/.git ]]; then
+    git clone --depth 1 --branch v0.9.7 https://github.com/hyprwm/hyprlock.git "$cache/source"
+fi
+[[ $(git -C "$cache/source" rev-parse HEAD) == "$revision" ]] || { echo 'Unexpected upstream revision' >&2; exit 1; }
+if git -C "$cache/source" apply --reverse --check "$here/material-lock.patch" 2>/dev/null; then
+    : # Current patch already present.
+else
+    git -C "$cache/source" apply --check "$here/material-lock.patch"
+    git -C "$cache/source" apply "$here/material-lock.patch"
+fi
+cmake -S "$cache/source" -B "$cache/build" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$cache/build" -j "${HOMELET_BUILD_JOBS:-4}"
+"$cache/build/hyprlock" --version
+install -d "$HOME/.local/lib/homelet"
+install -m 755 "$cache/build/hyprlock" "$HOME/.local/lib/homelet/hyprlock.new"
+mv "$HOME/.local/lib/homelet/hyprlock.new" "$HOME/.local/lib/homelet/hyprlock"
+echo 'Material lock installed; system Hyprlock remains available as fallback.'

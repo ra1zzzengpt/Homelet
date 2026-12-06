@@ -11,6 +11,8 @@ gi.require_version('GdkPixbuf', '2.0')
 gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango, GtkLayerShell as Layer
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
+from material_surface import draw_surface
 from wallpaper_library import read_settings, save_settings, discover, apply_image
 
 CSS = b"""
@@ -81,11 +83,7 @@ class Picker(Gtk.Application):
         self.status = Gtk.Label(label='← → browse · Enter apply · Esc close',xalign=0); self.status.get_style_context().add_class('muted'); self.status.set_max_width_chars(70); self.status.set_ellipsize(Pango.EllipsizeMode.END); outer.pack_start(self.status,False,False,0)
         self.populate(); win.show_all(); win.present()
 
-    @staticmethod
-    def draw_surface(win, cr):
-        cr.save(); cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0,0,0,0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
-        Gtk.render_background(win.get_style_context(),cr,0,0,win.get_allocated_width(),win.get_allocated_height())
-        Gtk.render_frame(win.get_style_context(),cr,0,0,win.get_allocated_width(),win.get_allocated_height()); cr.restore()
+    draw_surface = staticmethod(draw_surface)
 
     def key(self,win,event):
         if event.keyval == Gdk.KEY_Escape: win.destroy(); return True
