@@ -487,7 +487,7 @@ entry/exit and focus-change fades.
 
 ### Desktop widgets
 
-Open the panel's **Power** menu → **Widgets** → choose a connected screen.
+Open **Homelet Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Desktop widgets** → **Open editor** (or choose a screen).
 The fullscreen editor shows that monitor's wallpaper. Select **Weather**,
 **Bubble clock**, **Equalizer**, **CPU**, **GPU**, **Memory**, **Storage** or
 **Battery** from the list and click **Add**. Drag a widget to move it; the
@@ -564,7 +564,7 @@ renderer; the original file in your wallpaper folder is never overwritten.
 
 ### Lock screen editor
 
-Open the power menu → **Lock editor** → choose a monitor. This is a separate
+Open **Homelet Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Lock screen** → **Edit lock screen** (or choose a monitor). This is a separate
 layout from the desktop: drag the clock, date, password field, user/layout label
 and unlock hint, resize them proportionally, and add any existing widget.
 **Save** applies to the next lock; **Cancel / Esc** discards the edit. The password
@@ -601,13 +601,15 @@ lock receive their edited layout on the next lock.
 ### Homelet Settings
 
 Open **Super+I**, **power menu → Settings**, or **Homelet Settings** in the app
-launcher. It is a standalone GTK window with five sections:
+launcher. It is a standalone GTK window with sections modeled after Serpantinum's
+sidebar navigation:
 
 | Section | Controls |
 | --- | --- |
 | Appearance | Six palettes, original/grayscale/theme wallpaper colors and the local wallpaper picker |
-| Displays | Per-monitor scale from 0.75 to 3.0, applied live and saved for future logins |
-| Widgets | Preview gallery; place a chosen widget on the desktop or lock screen, then Save in the editor |
+| Displays · Display scale | Per-monitor scale from 0.75 to 3.0, applied live and saved for future logins |
+| Displays · Desktop widgets | Per-monitor widget overview, quick removal, editor launch and widget gallery |
+| Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
 | About | Entry points and configuration locations |
 

@@ -118,3 +118,35 @@ def edit_module(section,module,enabled=None,direction=0):
         if result.returncode not in (0,1):raise RuntimeError('Could not reload Waybar')
     except Exception:
         atomic(path,before);raise
+
+
+def desktop_widgets():
+    import widget_layout as layouts
+    return layouts.load()
+
+
+def lock_widgets(name,screen):
+    import lock_layout
+    return lock_layout.items(name,screen)
+
+
+def remove_desktop_widget(monitor,widget_id):
+    import widget_layout as layouts
+    data=layouts.load()
+    items=[item for item in data.get(monitor,[]) if item['id']!=widget_id]
+    layouts.save_monitor(monitor,items)
+    return items
+
+
+def remove_lock_widget(monitor,widget_id,screen):
+    import lock_layout
+    items=[item for item in lock_layout.items(monitor,screen) if item['id']!=widget_id or item['kind']=='password']
+    lock_layout.save(monitor,items,screen)
+    return lock_layout.items(monitor,screen)
+
+
+def reset_lock_layout(monitor,screen):
+    import lock_layout
+    defaults=lock_layout.defaults(screen)
+    lock_layout.save(monitor,defaults,screen)
+    return lock_layout.items(monitor,screen)

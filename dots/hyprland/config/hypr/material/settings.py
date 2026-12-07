@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Homelet Settings: a standalone window for the running desktop."""
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -8,198 +9,1142 @@ import threading
 import types
 import settings_backend as backend
 
-HERE=Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
 
 def install_launcher():
-    root=Path(os.getenv('XDG_DATA_HOME',Path.home()/'.local/share'))/'applications'
-    script=str(backend.CONFIG/'hypr/material/settings.py')
-    quoted=script.replace('\\','\\\\').replace('"','\\"').replace('`','\\`').replace('$','\\$')
-    backend.atomic(root/'homelet-settings.desktop',('[Desktop Entry]\nType=Application\nName=Homelet Settings\nComment=Personalize your desktop, displays and widgets\nExec=python3 "'+quoted+'"\nIcon=preferences-desktop\nTerminal=false\nCategories=Settings;DesktopSettings;\nStartupWMClass=local.homelet.Settings\n').encode())
+    root = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share')) / 'applications'
+    script = str(backend.CONFIG / 'hypr/material/settings.py')
+    quoted = script.replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
+    backend.atomic(
+        root / 'homelet-settings.desktop',
+        (
+            '[Desktop Entry]\n'
+            'Type=Application\n'
+            'Name=Homelet Settings\n'
+            'Comment=Personalize your desktop, displays and widgets\n'
+            'Exec=python3 "' + quoted + '"\n'
+            'Icon=preferences-desktop\n'
+            'Terminal=false\n'
+            'Categories=Settings;DesktopSettings;\n'
+            'StartupWMClass=local.homelet.Settings\n'
+        ).encode(),
+    )
+
 
 if '--install-launcher' in sys.argv:
-    install_launcher();raise SystemExit
+    install_launcher()
+    raise SystemExit
 
 import gi
-gi.require_version('Gtk','3.0')
-gi.require_version('Gdk','3.0')
-gi.require_version('GdkPixbuf','2.0')
-from gi.repository import Gtk,Gdk,Gio,GLib,GdkPixbuf
+
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import widgets as widget
 import palettes
 import wallpaper_library as wallpapers
 
 
+def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
+    """Draw crisp geometric icons in Cairo so controls never depend on external icon fonts."""
+    widget.color(cr, hex_color)
+    cr.set_line_width(max(1.5, size * 0.09))
+    cr.set_line_cap(1)
+    cr.set_line_join(1)
+    c = size / 2
+    r = size * 0.36
+    if kind == 'appearance':
+        widget.flower(cr, c, c, r * 1.15, 6)
+        widget.color(cr, accent_color or '#1f1f1f')
+        cr.arc(c, c, r * 0.32, 0, math.tau)
+        cr.fill()
+    elif kind == 'displays':
+        w, h = size * 0.68, size * 0.46
+        x, y = (size - w) / 2, size * 0.19
+        widget.rounded(cr, x, y, w, h, size * 0.09)
+        cr.stroke()
+        cr.move_to(c, y + h)
+        cr.line_to(c, size * 0.80)
+        cr.move_to(c - size * 0.18, size * 0.80)
+        cr.line_to(c + size * 0.18, size * 0.80)
+        cr.stroke()
+    elif kind == 'widgets':
+        gap = size * 0.10
+        cell = size * 0.28
+        start = c - cell - gap / 2
+        for ix, iy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            widget.rounded(cr, start + ix * (cell + gap), start + iy * (cell + gap), cell, cell, size * 0.08)
+            cr.fill() if (ix + iy) % 2 == 0 else cr.stroke()
+    elif kind == 'lockscreen':
+        bw, bh = size * 0.56, size * 0.40
+        bx, by = (size - bw) / 2, size * 0.44
+        widget.rounded(cr, bx, by, bw, bh, size * 0.10)
+        cr.stroke()
+        cr.arc(c, by, size * 0.17, math.pi, math.tau)
+        cr.stroke()
+        cr.arc(c, by + bh * 0.50, size * 0.06, 0, math.tau)
+        cr.fill()
+    elif kind == 'waybar':
+        w, h = size * 0.72, size * 0.52
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.10)
+        cr.stroke()
+        widget.rounded(cr, x + size * 0.07, y + size * 0.08, w - size * 0.14, size * 0.10, size * 0.05)
+        cr.fill()
+    elif kind == 'about':
+        cr.arc(c, c, r * 1.02, 0, math.tau)
+        cr.stroke()
+        cr.arc(c, c - size * 0.15, size * 0.055, 0, math.tau)
+        cr.fill()
+        cr.move_to(c, c - size * 0.02)
+        cr.line_to(c, c + size * 0.20)
+        cr.stroke()
+    elif kind == 'wallpaper':
+        w, h = size * 0.70, size * 0.52
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.10)
+        cr.stroke()
+        cr.move_to(x + w * 0.15, y + h * 0.75)
+        cr.line_to(x + w * 0.42, y + h * 0.42)
+        cr.line_to(x + w * 0.62, y + h * 0.64)
+        cr.line_to(x + w * 0.75, y + h * 0.50)
+        cr.line_to(x + w * 0.86, y + h * 0.75)
+        cr.stroke()
+    elif kind == 'scale':
+        s = size * 0.28
+        cr.move_to(c - s, c + s)
+        cr.line_to(c + s, c - s)
+        cr.move_to(c + s * 0.2, c - s)
+        cr.line_to(c + s, c - s)
+        cr.line_to(c + s, c - s * 0.2)
+        cr.move_to(c - s * 0.2, c + s)
+        cr.line_to(c - s, c + s)
+        cr.line_to(c - s, c + s * 0.2)
+        cr.stroke()
+
+
+def widget_category(kind):
+    if kind in widget.layouts.LOCK_SPECS:
+        return 'lock'
+    if kind in widget.LIVE_KINDS:
+        return 'live'
+    if kind in widget.STATIC_KINDS:
+        return 'shape'
+    return 'info'
+
+
 class Settings(Gtk.Application):
+    DISPLAY_SUBTABS = ('displays', 'widgets', 'lockscreen')
+
     def __init__(self):
-        super().__init__(application_id='local.homelet.Settings',flags=Gio.ApplicationFlags.FLAGS_NONE)
-        self.window=None;self.busy=False;self.page='appearance';self.css=Gtk.CssProvider()
-        self.connect('activate',self.activate_window)
+        super().__init__(application_id='local.homelet.Settings', flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window = None
+        self.busy = False
+        self.page = 'appearance'
+        self.displays_expanded = True
+        self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
+        self.selected_monitor = {'widgets': None, 'lockscreen': None}
+        self.state_stamp = None
+        self.css = Gtk.CssProvider()
+        self.connect('activate', self.activate_window)
 
     def style(self):
-        colors=palettes.PALETTES[palettes.selected()]
-        self.css.load_from_data((palettes.css(palettes.selected())+(HERE/'settings.css').read_text()).encode())
-        self.colors=colors
+        colors = palettes.PALETTES[palettes.selected()]
+        self.css.load_from_data((palettes.css(palettes.selected()) + (HERE / 'settings.css').read_text()).encode())
+        self.colors = colors
 
-    def activate_window(self,*_):
-        if self.window:self.window.present();return
-        install_launcher();widget.font_setup();self.style()
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),self.css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        win=Gtk.ApplicationWindow(application=self,title='Homelet Settings');self.window=win
-        win.set_default_size(980,740);win.set_size_request(640,450)
-        header=Gtk.HeaderBar(title='Homelet',subtitle='Settings');header.set_show_close_button(True);win.set_titlebar(header)
-        win.connect('destroy',lambda *_:setattr(self,'window',None))
-        outer=Gtk.Box(orientation=Gtk.Orientation.VERTICAL);win.add(outer)
-        body=Gtk.Box(spacing=0);outer.pack_start(body,True,True,0);self.body=body
-        sidebar=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8);sidebar.set_border_width(18);sidebar.set_size_request(180,-1);sidebar.get_style_context().add_class('sidebar');body.pack_start(sidebar,False,False,0)
-        brand=Gtk.Label(label='MAKE IT YOURS',xalign=0);brand.get_style_context().add_class('eyebrow');sidebar.pack_start(brand,False,False,16)
-        self.navigation={}
-        for key,label in [('appearance','Appearance'),('displays','Displays'),('widgets','Widgets'),('waybar','Waybar'),('about','About')]:
-            button=Gtk.Button(label=label);button.set_halign(Gtk.Align.FILL);button.connect('clicked',lambda _,page=key:self.show_page(page));sidebar.pack_start(button,False,False,0);self.navigation[key]=button
-        scroller=Gtk.ScrolledWindow();scroller.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC);body.pack_start(scroller,True,True,0)
-        self.content=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16);self.content.set_border_width(28);scroller.add(self.content)
-        self.status=Gtk.Label(label='Changes apply to your current session.',xalign=0);self.status.set_line_wrap(True);self.status.set_margin_start(24);self.status.set_margin_end(24);self.status.set_margin_top(12);self.status.set_margin_bottom(12);outer.pack_start(self.status,False,False,0)
-        self.show_page(self.page);win.show_all();win.present()
+    def activate_window(self, *_):
+        if self.window:
+            self.window.present()
+            return
+        install_launcher()
+        widget.font_setup()
+        self.style()
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+        win = Gtk.ApplicationWindow(application=self, title='Homelet Settings')
+        self.window = win
+        win.set_default_size(1020, 760)
+        win.set_size_request(680, 480)
+        header = Gtk.HeaderBar(title='Homelet', subtitle='Settings')
+        header.set_show_close_button(True)
+        win.set_titlebar(header)
+        win.connect('destroy', lambda *_: setattr(self, 'window', None))
+        win.connect('focus-in-event', self.on_window_focus)
 
-    def label(self,text,style=None):
-        label=Gtk.Label(label=text,xalign=0);label.set_line_wrap(True)
-        if style:label.get_style_context().add_class(style)
-        return label
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        win.add(outer)
+        body = Gtk.Box(spacing=0)
+        outer.pack_start(body, True, True, 0)
+        self.body = body
 
-    def card(self):
-        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12);box.set_border_width(18);box.get_style_context().add_class('settings-card');return box
+        self.build_sidebar(body)
 
-    def button(self,label,callback):
-        button=Gtk.Button(label=label);button.connect('clicked',callback);return button
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        body.pack_start(scroller, True, True, 0)
 
-    def show_page(self,key):
-        if self.busy:return
-        self.page=key
-        for name,button in self.navigation.items():
-            context=button.get_style_context()
-            (context.add_class if name==key else context.remove_class)('selected')
-        for child in self.content.get_children():child.destroy()
-        try:getattr(self,'page_'+key)()
-        except Exception as error:self.content.pack_start(self.label(str(error),'muted'),False,False,0)
+        self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self.content.set_margin_start(28)
+        self.content.set_margin_end(28)
+        self.content.set_margin_top(22)
+        self.content.set_margin_bottom(28)
+        scroller.add(self.content)
+
+        status_bar = Gtk.Box()
+        status_bar.get_style_context().add_class('status-bar')
+        self.status = Gtk.Label(label='Changes apply to your current session.', xalign=0)
+        self.status.set_line_wrap(True)
+        self.status.get_style_context().add_class('row-desc')
+        self.status.set_margin_start(24)
+        self.status.set_margin_end(24)
+        self.status.set_margin_top(10)
+        self.status.set_margin_bottom(10)
+        status_bar.pack_start(self.status, True, True, 0)
+        outer.pack_start(status_bar, False, False, 0)
+
+        self.show_page(self.page)
+        win.show_all()
+        win.present()
+
+    def layout_stamp(self):
+        stamps = []
+        for path in (widget.layouts.STATE, widget.lock_layout.STATE):
+            try:
+                stamps.append(path.stat().st_mtime_ns)
+            except OSError:
+                stamps.append(0)
+        return tuple(stamps)
+
+    def on_window_focus(self, *_):
+        if self.busy or self.page not in ('widgets', 'lockscreen'):
+            return False
+        stamp = self.layout_stamp()
+        if stamp != self.state_stamp:
+            self.show_page(self.page)
+        return False
+
+    def build_sidebar(self, parent):
+        sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        sidebar.set_size_request(236, -1)
+        sidebar.get_style_context().add_class('nav-sidebar')
+        parent.pack_start(sidebar, False, False, 0)
+
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_margin_start(14)
+        inner.set_margin_end(14)
+        inner.set_margin_top(18)
+        inner.set_margin_bottom(18)
+        sidebar.pack_start(inner, True, True, 0)
+
+        header = Gtk.Box(spacing=10)
+        header.set_margin_start(6)
+        header.set_margin_end(6)
+        header.set_margin_bottom(12)
+        emblem = Gtk.DrawingArea()
+        emblem.set_size_request(30, 30)
+
+        def draw_emblem(_, cr):
+            widget.color(cr, self.colors[2])
+            widget.rounded(cr, 0, 0, 30, 30, 10)
+            cr.fill()
+            draw_vector_icon(cr, 'appearance', 30, self.colors[3], self.colors[1])
+            return False
+
+        emblem.connect('draw', draw_emblem)
+        header.pack_start(emblem, False, False, 0)
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        eyebrow = Gtk.Label(label='HOMELET', xalign=0)
+        eyebrow.get_style_context().add_class('eyebrow')
+        title = Gtk.Label(label='Settings', xalign=0)
+        title.get_style_context().add_class('sidebar-title')
+        title_box.pack_start(eyebrow, False, False, 0)
+        title_box.pack_start(title, False, False, 0)
+        header.pack_start(title_box, True, True, 0)
+        inner.pack_start(header, False, False, 0)
+
+        self.navigation = {}
+
+        def nav_button(key, label, icon_kind, sub=False, chevron=False):
+            btn = Gtk.Button()
+            btn.get_style_context().add_class('nav-subitem' if sub else 'nav-item')
+            row = Gtk.Box(spacing=10)
+            ico = Gtk.DrawingArea()
+            ico_size = 18 if sub else 20
+            ico.set_size_request(ico_size, ico_size)
+
+            def paint(_, cr, k=icon_kind, s=ico_size, b=btn):
+                selected = b.get_style_context().has_class('selected')
+                fg = self.colors[1] if selected else self.colors[4]
+                bg = self.colors[3] if selected else self.colors[2]
+                draw_vector_icon(cr, k, s, fg, bg)
+                return False
+
+            ico.connect('draw', paint)
+            row.pack_start(ico, False, False, 0)
+            lbl = Gtk.Label(label=label, xalign=0)
+            lbl.set_ellipsize(Pango.EllipsizeMode.END)
+            row.pack_start(lbl, True, True, 0)
+            chev = None
+            if chevron:
+                chev = Gtk.Label(label='▾' if self.displays_expanded else '▸')
+                row.pack_end(chev, False, False, 0)
+            btn.add(row)
+            return btn, chev
+
+        app_btn, _ = nav_button('appearance', 'Appearance', 'appearance')
+        app_btn.connect('clicked', lambda *_: self.show_page('appearance'))
+        inner.pack_start(app_btn, False, False, 0)
+        self.navigation['appearance'] = app_btn
+
+        disp_btn, self.displays_chevron = nav_button('displays', 'Displays', 'displays', chevron=True)
+        disp_btn.connect('clicked', self.toggle_displays_group)
+        inner.pack_start(disp_btn, False, False, 0)
+        self.displays_header_btn = disp_btn
+
+        self.displays_sub_box = Gtk.Box(spacing=8)
+        self.displays_sub_box.set_margin_top(2)
+        self.displays_sub_box.set_margin_bottom(4)
+        tree_line = Gtk.Box()
+        tree_line.set_size_request(2, -1)
+        tree_line.set_margin_start(19)
+        tree_line.set_margin_top(4)
+        tree_line.set_margin_bottom(4)
+        tree_line.get_style_context().add_class('nav-tree-line')
+        self.displays_sub_box.pack_start(tree_line, False, False, 0)
+
+        sub_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        for key, label, icon_kind in [
+            ('displays', 'Display scale', 'scale'),
+            ('widgets', 'Desktop widgets', 'widgets'),
+            ('lockscreen', 'Lock screen', 'lockscreen'),
+        ]:
+            sub_btn, _ = nav_button(key, label, icon_kind, sub=True)
+            sub_btn.connect('clicked', lambda _, p=key: self.show_page(p))
+            sub_col.pack_start(sub_btn, False, False, 0)
+            self.navigation[key] = sub_btn
+        self.displays_sub_box.pack_start(sub_col, True, True, 0)
+        inner.pack_start(self.displays_sub_box, False, False, 0)
+
+        inner.pack_start(self.divider(margin=6), False, False, 0)
+
+        bar_btn, _ = nav_button('waybar', 'Waybar', 'waybar')
+        bar_btn.connect('clicked', lambda *_: self.show_page('waybar'))
+        inner.pack_start(bar_btn, False, False, 0)
+        self.navigation['waybar'] = bar_btn
+
+        inner.pack_start(self.divider(margin=6), False, False, 0)
+
+        about_btn, _ = nav_button('about', 'About', 'about')
+        about_btn.connect('clicked', lambda *_: self.show_page('about'))
+        inner.pack_start(about_btn, False, False, 0)
+        self.navigation['about'] = about_btn
+
+    def toggle_displays_group(self, *_):
+        if self.page not in self.DISPLAY_SUBTABS:
+            self.displays_expanded = True
+            self.show_page('displays')
+        else:
+            self.displays_expanded = not self.displays_expanded
+            self.sync_sidebar()
+
+    def sync_sidebar(self):
+        for name, button in self.navigation.items():
+            ctx = button.get_style_context()
+            if name == self.page and (name not in self.DISPLAY_SUBTABS or self.displays_expanded):
+                ctx.add_class('selected')
+            else:
+                ctx.remove_class('selected')
+            button.queue_draw()
+        hctx = self.displays_header_btn.get_style_context()
+        if self.page in self.DISPLAY_SUBTABS and not self.displays_expanded:
+            hctx.add_class('selected')
+        else:
+            hctx.remove_class('selected')
+        self.displays_header_btn.queue_draw()
+        self.displays_chevron.set_text('▾' if self.displays_expanded else '▸')
+        self.displays_sub_box.set_visible(self.displays_expanded)
+
+    def label(self, text, style=None):
+        lbl = Gtk.Label(label=text, xalign=0)
+        lbl.set_line_wrap(True)
+        lbl.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        if style:
+            lbl.get_style_context().add_class(style)
+        return lbl
+
+    def divider(self, margin=0):
+        line = Gtk.Box()
+        line.set_size_request(-1, 1)
+        line.get_style_context().add_class('nav-divider' if margin else 'row-divider')
+        if margin:
+            line.set_margin_top(margin)
+            line.set_margin_bottom(margin)
+            line.set_margin_start(6)
+            line.set_margin_end(6)
+        return line
+
+    def card(self, pad=16, spacing=12, style='settings-card'):
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        outer.get_style_context().add_class(style)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
+        inner.set_margin_start(pad)
+        inner.set_margin_end(pad)
+        inner.set_margin_top(pad)
+        inner.set_margin_bottom(pad)
+        outer.pack_start(inner, True, True, 0)
+        return outer, inner
+
+    def blob(self):
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        outer.get_style_context().add_class('settings-card')
+        return outer
+
+    def setting_row(self, title, description=None, icon_kind=None, controls=()):
+        row = Gtk.Box(spacing=14)
+        row.set_margin_start(16)
+        row.set_margin_end(16)
+        row.set_margin_top(12)
+        row.set_margin_bottom(12)
+        if icon_kind:
+            badge = Gtk.DrawingArea()
+            badge.set_size_request(34, 34)
+            badge.set_valign(Gtk.Align.CENTER)
+
+            def paint(_, cr, k=icon_kind):
+                widget.color(cr, self.colors[1])
+                widget.rounded(cr, 0, 0, 34, 34, 11)
+                cr.fill()
+                cr.save()
+                cr.translate(6, 6)
+                draw_vector_icon(cr, k, 22, self.colors[3], self.colors[1])
+                cr.restore()
+                return False
+
+            badge.connect('draw', paint)
+            row.pack_start(badge, False, False, 0)
+
+        text_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        text_col.set_valign(Gtk.Align.CENTER)
+        text_col.pack_start(self.label(title, 'row-title'), False, False, 0)
+        if description:
+            text_col.pack_start(self.label(description, 'row-desc'), False, False, 0)
+        row.pack_start(text_col, True, True, 0)
+
+        if controls:
+            ctrl_box = Gtk.Box(spacing=8)
+            ctrl_box.set_valign(Gtk.Align.CENTER)
+            for ctrl in controls:
+                ctrl.set_valign(Gtk.Align.CENTER)
+                ctrl_box.pack_start(ctrl, False, False, 0)
+            row.pack_end(ctrl_box, False, False, 0)
+        return row
+
+    def button(self, label, callback, style=None):
+        btn = Gtk.Button(label=label)
+        if style:
+            btn.get_style_context().add_class(style)
+        btn.connect('clicked', callback)
+        return btn
+
+    def show_page(self, key):
+        if self.busy:
+            return
+        self.page = key
+        if key in self.DISPLAY_SUBTABS:
+            self.displays_expanded = True
+        self.state_stamp = self.layout_stamp()
+        for child in self.content.get_children():
+            child.destroy()
+        try:
+            getattr(self, 'page_' + key)()
+        except Exception as error:
+            card, inner = self.card()
+            inner.pack_start(self.label(str(error), 'muted'), False, False, 0)
+            self.content.pack_start(card, False, False, 0)
         self.content.show_all()
+        self.sync_sidebar()
+        focus = self.navigation.get(key)
+        if focus:
+            # Defer until the window is realised so the current page keeps focus
+            # instead of the first sidebar button (which otherwise shows a ring).
+            GLib.idle_add(focus.grab_focus)
 
-    def heading(self,title,description):
-        self.content.pack_start(self.label(title,'page-title'),False,False,0)
-        self.content.pack_start(self.label(description,'muted'),False,False,0)
+    def heading(self, title, description):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_margin_bottom(4)
+        box.pack_start(self.label(title, 'page-title'), False, False, 0)
+        box.pack_start(self.label(description, 'row-desc'), False, False, 0)
+        self.content.pack_start(box, False, False, 0)
 
-    def work(self,task,message,done=None):
-        if self.busy:return
-        self.busy=True;self.hold();self.body.set_sensitive(False);self.status.set_text('Applying…')
-        def finish(result,error):
-            self.busy=False
+    def work(self, task, message, done=None):
+        if self.busy:
+            return
+        self.busy = True
+        self.hold()
+        self.body.set_sensitive(False)
+        self.status.set_text('Applying…')
+
+        def finish(result, error):
+            self.busy = False
             if self.window:
                 self.body.set_sensitive(True)
-                if error:self.status.set_text('Could not apply: '+error);self.show_page(self.page)
+                if error:
+                    self.status.set_text('Could not apply: ' + error)
+                    self.show_page(self.page)
                 else:
-                    self.style();self.status.set_text(message)
-                    if done:done(result)
-                    else:self.show_page(self.page)
-            self.release();return False
-        def run():
-            try:result=task();error=None
-            except Exception as exc:result=None;error=str(exc)
-            GLib.idle_add(finish,result,error)
-        threading.Thread(target=run,daemon=True).start()
+                    self.style()
+                    self.status.set_text(message)
+                    if done:
+                        done(result)
+                    else:
+                        self.show_page(self.page)
+            self.release()
+            return False
 
-    def launch(self,script,*args):
-        subprocess.Popen([sys.executable,str(script),*args],start_new_session=True)
+        def run():
+            try:
+                result = task()
+                error = None
+            except Exception as exc:
+                result = None
+                error = str(exc)
+            GLib.idle_add(finish, result, error)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def launch(self, script, *args):
+        subprocess.Popen([sys.executable, str(script), *args], start_new_session=True)
+
+    def read_monitors(self):
+        try:
+            return backend.monitors(), None
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            return [], str(error)
 
     def page_appearance(self):
-        self.heading('A little more you.','Choose a palette, then give your wallpaper the same colors.')
-        preview=self.card();path=wallpapers.STATE/'current.png'
-        if not path.exists():path=wallpapers.DEFAULT
+        self.heading('A little more you.', 'Choose a palette, then give your wallpaper the same colors.')
+        preview_card, preview_inner = self.card(pad=12, spacing=0)
+        path = wallpapers.STATE / 'current.png'
+        if not path.exists():
+            path = wallpapers.DEFAULT
         try:
-            pixbuf=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),1400,900,True)
-            art=Gtk.DrawingArea();art.set_size_request(-1,180)
-            def draw_wallpaper(area,cr):
-                width,height=area.get_allocated_width(),area.get_allocated_height()
-                factor=max(width/pixbuf.get_width(),height/pixbuf.get_height())
-                widget.rounded(cr,0,0,width,height,18);cr.clip()
-                cr.translate((width-pixbuf.get_width()*factor)/2,(height-pixbuf.get_height()*factor)/2)
-                cr.scale(factor,factor);Gdk.cairo_set_source_pixbuf(cr,pixbuf,0,0);cr.paint();return False
-            art.connect('draw',draw_wallpaper);preview.pack_start(art,False,False,0)
-        except GLib.Error:pass
-        self.content.pack_start(preview,False,False,0)
-        grid=Gtk.Grid(column_spacing=12,row_spacing=12);self.content.pack_start(grid,False,False,0)
-        for i,(name,colors) in enumerate(palettes.PALETTES.items()):
-            button=Gtk.Button();box=Gtk.Box(spacing=8);box.set_border_width(10);button.add(box)
-            swatch=Gtk.DrawingArea();swatch.set_size_request(32,32)
-            def draw(area,cr,color=colors[3]):widget.color(cr,color);widget.flower(cr,16,16,15,6);return False
-            swatch.connect('draw',draw);box.pack_start(swatch,False,False,0)
-            box.pack_start(Gtk.Label(label=colors[0]+(' ✓' if name==palettes.selected() else '')),True,True,0)
-            button.connect('clicked',lambda _,key=name:self.work(lambda:palettes.apply(key),'Color scheme applied.'))
-            button.set_hexpand(True);grid.attach(button,i%2,i//2,1,1)
-        card=self.card();self.content.pack_start(card,False,False,0)
-        card.pack_start(self.label('Wallpaper colors','card-title'),False,False,0)
-        effect=Gtk.ComboBoxText()
-        for key,label in wallpapers.EFFECTS.items():effect.append(key,label)
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 1400, 900, True)
+            art = Gtk.DrawingArea()
+            art.set_size_request(-1, 168)
+
+            def draw_wallpaper(area, cr):
+                width, height = area.get_allocated_width(), area.get_allocated_height()
+                factor = max(width / pixbuf.get_width(), height / pixbuf.get_height())
+                widget.rounded(cr, 0, 0, width, height, 14)
+                cr.clip()
+                cr.translate((width - pixbuf.get_width() * factor) / 2, (height - pixbuf.get_height() * factor) / 2)
+                cr.scale(factor, factor)
+                Gdk.cairo_set_source_pixbuf(cr, pixbuf, 0, 0)
+                cr.paint()
+                return False
+
+            art.connect('draw', draw_wallpaper)
+            preview_inner.pack_start(art, False, False, 0)
+            self.content.pack_start(preview_card, False, False, 0)
+        except GLib.Error:
+            pass
+
+        pal_card, pal_inner = self.card(pad=16, spacing=12)
+        pal_inner.pack_start(self.label('Color palette', 'card-title'), False, False, 0)
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True)
+        pal_inner.pack_start(grid, False, False, 0)
+        active_palette = palettes.selected()
+        for i, (name, colors) in enumerate(palettes.PALETTES.items()):
+            button = Gtk.Button()
+            button.get_style_context().add_class('palette-tile')
+            if name == active_palette:
+                button.get_style_context().add_class('active-tile')
+            box = Gtk.Box(spacing=10)
+            button.add(box)
+            swatch = Gtk.DrawingArea()
+            swatch.set_size_request(26, 26)
+            swatch.set_valign(Gtk.Align.CENTER)
+
+            def draw(_, cr, color=colors[3]):
+                widget.color(cr, color)
+                widget.flower(cr, 13, 13, 12, 6)
+                return False
+
+            swatch.connect('draw', draw)
+            box.pack_start(swatch, False, False, 0)
+            lbl = Gtk.Label(label=colors[0], xalign=0)
+            box.pack_start(lbl, True, True, 0)
+            if name == active_palette:
+                chk = Gtk.Label(label='✓')
+                chk.get_style_context().add_class('eyebrow')
+                box.pack_end(chk, False, False, 0)
+            button.connect('clicked', lambda _, key=name: self.work(lambda: palettes.apply(key), 'Color scheme applied.'))
+            button.set_hexpand(True)
+            grid.attach(button, i % 3, i // 3, 1, 1)
+        self.content.pack_start(pal_card, False, False, 0)
+
+        wp_blob = self.blob()
+        effect = Gtk.ComboBoxText()
+        effect.set_size_request(185, -1)
+        for key, label in wallpapers.EFFECTS.items():
+            effect.append(key, label)
         effect.set_active_id(wallpapers.read_settings()['effect'])
-        def change_effect(combo):
-            key=combo.get_active_id();self.work(lambda:wallpapers.refresh_effect(key),'Wallpaper colors applied.')
-        effect.connect('changed',change_effect)
-        card.pack_start(effect,False,False,0)
-        card.pack_start(self.button('Browse wallpapers',lambda *_:self.launch(HERE/'wallpaper_picker.py')),False,False,0)
+        effect.connect(
+            'changed',
+            lambda combo: self.work(lambda: wallpapers.refresh_effect(combo.get_active_id()), 'Wallpaper colors applied.'),
+        )
+        wp_blob.pack_start(
+            self.setting_row(
+                'Wallpaper colors',
+                'Keep original colors, convert to grayscale or tint to your palette',
+                'appearance',
+                (effect,),
+            ),
+            False,
+            False,
+            0,
+        )
+        wp_blob.pack_start(self.divider(), False, False, 0)
+        browse = self.button('Browse wallpapers', lambda *_: self.launch(HERE / 'wallpaper_picker.py'), 'primary-btn')
+        wp_blob.pack_start(
+            self.setting_row(
+                'Wallpaper collection',
+                'Choose local folders, search images and manage favorites (Super + W)',
+                'wallpaper',
+                (browse,),
+            ),
+            False,
+            False,
+            0,
+        )
+        self.content.pack_start(wp_blob, False, False, 0)
 
     def page_displays(self):
-        self.heading('Comfort at every size.','Change scale per display. Resolution, refresh rate and placement stay with your monitor rules.')
-        self.content.pack_start(self.button('Refresh displays',lambda *_:self.show_page('displays')),False,False,0)
-        for monitor in backend.monitors():
-            card=self.card();self.content.pack_start(card,False,False,0)
-            card.pack_start(self.label(monitor['name'],'card-title'),False,False,0)
-            card.pack_start(self.label(f"{monitor['width']} × {monitor['height']} · {monitor['refreshRate']:.0f} Hz · current scale {monitor['scale']:g}",'muted'),False,False,0)
-            row=Gtk.Box(spacing=12);card.pack_start(row,False,False,0)
-            scale=Gtk.SpinButton.new_with_range(.75,3,.05);scale.set_digits(2);scale.set_value(monitor['scale']);row.pack_start(scale,True,True,0)
-            def apply(_,name=monitor['name'],control=scale):
-                value=control.get_value()
-                self.work(lambda:backend.set_scale(name,value),f'{name}: scale {value:g} saved.')
-            row.pack_start(self.button('Apply scale',apply),False,False,0)
+        self.heading(
+            'Comfort at every size.',
+            'Change scale per display. Resolution, refresh rate and placement stay with your monitor rules.',
+        )
+        top_blob = self.blob()
+        refresh_btn = self.button('Refresh displays', lambda *_: self.show_page('displays'))
+        top_blob.pack_start(
+            self.setting_row(
+                'Connected displays',
+                'Scale overrides are stored per connector in display-scales.conf',
+                'displays',
+                (refresh_btn,),
+            ),
+            False,
+            False,
+            0,
+        )
+        self.content.pack_start(top_blob, False, False, 0)
+
+        monitors, error = self.read_monitors()
+        if not monitors:
+            card, inner = self.card()
+            inner.pack_start(
+                self.label(error or 'No active Hyprland monitors detected.', 'muted'), False, False, 0
+            )
+            self.content.pack_start(card, False, False, 0)
+            return
+
+        for monitor in monitors:
+            card = self.blob()
+            spec = f"{monitor['width']} × {monitor['height']} · {monitor['refreshRate']:.0f} Hz"
+            badge = Gtk.Label(label=spec)
+            badge.get_style_context().add_class('badge-pill')
+            card.pack_start(
+                self.setting_row(
+                    monitor['name'],
+                    f"Current scale {monitor['scale']:g}",
+                    'displays',
+                    (badge,),
+                ),
+                False,
+                False,
+                0,
+            )
+            card.pack_start(self.divider(), False, False, 0)
+            scale = Gtk.SpinButton.new_with_range(0.75, 3.0, 0.05)
+            scale.set_digits(2)
+            scale.set_value(monitor['scale'])
+
+            def apply(_, name=monitor['name'], control=scale):
+                value = control.get_value()
+                self.work(lambda: backend.set_scale(name, value), f'{name}: scale {value:g} saved.')
+
+            apply_btn = self.button('Apply scale', apply, 'primary-btn')
+            card.pack_start(
+                self.setting_row('Display scale', 'Choose between 0.75 and 3.00', 'scale', (scale, apply_btn)),
+                False,
+                False,
+                0,
+            )
+            self.content.pack_start(card, False, False, 0)
+
+    def preview_context(self):
+        return types.SimpleNamespace(
+            colors=self.colors,
+            weather_data={},
+            weather_offline=False,
+            metric_data={},
+            metric_fraction=lambda _: None,
+            audio=types.SimpleNamespace(
+                values=[18, 36, 62, 48, 78, 92, 68, 44, 58, 84, 70, 42, 30, 56, 76, 88, 64, 40, 52, 72, 46, 28, 34, 20],
+                error=None,
+            ),
+        )
+
+    def monitor_screens(self, extra_names=()):
+        monitors, _ = self.read_monitors()
+        screens = {m['name']: (max(1, int(m['width'] / m['scale'])), max(1, int(m['height'] / m['scale']))) for m in monitors}
+        for name in extra_names:
+            screens.setdefault(name, (1920, 1080))
+        return screens
+
+    def open_editor(self, mode, kind=None, monitor=None):
+        args = [mode]
+        if kind:
+            args.append(kind)
+        if monitor:
+            args.extend(['--monitor', monitor])
+        self.launch(HERE / 'widgets.py', *args)
+
+    def placed_chip(self, item, mode, monitor, screen):
+        kind = item['kind']
+        spec = widget.layouts.ALL_SPECS[kind]
+        label, bw, _ = spec
+        chip = Gtk.Box()
+        chip.get_style_context().add_class('placed-chip')
+        row = Gtk.Box(spacing=10)
+        row.set_margin_start(10)
+        row.set_margin_end(10)
+        row.set_margin_top(8)
+        row.set_margin_bottom(8)
+        chip.pack_start(row, True, True, 0)
+
+        preview = self.preview_context()
+        thumb = Gtk.DrawingArea()
+        thumb.set_size_request(38, 38)
+        thumb.set_valign(Gtk.Align.CENTER)
+
+        def draw_thumb(_, cr, it=item):
+            k = it['kind']
+            if k in widget.layouts.LOCK_SPECS:
+                widget.color(cr, self.colors[2])
+                widget.rounded(cr, 0, 0, 38, 38, 10)
+                cr.fill()
+                if k == 'password':
+                    widget.color(cr, self.colors[3])
+                    widget.rounded(cr, 4, 13, 30, 12, 6)
+                    cr.set_line_width(1.6)
+                    cr.stroke()
+                    for dx in (11, 19, 27):
+                        cr.arc(dx, 19, 1.8, 0, math.tau)
+                        cr.fill()
+                else:
+                    cr.save()
+                    cr.translate(7, 7)
+                    draw_vector_icon(cr, 'lockscreen' if k == 'hint' else 'about', 24, self.colors[3], self.colors[2])
+                    cr.restore()
+                return False
+            _, w, h = widget.layouts.ALL_SPECS[k]
+            scale = min(38 / w, 38 / h)
+            cr.translate((38 - w * scale) / 2, (38 - h * scale) / 2)
+            cr.scale(scale, scale)
+            painter = object.__new__(widget.Surface)
+            painter.app = preview
+            painter.lock = (mode == 'lock-edit')
+            painter.draw_item(cr, w, h, it)
+            return False
+
+        thumb.connect('draw', draw_thumb)
+        row.pack_start(thumb, False, False, 0)
+
+        pct = round(item['w'] * screen[0] / bw * 100)
+        pos = f"{pct}% · {round(item['x'] * 100)}%, {round(item['y'] * 100)}%"
+        subtitle = 'Required · always present' if (mode == 'lock-edit' and kind == 'password') else pos
+
+        text_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text_col.set_valign(Gtk.Align.CENTER)
+        t_lbl = Gtk.Label(label=label, xalign=0)
+        t_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+        t_lbl.get_style_context().add_class('row-title')
+        d_lbl = Gtk.Label(label=subtitle, xalign=0)
+        d_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+        d_lbl.get_style_context().add_class('row-desc')
+        text_col.pack_start(t_lbl, False, False, 0)
+        text_col.pack_start(d_lbl, False, False, 0)
+        row.pack_start(text_col, True, True, 0)
+
+        if not (mode == 'lock-edit' and kind == 'password'):
+            def remove_item(_, m=monitor, wid=item['id'], scr=screen):
+                if mode == 'lock-edit':
+                    self.work(lambda: backend.remove_lock_widget(m, wid, scr), f'{label} removed from {m}.')
+                else:
+                    self.work(lambda: backend.remove_desktop_widget(m, wid), f'{label} removed from {m}.')
+
+            rem = self.button('×', remove_item, 'icon-btn')
+            rem.set_tooltip_text('Remove widget')
+            rem.set_valign(Gtk.Align.CENTER)
+            row.pack_end(rem, False, False, 0)
+        return chip
+
+    def monitor_layout_cards(self, mode, screens, layouts_by_monitor):
+        if not screens:
+            card, inner = self.card()
+            inner.pack_start(
+                self.label('No connected monitors detected. You can still open the editor below.', 'muted'),
+                False,
+                False,
+                0,
+            )
+            self.content.pack_start(card, False, False, 0)
+            return
+
+        for mon_name, screen in screens.items():
+            items = layouts_by_monitor[mon_name]
+            card = self.blob()
+            count_text = f"{len(items)} widget" if len(items) == 1 else f"{len(items)} widgets"
+            badge = Gtk.Label(label=count_text)
+            badge.get_style_context().add_class('badge-pill')
+            controls = [badge]
+            if mode == 'lock-edit':
+                reset_btn = self.button(
+                    'Reset',
+                    lambda _, m=mon_name, scr=screen: self.work(
+                        lambda: backend.reset_lock_layout(m, scr), f'{m}: lock layout reset to defaults.'
+                    ),
+                )
+                controls.append(reset_btn)
+            edit_label = 'Edit lock screen' if mode == 'lock-edit' else 'Open editor'
+            controls.append(
+                self.button(edit_label, lambda _, m=mon_name: self.open_editor(mode, monitor=m), 'primary-btn')
+            )
+            desc = f"{screen[0]} × {screen[1]} logical · " + (
+                'Separate lock layout stored in lock-widgets.json'
+                if mode == 'lock-edit'
+                else 'Desktop layout stored in widgets.json'
+            )
+            card.pack_start(
+                self.setting_row(mon_name, desc, 'lockscreen' if mode == 'lock-edit' else 'displays', controls),
+                False,
+                False,
+                0,
+            )
+            card.pack_start(self.divider(), False, False, 0)
+
+            body_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            body_box.set_margin_start(16)
+            body_box.set_margin_end(16)
+            body_box.set_margin_top(12)
+            body_box.set_margin_bottom(14)
+            if items:
+                grid = Gtk.FlowBox()
+                grid.set_selection_mode(Gtk.SelectionMode.NONE)
+                grid.set_homogeneous(True)
+                grid.set_min_children_per_line(2)
+                grid.set_max_children_per_line(2)
+                grid.set_row_spacing(8)
+                grid.set_column_spacing(8)
+                for item in items:
+                    grid.add(self.placed_chip(item, mode, mon_name, screen))
+                body_box.pack_start(grid, False, False, 0)
+            else:
+                body_box.pack_start(
+                    self.label('No widgets placed on this display yet. Use Open editor or choose one below.', 'row-desc'),
+                    False,
+                    False,
+                    0,
+                )
+            card.pack_start(body_box, False, False, 0)
+            self.content.pack_start(card, False, False, 0)
+
+    def widget_gallery_card(self, page_key, mode, specs, screens):
+        card = self.blob()
+        mon_names = list(screens.keys())
+        controls = []
+        if mon_names:
+            combo = Gtk.ComboBoxText()
+            combo.append('', 'Ask display')
+            for m in mon_names:
+                combo.append(m, m)
+            saved_mon = self.selected_monitor.get(page_key)
+            combo.set_active_id(saved_mon if saved_mon in mon_names else '')
+            combo.connect('changed', lambda c: self.selected_monitor.__setitem__(page_key, c.get_active_id() or None))
+            controls.append(combo)
+        controls.append(
+            self.button(
+                'Open editor',
+                lambda *_: self.open_editor(mode, monitor=self.selected_monitor.get(page_key)),
+                'primary-btn',
+            )
+        )
+        title = 'Add to lock screen' if mode == 'lock-edit' else 'Add to desktop'
+        desc = (
+            'Pick a widget or lock label to open the lock editor with it ready to place'
+            if mode == 'lock-edit'
+            else 'Pick a widget to open the desktop editor with it ready to position and save'
+        )
+        card.pack_start(self.setting_row(title, desc, 'widgets', controls), False, False, 0)
+        card.pack_start(self.divider(), False, False, 0)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        body.set_margin_start(16)
+        body.set_margin_end(16)
+        body.set_margin_top(12)
+        body.set_margin_bottom(16)
+        card.pack_start(body, False, False, 0)
+
+        categories = [('all', 'All'), ('info', 'System & Info'), ('live', 'Live shapes'), ('shape', 'Shapes')]
+        if mode == 'lock-edit':
+            categories.insert(1, ('lock', 'Lock items'))
+        active_cat = self.gallery_filter.get(page_key, 'all')
+        pills = Gtk.Box(spacing=8)
+        for cat_id, cat_label in categories:
+            pill = self.button(
+                cat_label,
+                lambda _, cid=cat_id: (self.gallery_filter.__setitem__(page_key, cid), self.show_page(page_key)),
+                'pill-btn',
+            )
+            if cat_id == active_cat:
+                pill.get_style_context().add_class('active-pill')
+            pills.pack_start(pill, False, False, 0)
+        body.pack_start(pills, False, False, 0)
+
+        flow = Gtk.FlowBox()
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        flow.set_homogeneous(True)
+        flow.set_min_children_per_line(2)
+        flow.set_max_children_per_line(3)
+        flow.set_row_spacing(10)
+        flow.set_column_spacing(10)
+        body.pack_start(flow, False, False, 0)
+
+        preview = self.preview_context()
+        for kind, (label, bw, bh) in specs.items():
+            if active_cat != 'all' and widget_category(kind) != active_cat:
+                continue
+            tile, tile_inner = self.card(pad=12, spacing=8, style='widget-tile')
+            area = Gtk.DrawingArea()
+            area.set_size_request(140, 94)
+
+            def draw(_, cr, key=kind, w=bw, h=bh):
+                aw, ah = _.get_allocated_width(), _.get_allocated_height()
+                scale = min(aw / w, (ah - 4) / h)
+                cr.translate((aw - w * scale) / 2, (ah - h * scale) / 2)
+                cr.scale(scale, scale)
+                painter = object.__new__(widget.Surface)
+                painter.app = preview
+                painter.lock = (mode == 'lock-edit')
+                painter.draw_item(cr, w, h, {'kind': key, 'id': 'settings-preview'})
+                return False
+
+            area.connect('draw', draw)
+            tile_inner.pack_start(area, False, False, 0)
+            t_lbl = Gtk.Label(label=label, xalign=0)
+            t_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+            t_lbl.get_style_context().add_class('row-title')
+            tile_inner.pack_start(t_lbl, False, False, 0)
+            place_label = 'Place on lock' if mode == 'lock-edit' else 'Place widget'
+            place_btn = self.button(
+                place_label,
+                lambda _, k=kind: self.open_editor(mode, kind=k, monitor=self.selected_monitor.get(page_key)),
+            )
+            tile_inner.pack_start(place_btn, False, False, 0)
+            flow.add(tile)
+
+        self.content.pack_start(card, False, False, 0)
 
     def page_widgets(self):
-        self.heading('Build your own space.','Choose a widget, place it on a screen, then Save in the editor.')
-        row=Gtk.Box(spacing=10);self.content.pack_start(row,False,False,0)
-        target=Gtk.ComboBoxText();target.append('edit','Desktop');target.append('lock-edit','Lock screen');target.set_active(0);row.pack_start(target,True,True,0)
-        row.pack_start(self.button('Open editor',lambda *_:self.launch(HERE/'widgets.py',target.get_active_id())),False,False,0)
-        flow=Gtk.FlowBox();flow.set_selection_mode(Gtk.SelectionMode.NONE);flow.set_min_children_per_line(2);flow.set_max_children_per_line(3);flow.set_row_spacing(12);flow.set_column_spacing(12);self.content.pack_start(flow,False,False,0)
-        preview=types.SimpleNamespace(colors=self.colors,weather_data={},weather_offline=False,metric_data={},metric_fraction=lambda _:None,audio=types.SimpleNamespace(values=[0]*24,error=None))
-        for kind,(label,bw,bh) in widget.layouts.SPECS.items():
-            card=self.card();card.set_size_request(170,-1)
-            area=Gtk.DrawingArea();area.set_size_request(140,106)
-            def draw(area,cr,key=kind,w=bw,h=bh):
-                scale=min(area.get_allocated_width()/w,100/h)
-                cr.translate((area.get_allocated_width()-w*scale)/2,3);cr.scale(scale,scale)
-                painter=object.__new__(widget.Surface);painter.app=preview;painter.draw_item(cr,w,h,{'kind':key,'id':'settings-preview'});return False
-            area.connect('draw',draw);card.pack_start(area,False,False,0);card.pack_start(self.label(label,'card-title'),False,False,0)
-            card.pack_start(self.button('Place widget',lambda _,key=kind:self.launch(HERE/'widgets.py',target.get_active_id(),key)),False,False,0);flow.add(card)
+        self.heading(
+            'Desktop widgets.',
+            'Arrange widgets per display, remove old ones, or place a new widget directly in the desktop editor.',
+        )
+        desktop_data = backend.desktop_widgets()
+        screens = self.monitor_screens(desktop_data.keys())
+        layouts_by_monitor = {name: desktop_data.get(name, []) for name in screens}
+        self.monitor_layout_cards('edit', screens, layouts_by_monitor)
+        self.widget_gallery_card('widgets', 'edit', widget.layouts.SPECS, screens)
+
+    def page_lockscreen(self):
+        self.heading(
+            'Lock screen.',
+            'Arrange your clock, password pill and widgets on the lock screen separately from the desktop.',
+        )
+        screens = self.monitor_screens()
+        layouts_by_monitor = {name: backend.lock_widgets(name, screen) for name, screen in screens.items()}
+
+        preview_mon = next(iter(screens), None)
+        if preview_mon:
+            screen = screens[preview_mon]
+            preview_items = layouts_by_monitor[preview_mon]
+            preview_card, preview_inner = self.card(pad=14, spacing=12)
+            preview_ctx = self.preview_context()
+            path = wallpapers.STATE / 'current.png'
+            if not path.exists():
+                path = wallpapers.DEFAULT
+            wp_pixbuf = None
+            try:
+                wp_pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 1400, 900, True)
+            except GLib.Error:
+                pass
+
+            stage = Gtk.DrawingArea()
+            stage.set_size_request(-1, 220)
+
+            def draw_lock_preview(area, cr):
+                aw, ah = area.get_allocated_width(), area.get_allocated_height()
+                sw, sh = screen
+                widget.rounded(cr, 0, 0, aw, ah, 16)
+                cr.clip()
+                if wp_pixbuf:
+                    factor = max(aw / wp_pixbuf.get_width(), ah / wp_pixbuf.get_height())
+                    cr.save()
+                    cr.translate((aw - wp_pixbuf.get_width() * factor) / 2, (ah - wp_pixbuf.get_height() * factor) / 2)
+                    cr.scale(factor, factor)
+                    Gdk.cairo_set_source_pixbuf(cr, wp_pixbuf, 0, 0)
+                    cr.paint()
+                    cr.restore()
+                else:
+                    widget.color(cr, self.colors[1])
+                    cr.paint()
+                cr.set_source_rgba(0, 0, 0, 0.25)
+                cr.paint()
+                scale = min(aw / sw, ah / sh)
+                ox, oy = (aw - sw * scale) / 2, (ah - sh * scale) / 2
+                painter = object.__new__(widget.Surface)
+                painter.app = preview_ctx
+                painter.lock = True
+                for item in sorted(
+                    preview_items,
+                    key=lambda i: 2 if i['kind'] == 'password' else int(i['kind'] in widget.layouts.LOCK_SPECS),
+                ):
+                    _, bw, bh = widget.layouts.ALL_SPECS[item['kind']]
+                    ix = ox + item['x'] * sw * scale
+                    iy = oy + item['y'] * sh * scale
+                    iw = item['w'] * sw * scale
+                    ih = item['h'] * sh * scale
+                    cr.save()
+                    cr.translate(ix, iy)
+                    cr.scale(iw / bw, ih / bh)
+                    painter.draw_item(cr, bw, bh, item)
+                    cr.restore()
+                return False
+
+            stage.connect('draw', draw_lock_preview)
+            preview_inner.pack_start(stage, False, False, 0)
+
+            footer = Gtk.Box(spacing=12)
+            lbl = self.label(f'Live preview · {preview_mon} ({screen[0]} × {screen[1]})', 'row-desc')
+            lbl.set_valign(Gtk.Align.CENTER)
+            footer.pack_start(lbl, True, True, 0)
+            edit_btn = self.button(
+                'Edit lock screen', lambda *_: self.open_editor('lock-edit', monitor=preview_mon), 'primary-btn'
+            )
+            footer.pack_end(edit_btn, False, False, 0)
+            preview_inner.pack_start(footer, False, False, 0)
+            self.content.pack_start(preview_card, False, False, 0)
+
+        self.monitor_layout_cards('lock-edit', screens, layouts_by_monitor)
+        lock_gallery_specs = {k: v for k, v in widget.layouts.ALL_SPECS.items() if k != 'password'}
+        self.widget_gallery_card('lockscreen', 'lock-edit', lock_gallery_specs, screens)
 
     def page_waybar(self):
-        self.heading('Your panel, your essentials.','Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.')
-        data=backend.read_bar()
-        for section,title in backend.SECTIONS.items():
-            card=self.card();self.content.pack_start(card,False,False,0);card.pack_start(self.label(title,'card-title'),False,False,0)
-            enabled=backend.module_list(data,section)
-            for name in backend.candidates(data,section):
-                row=Gtk.Box(spacing=8);card.pack_start(row,False,False,0)
-                label=backend.LABELS.get(name,name.replace('custom/ws','Workspace '));row.pack_start(self.label(label),True,True,0)
+        self.heading(
+            'Your panel, your essentials.',
+            'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
+        )
+        data = backend.read_bar()
+        for section, title in backend.SECTIONS.items():
+            card = self.blob()
+            enabled = backend.module_list(data, section)
+            count_badge = Gtk.Label(label=f'{len(enabled)} active')
+            count_badge.get_style_context().add_class('badge-pill')
+            card.pack_start(self.setting_row(title, None, 'waybar', (count_badge,)), False, False, 0)
+
+            for name in backend.candidates(data, section):
+                card.pack_start(self.divider(), False, False, 0)
+                label = backend.LABELS.get(name, name.replace('custom/ws', 'Workspace '))
+                controls = []
                 if name in enabled:
-                    for caption,step in [('↑',-1),('↓',1)]:
-                        b=self.button(caption,lambda _,s=section,n=name,d=step:self.work(lambda:backend.edit_module(s,n,direction=d),'Panel order updated.'));row.pack_start(b,False,False,0)
-                switch=Gtk.Switch();switch.set_active(name in enabled)
-                def toggle(control,param,s=section,n=name):
-                    value=control.get_active();self.work(lambda:backend.edit_module(s,n,value),'Panel updated.')
-                switch.connect('notify::active',toggle);row.pack_start(switch,False,False,0)
+                    pos = enabled.index(name)
+                    up_btn = self.button(
+                        '↑',
+                        lambda _, s=section, n=name: self.work(
+                            lambda: backend.edit_module(s, n, direction=-1), 'Panel order updated.'
+                        ),
+                        'icon-btn',
+                    )
+                    up_btn.set_sensitive(pos > 0)
+                    down_btn = self.button(
+                        '↓',
+                        lambda _, s=section, n=name: self.work(
+                            lambda: backend.edit_module(s, n, direction=1), 'Panel order updated.'
+                        ),
+                        'icon-btn',
+                    )
+                    down_btn.set_sensitive(pos < len(enabled) - 1)
+                    controls.extend([up_btn, down_btn])
+                switch = Gtk.Switch()
+                switch.set_active(name in enabled)
+
+                def toggle(control, _, s=section, n=name):
+                    value = control.get_active()
+                    self.work(lambda: backend.edit_module(s, n, value), 'Panel updated.')
+
+                switch.connect('notify::active', toggle)
+                controls.append(switch)
+                card.pack_start(self.setting_row(label, None, None, controls), False, False, 0)
+            self.content.pack_start(card, False, False, 0)
 
     def page_about(self):
-        self.heading('Homelet','A personal Material-inspired environment, from the desktop to your watch.')
-        card=self.card();self.content.pack_start(card,False,False,0)
-        for text in ['Settings changes apply to the current session and persist across login.',
-                     'Super + I opens Settings. Super + W opens wallpapers.',
-                     'Desktop and lock screen layouts are saved separately.',
-                     'Waybar changes are backed up in ~/.local/state/homelet/settings-backups.']:
-            card.pack_start(self.label(text,'muted'),False,False,0)
+        self.heading('Homelet', 'A personal Material-inspired environment, from the desktop to your watch.')
+        hero, hero_inner = self.card(pad=18, spacing=12)
+        hero_row = Gtk.Box(spacing=16)
+        emblem = Gtk.DrawingArea()
+        emblem.set_size_request(52, 52)
+        emblem.set_valign(Gtk.Align.CENTER)
 
-if __name__=='__main__':raise SystemExit(Settings().run(sys.argv))
+        def draw_hero(_, cr):
+            widget.color(cr, self.colors[1])
+            widget.rounded(cr, 0, 0, 52, 52, 16)
+            cr.fill()
+            cr.save()
+            cr.translate(8, 8)
+            draw_vector_icon(cr, 'appearance', 36, self.colors[3], self.colors[1])
+            cr.restore()
+            return False
+
+        emblem.connect('draw', draw_hero)
+        hero_row.pack_start(emblem, False, False, 0)
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        info.set_valign(Gtk.Align.CENTER)
+        info.pack_start(self.label('Homelet Desktop', 'card-title'), False, False, 0)
+        info.pack_start(
+            self.label('Settings changes apply immediately and persist across login.', 'row-desc'), False, False, 0
+        )
+        hero_row.pack_start(info, True, True, 0)
+        hero_inner.pack_start(hero_row, False, False, 0)
+        self.content.pack_start(hero, False, False, 0)
+
+        rows = [
+            ('Shortcuts', 'Super + I opens Settings · Super + W wallpapers · Super + Shift + W palette', 'appearance'),
+            ('Desktop widgets', 'Saved per monitor in ~/.local/state/homelet/widgets.json', 'widgets'),
+            ('Lock screen layout', 'Saved separately in ~/.local/state/homelet/lock-widgets.json', 'lockscreen'),
+            ('Display & Waybar state', 'display-scales.conf and Waybar backups in ~/.local/state/homelet/', 'about'),
+        ]
+        blob = self.blob()
+        for idx, (title, desc, icon) in enumerate(rows):
+            if idx:
+                blob.pack_start(self.divider(), False, False, 0)
+            blob.pack_start(self.setting_row(title, desc, icon), False, False, 0)
+        self.content.pack_start(blob, False, False, 0)
+
+
+if __name__ == '__main__':
+    raise SystemExit(Settings().run(sys.argv))

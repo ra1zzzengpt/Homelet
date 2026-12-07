@@ -45,6 +45,26 @@ class AnimationTest(unittest.TestCase):
                 self.assertNotEqual(frame,b'\x00'*len(frame))
             self.assertNotEqual(*frames)
 
+    def test_command_opens_requested_monitor(self):
+        app=self.app();app.monitors={'eDP-1':object(),'DP-1':object()}
+        calls=[]
+        app.begin_edit=lambda name,lock=False:calls.append(('edit',name,lock))
+        app.choose_monitor=lambda lock=False:calls.append(('choose',lock))
+        invocation=types.SimpleNamespace(get_arguments=lambda:['widgets.py','edit','cpu','--monitor','eDP-1'])
+        self.assertEqual(app.command(None,invocation),0)
+        self.assertEqual(calls,[('edit','eDP-1',False)])
+        self.assertEqual(app.pending_kind,'cpu')
+
+    def test_command_falls_back_when_monitor_is_missing(self):
+        app=self.app();app.monitors={'eDP-1':object()}
+        calls=[]
+        app.begin_edit=lambda name,lock=False:calls.append(('edit',name,lock))
+        app.choose_monitor=lambda lock=False:calls.append(('choose',lock))
+        invocation=types.SimpleNamespace(get_arguments=lambda:['widgets.py','lock-edit','date','--monitor','HDMI-A-1'])
+        app.command(None,invocation)
+        self.assertEqual(calls,[('choose',True)])
+        self.assertEqual(app.pending_kind,'date')
+
     def test_static_shapes_do_not_animate(self):
         app=self.app();app.views={'test':types.SimpleNamespace(items=[{'kind':'diamond'}])}
         app.ensure_animation();self.assertIsNone(app.animation_timer)

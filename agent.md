@@ -8,7 +8,7 @@
 
 ## Как устроен интерфейс
 
-Путь пользователя: меню питания → **Widgets** → выбор монитора → редактор.
+Путь пользователя: Settings (**Super+I** или меню питания → **Settings**) → **Displays → Desktop widgets** / **Lock screen** → редактор.
 В редакторе выбирают тип из списка и нажимают **Add**. Виджеты перемещаются
 мышью; нижний правый угол меняет **единый масштаб**, а не ширину и высоту
 независимо. **Save** сохраняет, **Cancel / Esc** отменяет, **Remove / Delete**
@@ -29,7 +29,7 @@
 | `dots/hyprland/config/hypr/material/widget_audio.py` | Жизненный цикл CAVA, чтение системного аудиовыхода |
 | `dots/hyprland/config/waybar/weather.py` | Погода по существующей конфигурации пользователя |
 | `dots/hyprland/config/waybar/palettes.py` | Цветовые схемы оболочки |
-| `dots/hyprland/config/waybar/popups.py` | Пункт Widgets в меню питания |
+| `dots/hyprland/config/waybar/popups.py` | Пункт Settings в меню питания |
 | `dots/hyprland/material-update.json` | Список файлов для применения в активные дотсы |
 | `dots/hyprland/apply-material.py` | Безопасное применение с резервной копией, сохранением личных настроек и перезапуском renderer |
 | `dots/hyprland/tests/test_widgets.py` | Тесты состояния и геометрии |
@@ -199,9 +199,7 @@ Hyprland; никогда не вводи пароль и не разблокир
 ## Settings и статичные формы
 
 `settings.py` — отдельное GTK Application-окно, не layer-shell popup. Разделы:
-appearance/displays/widgets/waybar/about. `settings_backend.py` делает узкие
-изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale.
-Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
+appearance, displays (`displays` / `widgets` / `lockscreen`), waybar, about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
 worker (сними значение контрола до запуска потока). `--install-launcher`
 работает без графического интерфейса и создаёт desktop entry текущего пользователя.
 

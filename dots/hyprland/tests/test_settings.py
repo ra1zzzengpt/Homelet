@@ -6,7 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import patch,Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'config/hypr/material'))
+import lock_layout
 import settings_backend as b
+import widget_layout as layouts
 
 class SettingsTest(unittest.TestCase):
     def setUp(self):
@@ -57,5 +59,34 @@ class SettingsTest(unittest.TestCase):
         for name,value in [('DP-1',float('nan')),('DP-1',0),('DP-1',10),('DP-1"; os.execute("x")',1.5)]:
             with self.assertRaises(ValueError):b.set_scale(name,value)
         self.assertFalse((b.STATE/'display-scales.conf').exists())
+
+    def test_desktop_widget_listing_and_removal(self):
+        with patch.object(layouts,'STATE',self.root/'widgets.json'):
+            layouts.save_monitor('eDP-1',[{'id':'w-clock','kind':'clock'},{'id':'w-cpu','kind':'cpu'}])
+            layouts.save_monitor('DP-1',[{'id':'w-weather','kind':'weather'}])
+            loaded=b.desktop_widgets()
+            self.assertEqual([i['id'] for i in loaded['eDP-1']],['w-clock','w-cpu'])
+            remaining=b.remove_desktop_widget('eDP-1','w-clock')
+            self.assertEqual([i['id'] for i in remaining],['w-cpu'])
+            self.assertEqual([i['id'] for i in b.desktop_widgets()['DP-1']],['w-weather'])
+
+    def test_lock_widget_removal_protects_password_and_resets(self):
+        with patch.object(layouts,'STATE',self.root/'widgets.json'), patch.object(lock_layout,'STATE',self.root/'lock.json'):
+            screen=(1600,1000)
+            items=b.lock_widgets('eDP-1',screen)
+            pw=next(i for i in items if i['kind']=='password')
+            hint=next(i for i in items if i['kind']=='hint')
+            after_pw=b.remove_lock_widget('eDP-1',pw['id'],screen)
+            self.assertEqual(sum(i['kind']=='password' for i in after_pw),1)
+            after_hint=b.remove_lock_widget('eDP-1',hint['id'],screen)
+            self.assertFalse(any(i['kind']=='hint' for i in after_hint))
+            restored=b.reset_lock_layout('eDP-1',screen)
+            self.assertTrue(any(i['kind']=='hint' for i in restored))
+
+    def test_power_menu_delegates_widget_editors_to_settings(self):
+        popups=(Path(__file__).resolve().parents[1]/'config/waybar/popups.py').read_text()
+        self.assertIn('("Settings", "settings")',popups)
+        self.assertNotIn('("Widgets", "widgets")',popups)
+        self.assertNotIn('("Lock editor", "lock-edit")',popups)
 
 if __name__=='__main__':unittest.main()

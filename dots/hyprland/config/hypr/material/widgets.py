@@ -449,13 +449,22 @@ class Widgets(Gtk.Application):
         self.css.load_from_data((folder/'popups.css').read_bytes()+b'\n'+(folder/'colors.css').read_bytes()+b'\n.editor-toolbar { background: @surface; border-radius: 18px; padding: 12px; }')
 
     def command(self,app,invocation):
-        args=invocation.get_arguments()[1:]
-        if '--quit' in args:self.quit()
-        elif args and args[0] in ('edit','lock-edit'):
-            lock=args[0]=='lock-edit';kind=args[1] if len(args)>1 and args[1] in layouts.SPECS else None
+        raw=invocation.get_arguments()[1:]
+        if '--quit' in raw:self.quit();return 0
+        monitor=None;args=[];idx=0
+        while idx<len(raw):
+            if raw[idx]=='--monitor' and idx+1<len(raw):
+                monitor=raw[idx+1];idx+=2
+            else:
+                args.append(raw[idx]);idx+=1
+        if args and args[0] in ('edit','lock-edit'):
+            lock=args[0]=='lock-edit';allowed=layouts.ALL_SPECS if lock else layouts.SPECS
+            kind=args[1] if len(args)>1 and args[1] in allowed else None
             if self.editor:
                 if kind and self.editor.lock==lock:self.editor.add(kind)
                 self.editor.window.present()
+            elif monitor and monitor in self.monitors:
+                self.pending_kind=kind;self.begin_edit(monitor,lock)
             else:self.pending_kind=kind;self.choose_monitor(lock)
         return 0
 
@@ -493,6 +502,8 @@ class Widgets(Gtk.Application):
     def changed(self,watcher,file,other,event):
         if file.get_basename()=='widgets.json' and not self.editor:
             self.layout=layouts.load();self.rebuild()
+        elif file.get_basename()=='lock-widgets.json' and not self.editor:
+            self.schedule_lock()
         elif file.get_basename()=='palette.json':
             self.colors=palettes.PALETTES[palettes.selected()];self.refresh_style();self.redraw();self.schedule_lock()
 
