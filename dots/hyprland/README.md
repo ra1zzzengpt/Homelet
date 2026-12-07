@@ -597,3 +597,35 @@ The stock Hyprlock fallback uses the same saved layout and updates widget images
 once per second, with upstream fade animations. Per-monitor layouts are prepared
 for the connected displays before locking; displays attached during an active
 lock receive their edited layout on the next lock.
+
+### Homelet Settings
+
+Open **Super+I**, **power menu → Settings**, or **Homelet Settings** in the app
+launcher. It is a standalone GTK window with five sections:
+
+| Section | Controls |
+| --- | --- |
+| Appearance | Six palettes, original/grayscale/theme wallpaper colors and the local wallpaper picker |
+| Displays | Per-monitor scale from 0.75 to 3.0, applied live and saved for future logins |
+| Widgets | Preview gallery; place a chosen widget on the desktop or lock screen, then Save in the editor |
+| Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
+| About | Entry points and configuration locations |
+
+Scale overrides are stored in `~/.local/state/homelet/display-scales.conf`.
+`display_settings.lua` overlays scale on the existing monitor rule, preserving
+its other fields and leaving `host.lua` untouched. Failed scale changes revert
+to the preceding value; unsupported scales are not saved. Disconnected monitors
+retain their saved overrides. This is display scaling, so it affects the entire
+output rather than only Settings.
+
+Waybar changes preserve module definitions, commands and user values. Every
+change saves a backup in `~/.local/state/homelet/settings-backups` and reloads
+Waybar. The current Settings panel supports Homelet's single-bar, JSON-formatted
+`config.jsonc`; custom multi-bar files or added JSONC comments are left untouched
+and reported as unsupported. Hiding the power menu does not remove access to
+Settings: **Super+I** and its app launcher entry remain available.
+
+The widget gallery now includes live **Comet**, **Pinwheel** and **Ripple**, plus
+static **Diamond**, **Soft diamond**, **Hexagon**, **Triangle**, **Arch**,
+**Starburst** and **Heart**. Static shapes do not start an animation timer. All
+new shapes also work in the lock editor and follow the selected palette.

@@ -15,6 +15,10 @@ SPECS = {
     'sparkles': ('Live · Sparkles',180,180), 'bloom': ('Live · Bloom',180,180),
     'orbit': ('Live · Orbit',180,180), 'clover': ('Live · Clover',180,180),
     'ribbon': ('Live · Ribbon',180,180), 'constellation': ('Live · Constellation',220,180),
+    'comet': ('Live · Comet',180,180), 'pinwheel': ('Live · Pinwheel',180,180), 'ripple': ('Live · Ripple',180,180),
+    'diamond': ('Shape · Diamond',180,180), 'soft_diamond': ('Shape · Soft diamond',180,180),
+    'hexagon': ('Shape · Hexagon',180,180), 'triangle': ('Shape · Triangle',180,180),
+    'arch': ('Shape · Arch',180,180), 'burst': ('Shape · Starburst',180,180), 'heart': ('Shape · Heart',180,180),
 }
 LOCK_SPECS={'password': ('Password',320,60), 'date': ('Date',320,36),
             'user': ('User / keyboard layout',320,32), 'hint': ('Unlock hint',320,30)}

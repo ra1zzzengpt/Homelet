@@ -45,4 +45,17 @@ class AnimationTest(unittest.TestCase):
                 self.assertNotEqual(frame,b'\x00'*len(frame))
             self.assertNotEqual(*frames)
 
+    def test_static_shapes_do_not_animate(self):
+        app=self.app();app.views={'test':types.SimpleNamespace(items=[{'kind':'diamond'}])}
+        app.ensure_animation();self.assertIsNone(app.animation_timer)
+        view=object.__new__(w.Surface);view.app=types.SimpleNamespace(colors=w.palettes.PALETTES['forest'])
+        for kind in w.STATIC_KINDS:
+            frames=[]
+            for stamp in (10,15):
+                image=w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32,180,180)
+                with patch.object(w.time,'monotonic',return_value=stamp):view.draw_live(w.cairo.Context(image),180,180,{'kind':kind,'id':'static'})
+                image.flush();frames.append(bytes(image.get_data()))
+            self.assertEqual(*frames)
+            self.assertNotEqual(frames[0],b'\x00'*len(frames[0]))
+
 if __name__=='__main__':unittest.main()

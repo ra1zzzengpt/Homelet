@@ -47,7 +47,7 @@ def reload_session(config):
             if not Path(f'/proc/{pid}').exists():
                 break
             time.sleep(.05)
-    for command in (["hyprctl", "reload"], ["makoctl", "reload"],
+    for command in (["hyprctl", "reload"], ["python3", str(config / "hypr/material/settings.py"), "--install-launcher"], ["makoctl", "reload"],
                     ["pkill", "-USR2", "-u", str(os.getuid()), "-x", "waybar"],
                     ["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"]):
         try:

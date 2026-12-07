@@ -33,7 +33,8 @@ from widget_audio import Spectrum
 from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
 
-LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation'}
+LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation','comet','pinwheel','ripple'}
+STATIC_KINDS={'diamond','soft_diamond','hexagon','triangle','arch','burst','heart'}
 
 
 def font_setup():
@@ -250,7 +251,7 @@ class Surface:
         if kind=='clock':self.draw_clock(cr,w,h)
         elif kind=='weather':self.draw_weather(cr,w,h)
         elif kind=='visualizer':self.draw_audio(cr,w,h)
-        elif kind in LIVE_KINDS:self.draw_live(cr,w,h,item)
+        elif kind in LIVE_KINDS|STATIC_KINDS:self.draw_live(cr,w,h,item)
         elif kind in layouts.LOCK_SPECS:self.draw_lock_element(cr,w,h,kind)
         else:self.draw_metric(cr,w,h,kind)
 
@@ -297,7 +298,44 @@ class Surface:
         phase=time.monotonic()*.35+sum(map(ord,item['id']))*.1
         accent,fg=self.app.colors[3:5]
         cr.save();cr.translate(w/2,h/2)
-        if item['kind']=='sparkles':
+        kind=item['kind']
+        if kind in STATIC_KINDS:
+            color(cr,accent)
+            if kind in ('diamond','hexagon','triangle','burst'):
+                count={'diamond':4,'hexagon':6,'triangle':3,'burst':24}[kind]
+                for i in range(count):
+                    angle=-math.pi/2+i*math.tau/count
+                    r=42 if kind=='burst' and i%2 else 70
+                    x,y=math.cos(angle)*r,math.sin(angle)*r
+                    if i:cr.line_to(x,y)
+                    else:cr.move_to(x,y)
+                cr.close_path();cr.fill()
+            elif kind=='soft_diamond':
+                cr.rotate(math.pi/4);rounded(cr,-49,-49,98,98,21);cr.fill()
+                color(cr,fg,.7);rounded(cr,-15,-15,30,30,8);cr.fill()
+            elif kind=='arch':
+                cr.arc(0,0,60,math.pi,math.tau);cr.line_to(60,64);cr.line_to(-60,64);cr.close_path();cr.fill()
+                color(cr,fg,.7);cr.arc(0,0,31,math.pi,math.tau);cr.line_to(31,64);cr.line_to(-31,64);cr.close_path();cr.fill()
+            else:
+                cr.move_to(0,64);cr.curve_to(-110,-10,-49,-101,0,-42)
+                cr.curve_to(49,-101,110,-10,0,64);cr.close_path();cr.fill()
+        elif kind=='comet':
+            cr.rotate(phase*.4)
+            for i in range(24):
+                a=-i*.075;radius=52
+                color(cr,accent,(1-i/24)*.7);cr.arc(radius*math.cos(a),radius*math.sin(a),12*(1-i/30),0,math.tau);cr.fill()
+            cr.translate(52,0);color(cr,fg);sparkle(cr,20)
+        elif kind=='pinwheel':
+            cr.rotate(phase*.45)
+            for i in range(4):
+                cr.rotate(math.pi/2);color(cr,accent if i%2 else fg)
+                cr.move_to(0,0);cr.curve_to(8,-70,66,-65,67,-5);cr.curve_to(33,-25,23,-8,0,0);cr.fill()
+        elif kind=='ripple':
+            for i in range(3):
+                progress=(phase*.3+i/3)%1
+                color(cr,accent,(1-progress)*.9);cr.set_line_width(3+3*(1-progress));cr.arc(0,0,12+progress*61,0,math.tau);cr.stroke()
+            color(cr,fg);sparkle(cr,17+2*math.sin(phase))
+        elif item['kind']=='sparkles':
             for i,(x,y,r) in enumerate(((0,0,46),(-53,-45,17),(48,42,22),(49,-50,10))):
                 cr.save();cr.translate(x+4*math.sin(phase+i),y+6*math.cos(phase*.9+i))
                 cr.rotate(.15*math.sin(phase+i));scale=1+.1*math.sin(phase*2+i)
@@ -385,7 +423,7 @@ class Surface:
 class Widgets(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None
+        self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None;self.monitor_watches={};self.monitor_refresh=None
         self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
@@ -397,8 +435,8 @@ class Widgets(Gtk.Application):
         self.css=Gtk.CssProvider();self.refresh_style()
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),self.css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.refresh_monitors()
-        self.display.connect('monitor-added',lambda *_:GLib.timeout_add(300,self.refresh_monitors))
-        self.display.connect('monitor-removed',lambda *_:GLib.timeout_add(300,self.refresh_monitors))
+        self.display.connect('monitor-added',self.queue_monitor_refresh)
+        self.display.connect('monitor-removed',self.queue_monitor_refresh)
         layouts.STATE.parent.mkdir(parents=True,exist_ok=True)
         self.watcher=Gio.File.new_for_path(str(layouts.STATE.parent)).monitor_directory(Gio.FileMonitorFlags.NONE,None)
         self.watcher.connect('changed',self.changed)
@@ -413,9 +451,19 @@ class Widgets(Gtk.Application):
     def command(self,app,invocation):
         args=invocation.get_arguments()[1:]
         if '--quit' in args:self.quit()
-        elif 'lock-edit' in args:self.choose_monitor(True)
-        elif 'edit' in args:self.choose_monitor()
+        elif args and args[0] in ('edit','lock-edit'):
+            lock=args[0]=='lock-edit';kind=args[1] if len(args)>1 and args[1] in layouts.SPECS else None
+            if self.editor:
+                if kind and self.editor.lock==lock:self.editor.add(kind)
+                self.editor.window.present()
+            else:self.pending_kind=kind;self.choose_monitor(lock)
         return 0
+
+    def queue_monitor_refresh(self,*_):
+        if self.monitor_refresh:GLib.source_remove(self.monitor_refresh)
+        def refresh():
+            self.monitor_refresh=None;return self.refresh_monitors()
+        self.monitor_refresh=GLib.timeout_add(300,refresh)
 
     def refresh_monitors(self):
         try:rows=json.loads(subprocess.check_output(['hyprctl','monitors','-j'],text=True,timeout=3))
@@ -423,9 +471,14 @@ class Widgets(Gtk.Application):
         monitors={}
         for i in range(self.display.get_n_monitors()):
             monitor=self.display.get_monitor(i);g=monitor.get_geometry()
+            if monitor not in self.monitor_watches:
+                self.monitor_watches[monitor]=[monitor.connect('notify::'+prop,self.queue_monitor_refresh) for prop in ('geometry','scale-factor')]
             row=next((r for r in rows if r.get('x')==g.x and r.get('y')==g.y),None)
             name=row['name'] if row else f'{monitor.get_model() or "Display"}-{i}'
             monitors[name]=monitor;self.monitor_scales[name]=row.get('scale',1) if row else 1
+        for monitor in list(self.monitor_watches):
+            if monitor not in monitors.values():
+                for handler in self.monitor_watches.pop(monitor):monitor.disconnect(handler)
         self.monitors=monitors
         if self.editor and self.editor.name not in monitors:self.end_edit(False)
         self.rebuild();self.schedule_lock();return False
@@ -467,7 +520,10 @@ class Widgets(Gtk.Application):
         if self.chooser:self.chooser.destroy()
         if name not in self.monitors:return
         if name in self.views:self.views.pop(name).window.destroy()
-        self.editor=Surface(self,name,self.monitors[name],True,lock);self.sync_data()
+        self.editor=Surface(self,name,self.monitors[name],True,lock)
+        kind=getattr(self,'pending_kind',None);self.pending_kind=None
+        if kind:self.editor.add(kind)
+        self.sync_data()
 
     def end_edit(self,save):
         if not self.editor:return
@@ -565,6 +621,7 @@ class Widgets(Gtk.Application):
     def shutdown(self,*_):
         self.audio.stop()
         if self.prepare_timer:GLib.source_remove(self.prepare_timer)
+        if self.monitor_refresh:GLib.source_remove(self.monitor_refresh)
         if self.animation_timer is not None:GLib.source_remove(self.animation_timer)
         if hasattr(self,'timer'):GLib.source_remove(self.timer)
         if hasattr(self,'clock_timer'):GLib.source_remove(self.clock_timer)

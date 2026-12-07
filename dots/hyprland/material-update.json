@@ -55,5 +55,9 @@
   "waybar/weather.py": "c9d5a326c59bef60d3d65df6ce6aaa18d05b6e207d41c613817d47547719d7b2",
   "hypr/material/lock_layout.py": null,
   "hypr/material/lock_widgets.py": null,
-  "hypr/material/lock_session.py": null
+  "hypr/material/lock_session.py": null,
+  "hypr/material/settings.py": null,
+  "hypr/material/settings.css": null,
+  "hypr/material/settings_backend.py": null,
+  "hypr/material/display_settings.lua": null
 }

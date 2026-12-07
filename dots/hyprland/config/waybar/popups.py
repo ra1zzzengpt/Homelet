@@ -222,12 +222,15 @@ class Popup(Gtk.Application):
         reveal.add(actions)
         box.pack_start(reveal, False, False, 0)
         GLib.idle_add(lambda: reveal.set_reveal_child(True))
-        for label, action in [("Widgets", "widgets"), ("Lock editor", "lock-edit"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
+        for label, action in [("Settings", "settings"), ("Widgets", "widgets"), ("Lock editor", "lock-edit"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.power_action, action, actions)
             actions.pack_start(button, False, False, 0)
 
     def power_action(self, button, action, actions):
+        if action == "settings":
+            script=Path(os.getenv("XDG_CONFIG_HOME",Path.home()/".config"))/"hypr/material/settings.py"
+            subprocess.Popen([sys.executable,str(script)],start_new_session=True);self.window.destroy();return
         if action in ("widgets", "lock-edit"):
             script = Path(os.getenv("XDG_CONFIG_HOME",Path.home()/".config"))/"hypr/material/widgets.py"
             subprocess.Popen([sys.executable,str(script),"lock-edit" if action=="lock-edit" else "edit"],start_new_session=True)

@@ -1,80 +1,174 @@
-# Homelet
+<p align="center">
+  <img src="docs/assets/homelet-hero.svg" alt="Homelet — Make yourself at home." width="1200">
+</p>
 
-<p align="center"><img src="logo.png" alt="Homelet" width="192"></p>
+<p align="center">
+  <b>A personal collection of desktop configurations, application themes and small companion apps.</b><br>
+  Dark surfaces, expressive shapes, useful widgets — made for everyday use.
+</p>
 
-Вайбкод-проект с тёмными темами и дотсами, которыми я пользуюсь на постоянной основе. Темы приложений используют почти чёрные поверхности, серые детали и белый текст. Дотсы развиваются в стиле Pixel Material You: нейтральные серые акценты, мягкие формы и согласованные экраны входа и блокировки. В IDE сохраняется привычная подсветка синтаксиса Islands Dark.
+<p align="center">
+  <a href="#start-here">Get started</a> ·
+  <a href="#the-desktop">Desktop</a> ·
+  <a href="#explore-the-repository">Explore</a> ·
+  <a href="#on-your-phone-and-watch">Phone &amp; watch</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-Здесь лежат мои настройки Hyprland, Waybar и Kitty, темы для CLion, RustRover, Telegram, Zen и Firefox, оформление Google, GitHub, YouTube и ChatGPT, а также Android-виджеты **DevWidgets**: квадратики активности GitHub, доступность сервера и переключатель Dev / Life. Для расширенного виджета сервера в Waybar есть небольшой агент метрик с Docker-развёртыванием.
+---
 
-[Установщик](installers/homelet/README.md) · [Структура проекта](docs/REPOSITORY.md) · [Разработка](CONTRIBUTING.md)
+## The desktop
 
-## Что внутри
+Homelet's Hyprland environment takes inspiration from **Pixel Material You**:
+soft geometry, readable typography, muted colors and a desktop you can arrange
+yourself. Monochrome is the starting point; Sage, Forest, Ocean, Lavender and
+Sand give the same environment a different mood.
 
-| Компонент | Где искать |
-| --- | --- |
-| Hyprland, Waybar, Kitty, Fuzzel, Mako и SDDM | [dots/hyprland](dots/hyprland/README.md) |
-| Тема CLion и отдельная цветовая схема | [themes/clion](themes/clion/README.md) |
-| Тема RustRover и отдельная цветовая схема | [themes/rustrover](themes/rustrover/README.md) |
-| Telegram Desktop и Android | [themes/telegram](themes/telegram/README.md) |
-| Zen и оформление сайтов | [themes/zen](themes/zen/README.md) |
-| Firefox и оформление сайтов | [themes/firefox](themes/firefox/README.md) |
-| Циферблаты Homelet Bubble, Pixel и Stretch для Wear OS | [apps/watchface](apps/watchface/README.md) |
-| Android-виджеты DevWidgets | [apps/devwidgets](apps/devwidgets/README.md) |
-| Агент метрик сервера для виджета SSH | [apps/server-agent](apps/server-agent/README.md) |
-| Плагин License Header для JetBrains IDE | [apps/license-header](apps/license-header/README.md) |
-| Плагин Docker Build для JetBrains IDE | [apps/docker-build](apps/docker-build/README.md) |
-| Общий установщик Homelet | [installers/homelet](installers/homelet/README.md) |
+| Make it yours | What you can do |
+| :--- | :--- |
+| **Homelet Settings** | Change display scale, choose colors, place widgets and show, hide or reorder Waybar modules while the desktop is running. |
+| **Desktop widgets** | Arrange a Bubble clock, weather, audio visualizer, CPU, GPU, memory, storage and battery widgets per screen. |
+| **Shapes with personality** | Add quiet geometric accents or moving stars, flowers, ribbons, orbits and more. All follow your palette. |
+| **Your lock screen** | Move the clock, labels and password field; add the same widgets in a separate layout. Native Hyprlock handles authentication. |
+| **Wallpaper collection** | Browse local folders with a compact carousel, search and favorites. Keep original colors, go grayscale or match your current scheme. |
+| **A coherent shell** | Waybar controls, notifications, window animations, SDDM styling and a staged lock transition complete the environment. |
 
-## Установка
+<details>
+<summary><b>Preview Homelet Settings · Sage</b></summary>
 
-Из корня скачанного или клонированного репозитория, обычным пользователем:
+![Homelet Settings appearance page in the Sage palette](docs/assets/settings.png)
+
+</details>
+
+**Open Settings with `Super + I` or from the power menu.**
+Use `Super + W` for wallpapers and `Super + Shift + W` for quick palette selection.
+
+[Desktop setup, controls and implementation notes →](dots/hyprland/README.md)
+
+## Explore the repository
+
+This repository is more than a dotfiles archive. Each component has its own
+sources, documentation and, where applicable, installable artifacts. Use the
+whole collection or pick the pieces you want.
+
+| Area | Components | Documentation |
+| :--- | :--- | :--- |
+| **Linux desktop** | Hyprland · Waybar · Kitty · Fuzzel · Mako · SDDM · Settings | [Desktop](dots/hyprland/README.md) |
+| **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
+| **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
+| **Messaging** | Telegram Desktop and Android themes | [Telegram](themes/telegram/README.md) |
+| **Android widgets** | GitHub activity, server status and a Dev / Life switch | [DevWidgets](apps/devwidgets/README.md) |
+| **Wear OS** | Homelet Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
+| **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
+| **Installation** | Component selection, personal configuration, backups and restoration | [Homelet installer](installers/homelet/README.md) |
+
+```text
+homelet/
+├── dots/          Linux desktop and shell configuration
+├── themes/        Application and website themes
+├── apps/          Android, Wear OS and developer tools
+├── installers/    Guided installation and restoration
+├── scripts/       Repository checks and theme builds
+└── docs/          Project structure and development guides
+```
+
+[Repository map →](docs/REPOSITORY.md)
+
+## Start here
+
+From the downloaded or cloned repository, run as your normal user:
 
 ```sh
 bash install.sh
 ```
 
-**Homelet** проведёт по шагам: компоненты → свои GitHub и сервер → программы и рабочие столы → профили приложений → зависимости и установка. Для Arch Linux доступны `pacman` и `yay`. Перед применением показывается план, прежние пользовательские конфиги сохраняются в резервную копию. Личные данные вводятся для своей установки; редактировать исходники не нужно.
+The guided installer lets you choose components, enter your own GitHub/server
+settings and select application profiles. It shows the installation plan and
+backs up existing configuration before applying changes. Dependency installation
+supports Arch Linux through `pacman` and `yay`.
 
-[Инструкция Homelet: зависимости, профили и откат](installers/homelet/README.md).
+The desktop targets **Arch Linux and Hyprland with Lua configuration support**.
+Application themes and companion apps have their own requirements; check their
+component guides before installing.
 
-## На телефон
+[Installation, dependencies and rollback →](installers/homelet/README.md)
 
-Установи [DevWidgets 3.0](apps/devwidgets/dist/DevWidgets-3.0.apk), открой **GitHub and server settings**, введи свой ник, адрес и порт. Затем добавь виджеты на рабочий стол. Для Dev / Life понадобится разрешение Android на управление режимом «Не беспокоить».
+<details>
+<summary><b>Already using these dots?</b></summary>
 
-## На часы: Wear Installer 2
+The focused updater applies desktop changes to an existing Homelet installation
+and makes a backup. It preserves personal configuration and checks for conflicts.
 
-[Скачать Homelet Bubble 1.2](apps/watchface/dist/Homelet-Bubble-1.2.apk) —
-циферблат для Wear OS 4+ с формой цифр по [clock.jpg](clock.jpg).
-Это отдельное приложение **Homelet Bubble**; шесть полей настраиваются на часах.
-[Превью и подробности](apps/watchface/README.md).
+```sh
+python3 dots/hyprland/apply-material.py --check
+python3 dots/hyprland/apply-material.py
+```
 
-1. Установи [Wear Installer 2](https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2)
-   на Android-телефон. Сохрани APK циферблата в «Загрузки» телефона.
-2. Подключи телефон и часы к одной Wi-Fi сети. На часах нажимай номер сборки
-   в сведениях о системе до включения режима разработчика.
-3. В параметрах разработчика включи **ADB debugging** и **Wireless debugging**.
-   Введи показанный IP часов в Wear Installer 2 и нажми **Done**.
-4. В меню приложения выбери **Pair with watch → Enable**, на часах —
-   **Pair new device**. Введи в приложении `код_сопряжения порт_сопряжения`
-   через пробел и нажми **Done**. Дождись успешного сопряжения.
-5. Вернись на основной экран беспроводной отладки часов. Укажи в Wear Installer 2
-   порт подключения рядом с IP. **Это другой порт, не порт сопряжения.**
-6. Выбери **Custom APK → Homelet-Bubble-1.2.apk → Install**.
-7. Удерживай текущий циферблат на часах → добавление циферблата → **Homelet Bubble**.
-   Через **Изменить** назначь данные шести полям. Беспроводную отладку можно выключить.
+For the custom password shapes, animated lock transition and faster lock-widget
+refresh, build the local Hyprlock renderer:
 
-При повторной установке сопряжение обычно уже сохранено; сверь актуальные IP
-и порт подключения. [Инструкция разработчика Wear Installer 2](https://freepoc.org/wear-installer-2-help-page/).
+```sh
+bash dots/hyprland/tools/build-material-lock.sh
+```
 
-## Проверки и сборка
+The system Hyprlock remains available as a fallback.
+[Read the desktop guide](dots/hyprland/README.md) for details.
+
+</details>
+
+## On your phone and watch
+
+**DevWidgets 3.0** brings GitHub activity and server status to your Android home
+screen. Configure your own account and server in the app, then add the widgets.
+The Dev / Life switch uses Android's Do Not Disturb access.
+
+[Download DevWidgets](apps/devwidgets/dist/DevWidgets-3.0.apk) · [App guide](apps/devwidgets/README.md)
+
+**Homelet Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
+configurable complication slots and outlined shapes in always-on mode. Bubble
+installs as its own application alongside the older Pixel and Stretch variants.
+
+[Download Homelet Bubble](apps/watchface/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/watchface/README.md)
+
+<a id="на-часы-wear-installer-2"></a>
+<details>
+<summary><b>Install a watchface with Wear Installer 2</b></summary>
+
+1. Install [Wear Installer 2](https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2)
+   on your Android phone and save the watchface APK to Downloads.
+2. Connect the phone and watch to the same Wi-Fi network. Enable developer options
+   on the watch, then turn on ADB debugging and wireless debugging.
+3. Enter the watch's IP address in Wear Installer 2. Choose **Pair with watch → Enable**.
+   On the watch, choose **Pair new device**.
+4. Enter the pairing code and pairing port in Wear Installer 2, separated by a
+   space, and wait for pairing to complete.
+5. Return to the watch's main wireless debugging screen. Set the connection port
+   shown beside its IP address — this is different from the pairing port.
+6. Choose **Custom APK → Homelet-Bubble-1.2.apk → Install**.
+7. Add **Homelet Bubble** from the watchface picker, then edit its six complication
+   slots. You can turn wireless debugging off afterward.
+
+For later updates, check the current IP and connection port. Pairing is usually
+retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installer-2-help-page/).
+
+</details>
+
+## Build, improve, share
+
+Homelet is a personal project under active development. The aim is a useful,
+consistent daily environment; individual components may be at different stages
+of maturity. Component documentation records their requirements and limitations.
 
 ```sh
 python3 scripts/check.py
 python3 scripts/build-themes.py
-python3 installers/homelet/tests/test_installer.py
-python3 apps/devwidgets/tests/run.py
+python3 -m unittest discover -s installers/homelet/tests
 ```
 
-Для Python-скриптов нужен Python 3.10+, для тестов виджетов — JDK 17+. [Подробная инструкция](docs/DEVELOPMENT.md) описывает сборку APK и работу с локальными настройками.
+[Development guide](docs/DEVELOPMENT.md) · [Contribution guide](CONTRIBUTING.md) ·
+[Widget authoring guide](agent.md)
 
-Это личный проект, который постепенно допиливается под повседневное использование. Можно забрать весь набор или только нужные части и настроить их под себя.
+Keep signing keys, personal profiles, credentials and build caches out of Git.
+Licensing is component-specific: the desktop retains its [MIT license](dots/hyprland/LICENSE),
+and bundled fonts include their own notices. No single license is declared for
+the entire collection.
