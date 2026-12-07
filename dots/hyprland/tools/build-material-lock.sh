@@ -3,7 +3,8 @@ set -euo pipefail
 # Upstream v0.9.7; patch changes rendering only, never authentication or lock ownership.
 revision=74efcdc96ee6d08480815064dab5112e0101eb1a
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/homelet/material-lock
+patch_id=$(sha256sum "$here/material-lock.patch" | cut -c1-12)
+cache=${HOMELET_LOCK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/homelet/material-lock/$patch_id}
 mkdir -p "$cache"
 if [[ ! -d $cache/source/.git ]]; then
     git clone --depth 1 --branch v0.9.7 https://github.com/hyprwm/hyprlock.git "$cache/source"
@@ -21,4 +22,5 @@ cmake --build "$cache/build" -j "${HOMELET_BUILD_JOBS:-4}"
 install -d "$HOME/.local/lib/homelet"
 install -m 755 "$cache/build/hyprlock" "$HOME/.local/lib/homelet/hyprlock.new"
 mv "$HOME/.local/lib/homelet/hyprlock.new" "$HOME/.local/lib/homelet/hyprlock"
+touch "$HOME/.local/lib/homelet/lock-widgets-v1"
 echo 'Material lock installed; system Hyprlock remains available as fallback.'

@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Animation lifecycle and transparent rendering without touching desktop state."""
+from pathlib import Path
+import sys
+import time
+import types
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'config/hypr/material'))
+import widgets as w
+
+class AnimationTest(unittest.TestCase):
+    def app(self):
+        app=w.Widgets()
+        self.addCleanup(lambda: w.GLib.source_remove(app.animation_timer) if app.animation_timer else None)
+        return app
+
+    def test_timer_stops_when_last_live_widget_removed(self):
+        app=self.app();items=[{'kind':'sparkles'}]
+        view=types.SimpleNamespace(items=items,area=types.SimpleNamespace(queue_draw_area=lambda *args:None),rect=lambda item:(0,0,180,180))
+        app.views={'test':view};app.ensure_animation()
+        self.assertIsNotNone(app.animation_timer)
+        self.assertTrue(app.animate())
+        items.clear();app.ensure_animation()
+        self.assertIsNone(app.animation_timer)
+
+    def test_metric_interpolation_and_unknown_reading(self):
+        app=self.app();app.metric_data={'cpu':{'fraction':.8}}
+        app.metric_previous={'cpu':.2};app.metric_transition=100
+        with patch.object(w.time,'monotonic',return_value=100):self.assertAlmostEqual(app.metric_fraction('cpu'),.2)
+        with patch.object(w.time,'monotonic',return_value=100.4):self.assertTrue(.2<app.metric_fraction('cpu')<.8)
+        with patch.object(w.time,'monotonic',return_value=101):self.assertAlmostEqual(app.metric_fraction('cpu'),.8)
+        app.metric_data['cpu']['fraction']=None
+        self.assertIsNone(app.metric_fraction('cpu'))
+
+    def test_live_shapes_change_without_opaque_background(self):
+        view=object.__new__(w.Surface);view.app=types.SimpleNamespace(colors=w.palettes.PALETTES['sage'])
+        for kind in w.LIVE_KINDS:
+            frames=[]
+            for stamp in (10,15):
+                image=w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32,180,180)
+                with patch.object(w.time,'monotonic',return_value=stamp):view.draw_live(w.cairo.Context(image),180,180,{'kind':kind,'id':'stable'})
+                image.flush();frame=bytes(image.get_data());frames.append(frame)
+                self.assertEqual(frame[:4],b'\x00'*4)
+                self.assertNotEqual(frame,b'\x00'*len(frame))
+            self.assertNotEqual(*frames)
+
+if __name__=='__main__':unittest.main()

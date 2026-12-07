@@ -13,7 +13,7 @@ gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango, GtkLayerShell as Layer
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
 from material_surface import draw_surface
-from wallpaper_library import read_settings, save_settings, discover, apply_image
+from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, transform, EFFECTS
 
 CSS = b"""
 * { font-family: "Google Sans", "Noto Sans", sans-serif; color: #e6e6e6; }
@@ -64,6 +64,12 @@ class Picker(Gtk.Application):
         filters = Gtk.Box(spacing=10); outer.pack_start(filters,False,False,0)
         self.search = Gtk.SearchEntry(placeholder_text='Search wallpapers…'); self.search.connect('search-changed',lambda *_: self.filter()); filters.pack_start(self.search,True,True,0)
         self.folders = Gtk.ComboBoxText(); self.folders.connect('changed',lambda *_: self.filter()); filters.pack_start(self.folders,False,False,0)
+        effects = Gtk.Box(spacing=10); outer.pack_start(effects,False,False,0)
+        effects.pack_start(Gtk.Label(label='Wallpaper colors'),False,False,0)
+        self.effect = Gtk.ComboBoxText()
+        for key,label in EFFECTS.items():self.effect.append(key,label)
+        self.effect.set_active_id(self.settings['effect'])
+        self.effect_handler=self.effect.connect('changed',self.change_effect);effects.pack_start(self.effect,True,True,0)
         row = Gtk.Box(spacing=10); outer.pack_start(row,False,False,0)
         self.cards = []
         for offset in (-1,0,1):
@@ -125,12 +131,13 @@ class Picker(Gtk.Application):
             if not self.paths: name.set_text(''); continue
             path = self.paths[(self.index+offset)%len(self.paths)]
             name.set_text(path.stem); card.set_tooltip_text(str(path))
-            future = self.pool.submit(self.thumbnail,path,220 if offset == 0 else 140,140)
+            future = self.pool.submit(self.thumbnail,path,220 if offset == 0 else 140,140,self.effect.get_active_id())
             future.add_done_callback(lambda f,img=im,g=generation:GLib.idle_add(self.thumbnail_ready,f,img,g))
 
     @staticmethod
-    def thumbnail(path,w,h):
-        return GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),w,h,True).apply_embedded_orientation()
+    def thumbnail(path,w,h,effect):
+        source=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),w,h,True).apply_embedded_orientation()
+        return transform(source,effect)
 
     def thumbnail_ready(self,future,image,generation):
         if self.window and generation == self.generation:
@@ -156,18 +163,32 @@ class Picker(Gtk.Application):
         dialog.destroy()
         Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.EXCLUSIVE)
 
+    def change_effect(self,*_):
+        if self.busy:return
+        self.busy=True;self.apply.set_sensitive(False);self.effect.set_sensitive(False)
+        self.status.set_text('Updating wallpaper colors…')
+        self.render()
+        future=self.pool.submit(refresh_effect,self.effect.get_active_id())
+        future.add_done_callback(lambda f:GLib.idle_add(self.applied,f))
+
     def apply_selected(self,*_):
         if self.selected is None or self.busy: return
         self.busy = True
-        self.apply.set_sensitive(False); self.status.set_text('Applying wallpaper…')
-        future = self.pool.submit(apply_image,self.selected)
+        self.apply.set_sensitive(False); self.effect.set_sensitive(False); self.status.set_text('Applying wallpaper…')
+        future = self.pool.submit(apply_image,self.selected,self.effect.get_active_id())
         future.add_done_callback(lambda f: GLib.idle_add(self.applied,f))
 
     def applied(self,future):
         self.busy = False
         if not self.window: return False
         try: future.result(); self.status.set_text('Wallpaper applied. Your choice is saved for the next login.')
-        except Exception as error: self.status.set_text(f'Could not apply: {error}')
+        except Exception as error:
+            self.status.set_text(f'Could not apply: {error}')
+            self.effect.handler_block(self.effect_handler)
+            self.effect.set_active_id(read_settings()['effect'])
+            self.effect.handler_unblock(self.effect_handler)
+            self.render()
+        self.effect.set_sensitive(True)
         self.apply.set_sensitive(self.selected is not None)
         return False
 

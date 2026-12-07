@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 
 PALETTES = {
@@ -58,5 +59,7 @@ def apply(name):
     write(CONFIG/'hypr/material/colors.lua',
           'hl.config({ general = { col = { active_border = "rgb('+accent[1:]+')", inactive_border = "rgb('+raised[1:]+')" } } })\n')
     write(STATE,json.dumps({'palette':name})+'\n')
+    subprocess.run([sys.executable,str(CONFIG/'hypr/material/wallpaper_library.py')],
+                   capture_output=True,timeout=30,check=True)
     subprocess.run(['hyprctl','reload'],capture_output=True,timeout=5,check=True)
     subprocess.run(['pkill','-USR2','-u',str(os.getuid()),'-x','waybar'],capture_output=True)

@@ -12,14 +12,20 @@ SPECS = {
     'visualizer': ('Equalizer',360,170), 'cpu': ('CPU',280,170),
     'gpu': ('GPU',300,170), 'memory': ('Memory',280,170),
     'disk': ('Storage',280,170), 'battery': ('Battery',240,150),
+    'sparkles': ('Live · Sparkles',180,180), 'bloom': ('Live · Bloom',180,180),
+    'orbit': ('Live · Orbit',180,180), 'clover': ('Live · Clover',180,180),
+    'ribbon': ('Live · Ribbon',180,180), 'constellation': ('Live · Constellation',220,180),
 }
-KINDS = tuple(SPECS)
+LOCK_SPECS={'password': ('Password',320,60), 'date': ('Date',320,36),
+            'user': ('User / keyboard layout',320,32), 'hint': ('Unlock hint',320,30)}
+ALL_SPECS={**SPECS,**LOCK_SPECS}
+KINDS = tuple(ALL_SPECS)
 MIN_SCALE, MAX_SCALE = .7, 2.0
 
 
 def fit(item,screen):
     """Keep old normalized positions, but constrain pixel aspect and readable scale."""
-    item=dict(item);sw,sh=screen;_,bw,bh=SPECS[item['kind']]
+    item=dict(item);sw,sh=screen;_,bw,bh=ALL_SPECS[item['kind']]
     maximum=min(MAX_SCALE,sw/bw,sh/bh)
     scale=min(maximum,max(min(MIN_SCALE,maximum),item['w']*sw/bw))
     item['w'],item['h']=bw*scale/sw,bh*scale/sh
@@ -30,7 +36,7 @@ def fit(item,screen):
 
 def resize(item,screen,dx,dy):
     """Project a diagonal drag onto a single scale; never stretch axes independently."""
-    item=fit(item,screen);sw,sh=screen;_,bw,bh=SPECS[item['kind']]
+    item=fit(item,screen);sw,sh=screen;_,bw,bh=ALL_SPECS[item['kind']]
     scale=item['w']*sw/bw+(dx*bw+dy*bh)/(bw*bw+bh*bh)
     maximum=min(MAX_SCALE,(1-item['x'])*sw/bw,(1-item['y'])*sh/bh)
     scale=max(min(MIN_SCALE,maximum),min(maximum,scale))
@@ -49,20 +55,22 @@ def normalize(item):
             'x':max(0,min(1-w,x)),'y':max(0,min(1-h,y)),'w':w,'h':h}
 
 
-def load():
+def load(path=None):
+    path=path or STATE
     try:
-        raw=json.loads(STATE.read_text())
+        raw=json.loads(path.read_text())
         if not isinstance(raw,dict) or not isinstance(raw.get('monitors'),dict):return {}
         return {name:[clean for item in items[:32] if (clean:=normalize(item))]
                 for name,items in raw['monitors'].items() if isinstance(name,str) and isinstance(items,list)}
     except (OSError,ValueError):return {}
 
 
-def save_monitor(name,items):
-    data=load();data[name]=[clean for item in items[:32] if (clean:=normalize(item))]
-    STATE.parent.mkdir(parents=True,exist_ok=True)
-    fd,temp=tempfile.mkstemp(dir=STATE.parent,prefix='.widgets-')
+def save_monitor(name,items,path=None):
+    path=path or STATE
+    data=load(path);data[name]=[clean for item in items[:32] if (clean:=normalize(item))]
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,temp=tempfile.mkstemp(dir=path.parent,prefix='.widgets-')
     try:
         with os.fdopen(fd,'w') as f:json.dump({'version':1,'monitors':data},f,indent=2)
-        os.replace(temp,STATE)
+        os.replace(temp,path)
     finally:Path(temp).unlink(missing_ok=True)

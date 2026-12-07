@@ -507,7 +507,7 @@ Hyprland connector names; moving a display to a different connector may require
 setting up that connector's layout. No widgets are added until you save them.
 
 Weather shares `waybar/weather.json` with the panel, updates every ten minutes
-and keeps its last reading in memory when offline. Its transparent Pixel-style
+and keeps its last reading in memory when offline. Its transparent Serpantinum-inspired diagonal
 layout uses oversized temperature, palette-colored day/night weather symbols,
 city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
 The clock uses the bundled
@@ -534,3 +534,66 @@ utilization. Dedicated VRAM is shown only when the driver reports it. Missing
 telemetry displays `—`, not a fabricated zero.
 
 Contributor guide for new widget types: [agent.md](../../agent.md).
+
+### Live shapes and wallpaper colors
+
+The desktop editor also offers **Live · Sparkles**, **Live · Bloom** and
+**Live · Orbit**: drifting stars, a rotating flower and orbiting dots. Add,
+position and scale them like other widgets. They use the current palette and
+remain transparent and click-through. Animation runs at about 30 fps only while
+these widgets exist on a connected screen or in the editor. CPU, GPU, memory,
+storage and battery use Serpantinum-inspired wavy rings; readings transition
+smoothly over 0.8 seconds and unavailable readings remain unknown.
+
+Open the wallpaper carousel with **Super+W** and use **Wallpaper colors**:
+
+- **Original** restores the image's original colors.
+- **Black & white** removes color and preserves luminance.
+- **Theme colors** maps the same composition to the selected shell palette.
+  Changing colors with **Super+Shift+W** also updates the wallpaper. Monochrome
+  keeps the wallpaper grayscale; Sage, Forest, Ocean, Lavender and Sand add their
+  corresponding colors. This is the default for existing and new installations.
+
+The filter immediately affects the current wallpaper and thumbnail previews,
+and stays selected when applying another image. The source is saved separately
+in `~/.local/state/homelet/wallpaper/source.png`; `current.png` is the rendered
+version. Switching effects or palettes always starts from the source, so edits
+are reversible and colors do not accumulate. Existing installations preserve
+their current image during migration. Changes crossfade through the wallpaper
+renderer; the original file in your wallpaper folder is never overwritten.
+
+### Lock screen editor
+
+Open the power menu → **Lock editor** → choose a monitor. This is a separate
+layout from the desktop: drag the clock, date, password field, user/layout label
+and unlock hint, resize them proportionally, and add any existing widget.
+**Save** applies to the next lock; **Cancel / Esc** discards the edit. The password
+field can move and scale but cannot be deleted or duplicated. It stays above
+other widgets. Other labels and the clock can be removed and re-added.
+
+The Bubble clock now derives all four digit shades and its outline from the
+selected color scheme. Live shapes include **Sparkles**, **Bloom**, **Orbit**,
+**Clover**, **Ribbon**, and **Constellation**, available on both desktop and lock.
+Lock artwork is rendered at the monitor's pixel scale; animated lock images
+refresh up to 20 fps, while weather and system data retain their normal polling
+intervals. Missing readings remain unknown. The editor's password field is only
+an illustration: actual password input, authentication and session ownership
+remain in Hyprlock.
+
+`~/.local/state/homelet/lock-widgets.json` stores per-monitor layouts, preserving
+disconnected displays. The desktop daemon prepares native Hyprlock config and
+initial images in `$XDG_RUNTIME_DIR/homelet-lock`. `lock_session.py` starts the
+locker before starting the artwork worker, and stops that worker on unlock.
+The worker creates no windows and handles no input. If artwork fails, the native
+password field remains usable. A cold start without prepared files uses the
+regular `hyprlock.conf`.
+
+The custom build adds a rotating lock emblem and a staged scale/fade transition
+inspired by [Caelestia's lock surface](https://github.com/caelestia-dots/shell/blob/main/modules/lock/LockSurface.qml).
+The transition runs after session locking; there is no decorative delay before
+input is secured. Run `bash dots/hyprland/tools/build-material-lock.sh` from the
+repository root to build it. Builds use separate caches per patch revision.
+The stock Hyprlock fallback uses the same saved layout and updates widget images
+once per second, with upstream fade animations. Per-monitor layouts are prepared
+for the connected displays before locking; displays attached during an active
+lock receive their edited layout on the next lock.

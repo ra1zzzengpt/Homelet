@@ -39,7 +39,7 @@ class LayoutTest(unittest.TestCase):
                     result=layout.resize(fitted,screen,dx,dy)
                     w,h=result['w']*screen[0],result['h']*screen[1]
                     self.assertAlmostEqual(w/h,bw/bh)
-                    self.assertLessEqual(w/bw,layout.MAX_SCALE)
+                    self.assertLessEqual(w/bw,layout.MAX_SCALE+1e-9)
                     self.assertLessEqual(result['x']+result['w'],1.000001)
                     self.assertLessEqual(result['y']+result['h'],1.000001)
 

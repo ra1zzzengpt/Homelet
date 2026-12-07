@@ -142,8 +142,20 @@ class Popup(Gtk.Application):
             provider.load_from_data(f'button {{ background: {raised}; }} button label {{ color: {accent}; }}'.encode())
             button.get_style_context().add_provider(provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION+1)
             def choose(_,key=name):
-                try: palettes.apply(key); self.window.destroy()
-                except (OSError,subprocess.SubprocessError) as error:self.status.set_text(str(error))
+                if getattr(self,'palette_busy',False):return
+                self.palette_busy=True;self.hold();window=self.window;status=self.status
+                box.set_sensitive(False);status.set_text('Applying colors…')
+                def done(error):
+                    self.palette_busy=False
+                    if self.window is window:
+                        if error:box.set_sensitive(True);status.set_text(error)
+                        else:window.destroy()
+                    self.release();return False
+                def work():
+                    try:palettes.apply(key);error=None
+                    except (OSError,subprocess.SubprocessError) as exc:error=str(exc)
+                    GLib.idle_add(done,error)
+                threading.Thread(target=work,daemon=True).start()
             button.connect('clicked',choose);box.pack_start(button,False,False,0)
         box.set_size_request(320,-1)
 
@@ -210,15 +222,15 @@ class Popup(Gtk.Application):
         reveal.add(actions)
         box.pack_start(reveal, False, False, 0)
         GLib.idle_add(lambda: reveal.set_reveal_child(True))
-        for label, action in [("Widgets", "widgets"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
+        for label, action in [("Widgets", "widgets"), ("Lock editor", "lock-edit"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
             button = Gtk.Button(label=label)
             button.connect("clicked", self.power_action, action, actions)
             actions.pack_start(button, False, False, 0)
 
     def power_action(self, button, action, actions):
-        if action == "widgets":
+        if action in ("widgets", "lock-edit"):
             script = Path(os.getenv("XDG_CONFIG_HOME",Path.home()/".config"))/"hypr/material/widgets.py"
-            subprocess.Popen([sys.executable,str(script),"edit"],start_new_session=True)
+            subprocess.Popen([sys.executable,str(script),"lock-edit" if action=="lock-edit" else "edit"],start_new_session=True)
             self.window.destroy()
             return
         if action == "lock":

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Desktop widgets and a per-monitor drag/resize editor using GTK layer-shell."""
 import ctypes
+import getpass
 import datetime as dt
 import json
 import math
@@ -27,9 +28,12 @@ import palettes
 import weather
 from material_surface import flower, draw_surface
 import widget_layout as layouts
+import lock_layout
 from widget_audio import Spectrum
 from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
+
+LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation'}
 
 
 def font_setup():
@@ -59,6 +63,21 @@ def text(cr,value,x,y,size,fill,family='Google Sans',center=False):
     cr.move_to(x,y);cr.text_path(value)
     cr.set_source_rgba(0,0,0,.55);cr.set_line_width(2);cr.stroke_preserve()
     color(cr,fill);cr.fill()
+
+
+def fitted_text(cr,value,x,y,size,fill,width,center=False):
+    cr.select_font_face('Google Sans');cr.set_font_size(size)
+    ext=cr.text_extents(value)
+    text(cr,value,x,y,min(size,size*width/max(1,ext.width)),fill,center=center)
+
+
+def sparkle(cr,r):
+    cr.move_to(0,-r)
+    cr.curve_to(r*.16,-r*.16,r*.16,-r*.16,r,0)
+    cr.curve_to(r*.16,r*.16,r*.16,r*.16,0,r)
+    cr.curve_to(-r*.16,r*.16,-r*.16,r*.16,-r,0)
+    cr.curve_to(-r*.16,-r*.16,-r*.16,-r*.16,0,-r)
+    cr.close_path();cr.fill()
 
 
 def weather_condition(code,day=True):
@@ -116,15 +135,16 @@ def weather_icon(cr,x,y,kind,day,accent,fg):
 
 
 class Surface:
-    def __init__(self,app,name,monitor,editing=False):
+    def __init__(self,app,name,monitor,editing=False,lock=False):
+        self.lock=lock
         self.app=app;self.name=name;self.monitor=monitor;self.editing=editing;self.selected=None;self.drag=None
-        self.items=[layouts.fit(item,(monitor.get_geometry().width,monitor.get_geometry().height)) for item in app.layout.get(name,[])]
+        self.items=[layouts.fit(item,(monitor.get_geometry().width,monitor.get_geometry().height)) for item in (lock_layout.items(name,(monitor.get_geometry().width,monitor.get_geometry().height)) if lock else app.layout.get(name,[]))]
         self.wallpaper=None
         if editing:
             for path in (WALLPAPER_STATE/'current.png',DEFAULT_WALLPAPER):
                 try:self.wallpaper=cairo.ImageSurface.create_from_png(str(path));break
                 except (OSError,cairo.Error):pass
-        win=Gtk.Window(title='Homelet desktop editor' if editing else 'Homelet widgets');self.window=win
+        win=Gtk.Window(title=('Homelet lock editor' if lock else 'Homelet desktop editor') if editing else 'Homelet widgets');self.window=win
         win.set_decorated(False);win.set_app_paintable(True)
         visual=win.get_screen().get_rgba_visual()
         if visual:win.set_visual(visual)
@@ -143,9 +163,9 @@ class Surface:
             toolbar=Gtk.Box(spacing=8);toolbar.set_halign(Gtk.Align.CENTER);toolbar.set_valign(Gtk.Align.START)
             toolbar.set_margin_top(58);toolbar.set_border_width(12);toolbar.get_style_context().add_class('editor-toolbar')
             overlay.add_overlay(toolbar)
-            toolbar.pack_start(Gtk.Label(label=name),False,False,0)
+            toolbar.pack_start(Gtk.Label(label=('Lock · ' if lock else 'Desktop · ')+name),False,False,0)
             choices=Gtk.ComboBoxText()
-            for kind,(label,_,_) in layouts.SPECS.items():choices.append(kind,label)
+            for kind,(label,_,_) in (layouts.ALL_SPECS if lock else layouts.SPECS).items():choices.append(kind,label)
             choices.set_active(0);toolbar.pack_start(choices,False,False,0)
             for label,callback in [('Add',lambda *_:self.add(choices.get_active_id())),
                                    ('Remove',self.remove),('Cancel',lambda *_:app.end_edit(False)),('Save',lambda *_:app.end_edit(True))]:
@@ -167,20 +187,21 @@ class Surface:
         return tuple(fitted[k]*size for k,size in zip(('x','y','w','h'),self.size()*2))
 
     def add(self,kind):
-        if len(self.items)>=32:return
+        if len(self.items)>=32 or (kind=='password' and any(i['kind']=='password' for i in self.items)):return
         w,h=self.size()
-        size=layouts.SPECS[kind][1:]
+        size=layouts.ALL_SPECS[kind][1:]
         item=layouts.normalize({'id':uuid.uuid4().hex,'kind':kind,'x':.12+.025*len(self.items),'y':.2+.025*len(self.items),'w':size[0]/w,'h':size[1]/h})
         item=layouts.fit(item,self.size());self.items.append(item);self.selected=item['id'];self.area.queue_draw();self.app.sync_data()
 
     def remove(self,*_):
+        if self.lock and any(i['id']==self.selected and i['kind']=='password' for i in self.items):return
         self.items[:]=[item for item in self.items if item['id']!=self.selected]
         self.selected=None;self.area.queue_draw();self.app.sync_data()
 
     def press(self,area,event):
         if event.button!=1:return False
         self.selected=None
-        for item in reversed(self.items):
+        for item in reversed(self.ordered_items()):
             x,y,w,h=self.rect(item)
             if x<=event.x<=x+w and y<=event.y<=y+h:
                 item.update(layouts.fit(item,self.size()));self.selected=item['id'];self.drag=(item,event.x,event.y,dict(item),event.x>x+w-24 and event.y>y+h-24);break
@@ -203,6 +224,9 @@ class Surface:
         if event.keyval in (Gdk.KEY_Delete,Gdk.KEY_BackSpace):self.remove();return True
         return False
 
+    def ordered_items(self):
+        return sorted(self.items,key=lambda i:2 if i['kind']=='password' else int(i['kind'] in layouts.LOCK_SPECS)) if self.lock else self.items
+
     def draw(self,area,cr):
         cr.set_operator(cairo.OPERATOR_SOURCE);cr.set_source_rgba(0,0,0,.4 if self.editing else 0);cr.paint();cr.set_operator(cairo.OPERATOR_OVER)
         if self.editing and self.wallpaper:
@@ -210,52 +234,109 @@ class Surface:
             cr.save();cr.translate((width-self.wallpaper.get_width()*factor)/2,(height-self.wallpaper.get_height()*factor)/2)
             cr.scale(factor,factor);cr.set_source_surface(self.wallpaper);cr.paint();cr.restore()
             cr.set_source_rgba(0,0,0,.2);cr.paint()
-        for item in self.items:
+        for item in self.ordered_items():
             x,y,w,h=self.rect(item);cr.save();cr.rectangle(x,y,w,h);cr.clip()
-            _,bw,bh=layouts.SPECS[item['kind']]
+            _,bw,bh=layouts.ALL_SPECS[item['kind']]
             cr.translate(x,y);cr.scale(w/bw,h/bh)
-            if item['kind']=='clock':self.draw_clock(cr,bw,bh)
-            elif item['kind']=='weather':self.draw_weather(cr,bw,bh)
-            elif item['kind']=='visualizer':self.draw_audio(cr,bw,bh)
-            else:self.draw_metric(cr,bw,bh,item['kind'])
+            self.draw_item(cr,bw,bh,item)
             cr.restore()
             if self.editing and item['id']==self.selected:
                 color(cr,self.app.colors[3]);cr.set_line_width(2);rounded(cr,x+1,y+1,w-2,h-2,28);cr.stroke()
                 rounded(cr,x+w-19,y+h-19,15,15,5);cr.fill()
         return False
 
+    def draw_item(self,cr,w,h,item):
+        kind=item['kind']
+        if kind=='clock':self.draw_clock(cr,w,h)
+        elif kind=='weather':self.draw_weather(cr,w,h)
+        elif kind=='visualizer':self.draw_audio(cr,w,h)
+        elif kind in LIVE_KINDS:self.draw_live(cr,w,h,item)
+        elif kind in layouts.LOCK_SPECS:self.draw_lock_element(cr,w,h,kind)
+        else:self.draw_metric(cr,w,h,kind)
+
+    def draw_lock_element(self,cr,w,h,kind):
+        if kind=='password':
+            color(cr,self.app.colors[1]);rounded(cr,2,2,w-4,h-4,28);cr.fill_preserve()
+            color(cr,self.app.colors[3]);cr.set_line_width(2);cr.stroke()
+            text(cr,'Password',w/2,h/2+7,20,self.app.colors[4],center=True)
+        else:
+            value={'date':dt.datetime.now().strftime('%A, %d %B'),
+                   'user':getpass.getuser()+' · EN / RU','hint':'Enter to unlock'}[kind]
+            text(cr,value,w/2,h/2+5,16 if kind=='date' else 12,self.app.colors[5],center=True)
+
     def draw_clock(self,cr,w,h):
         now=dt.datetime.now();digits=now.strftime('%H%M');factor=min(w/260,(h-26)/280)
         cr.save();cr.translate((w-232*factor)/2,(h-256*factor)/2-9);cr.scale(factor,factor)
-        for value,(x,y,angle),shade in zip(digits,[(0,0,7),(104,0,7),(0,106,0),(104,106,-7)],['#cbcbcb',self.app.colors[3],self.app.colors[4],'#999999']):
+        for value,(x,y,angle),shade in zip(digits,[(0,0,7),(104,0,7),(0,106,0),(104,106,-7)],[self.app.colors[3],self.app.colors[4],self.app.colors[5],self.app.colors[3]]):
             cr.save();cr.translate(x+64,y+75);cr.rotate(math.radians(angle))
             cr.select_font_face('Homelet Bubble');cr.set_font_size(172)
             ext=cr.text_extents(value);cr.move_to(-ext.x_bearing-ext.width/2,-ext.y_bearing-ext.height/2)
             cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
-        cr.restore();text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
+        cr.restore()
+        if not getattr(self,'lock',False):text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
 
     def draw_weather(self,cr,w,h):
-        data=self.app.weather_data
-        accent,fg,muted=self.app.colors[3:6]
-        code=data.get('code');day=data.get('day',True)
-        kind,label=weather_condition(code,day)
-        # Pixel's generous type and sculpted weather symbol, without a card backdrop.
-        weather_icon(cr,225,78,kind,day,accent,fg)
-        value=data.get('temperature')
-        value=f'{value:.0f}°' if value is not None else '—°'
-        size=76
-        cr.select_font_face('Google Sans');cr.set_font_size(size)
-        extent=cr.text_extents(value).width
-        if extent>174:size*=174/extent
-        text(cr,value,14,110,size,fg)
+        data=self.app.weather_data;accent,fg,muted=self.app.colors[3:6]
+        kind,label=weather_condition(data.get('code'),data.get('day',True))
+        # Serpantinum's diagonal weather composition, kept transparent.
+        cr.save();cr.translate(150,69);cr.rotate(.32)
+        color(cr,accent,.35);cr.set_line_width(2)
+        rounded(cr,-124,-43,248,86,43);cr.stroke();cr.restore()
+        cr.save();cr.translate(83,46);cr.scale(.85,.85)
+        weather_icon(cr,0,0,kind,data.get('day',True),accent,fg);cr.restore()
+        value=data.get('temperature');value=f'{value:.0f}°' if value is not None else '—°'
+        fitted_text(cr,value,210,104,59,fg,126,center=True)
         city=data.get('city','Weather')
-        cr.set_font_size(15)
-        while len(city)>1 and cr.text_extents(city).width>264:city=city[:-2]+'…'
-        text(cr,city,16,29,15,fg)
-        text(cr,label if data else ('Unavailable' if self.app.weather_offline else 'Loading…'),17,140,17,fg)
-        degrees=lambda value: '—' if value is None else f'{value:.0f}°'
-        text(cr,f"↑ {degrees(data.get('high'))}   ↓ {degrees(data.get('low'))}",17,166,14,muted)
-        text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',17,184,9,muted)
+        fitted_text(cr,city,150,149,15,fg,270,center=True)
+        status=label if data else ('Unavailable' if self.app.weather_offline else 'Loading…')
+        degrees=lambda value:'—' if value is None else f'{value:.0f}°'
+        fitted_text(cr,f"{status} · ↑{degrees(data.get('high'))} ↓{degrees(data.get('low'))}",150,168,12,muted,275,center=True)
+        text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',150,184,9,muted,center=True)
+
+    def draw_live(self,cr,w,h,item):
+        phase=time.monotonic()*.35+sum(map(ord,item['id']))*.1
+        accent,fg=self.app.colors[3:5]
+        cr.save();cr.translate(w/2,h/2)
+        if item['kind']=='sparkles':
+            for i,(x,y,r) in enumerate(((0,0,46),(-53,-45,17),(48,42,22),(49,-50,10))):
+                cr.save();cr.translate(x+4*math.sin(phase+i),y+6*math.cos(phase*.9+i))
+                cr.rotate(.15*math.sin(phase+i));scale=1+.1*math.sin(phase*2+i)
+                cr.scale(scale,scale);color(cr,accent if i%2==0 else fg,.8+.2*math.sin(phase+i)**2)
+                sparkle(cr,r);cr.restore()
+        elif item['kind']=='bloom':
+            color(cr,accent);flower(cr,0,0,69,8,phase*.24)
+            cr.save();cr.rotate(-phase*.35);color(cr,fg);sparkle(cr,32+4*math.sin(phase));cr.restore()
+        elif item['kind']=='clover':
+            cr.rotate(phase*.22)
+            for i in range(4):
+                cr.save();cr.rotate(i*math.pi/2);color(cr,accent if i%2 else fg)
+                cr.arc(28,28,30+3*math.sin(phase+i),0,math.tau);cr.fill();cr.restore()
+        elif item['kind']=='ribbon':
+            cr.rotate(.25*math.sin(phase));cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            for j in range(3):
+                color(cr,accent if j!=1 else fg,.65+j*.15);cr.set_line_width(10)
+                for i in range(81):
+                    x=-65+i*130/80;y=(j-1)*32+15*math.sin(x/30+phase+j*.5)
+                    if i:cr.line_to(x,y)
+                    else:cr.move_to(x,y)
+                cr.stroke()
+        elif item['kind']=='constellation':
+            points=[(-73+7*math.sin(phase),-25),(-22,43+6*math.cos(phase)),(23,-42+8*math.sin(phase*.7)),(76,22)]
+            color(cr,accent,.4);cr.set_line_width(2)
+            for i,(x,y) in enumerate(points):
+                if i:cr.line_to(x,y)
+                else:cr.move_to(x,y)
+            cr.stroke()
+            for i,(x,y) in enumerate(points):
+                cr.save();cr.translate(x,y);cr.rotate(.15*math.sin(phase+i));color(cr,accent if i%2 else fg)
+                sparkle(cr,15+4*math.sin(phase+i));cr.restore()
+        else:
+            cr.rotate(phase*.4);color(cr,accent,.5);cr.set_line_width(2)
+            cr.save();cr.scale(1,.48);cr.arc(0,0,67,0,math.tau);cr.stroke();cr.restore()
+            color(cr,fg);sparkle(cr,31)
+            color(cr,accent);cr.arc(67*math.cos(phase),32*math.sin(phase),12,0,math.tau);cr.fill()
+            color(cr,fg,.7);cr.arc(-67*math.cos(phase),-32*math.sin(phase),6,0,math.tau);cr.fill()
+        cr.restore()
 
     def draw_audio(self,cr,w,h):
         text(cr,'Equalizer',18,28,13,self.app.colors[5])
@@ -268,25 +349,47 @@ class Surface:
 
     def draw_metric(self,cr,w,h,kind):
         data=self.app.metric_data.get(kind,{'value':'…','detail':'Waiting for sample','fraction':None})
-        text(cr,layouts.SPECS[kind][0].upper(),18,28,13,self.app.colors[3])
-        text(cr,data['value'],18,85,42,self.app.colors[4])
-        text(cr,data['detail'][:46],18,112,11,self.app.colors[5])
-        value=data.get('fraction')
-        if value is not None:
-            color(cr,self.app.colors[3],.2);rounded(cr,18,h-24,w-36,7,3);cr.fill()
-            if value>0:
-                color(cr,self.app.colors[3]);rounded(cr,18,h-24,max(1,(w-36)*min(1,value)),7,3);cr.fill()
+        accent,fg,muted=self.app.colors[3:6]
+        value=self.app.metric_fraction(kind)
+        cx,cy,r=69,h/2-3,53
+        cr.set_line_width(6);cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        start=-math.pi/2+.07;span=math.tau-.14
+        color(cr,accent,.2);cr.arc(cx,cy,r,start,start+span);cr.stroke()
+        if value is not None and value>0:
+            color(cr,accent)
+            count=max(2,int(180*value))
+            for i in range(count+1):
+                angle=start+span*value*i/count
+                radius=r+2.6*math.sin((angle-start)*12)
+                x,y=cx+radius*math.cos(angle),cy+radius*math.sin(angle)
+                if i:cr.line_to(x,y)
+                else:cr.move_to(x,y)
+            cr.stroke()
+        center='—' if value is None else f'{value*100:.0f}%'
+        fitted_text(cr,center,cx,cy+9,27,fg,85,center=True)
+        x=141;available=w-x-8
+        fitted_text(cr,layouts.SPECS[kind][0].upper(),x,42,13,accent,available)
+        fitted_text(cr,data['value'],x,78,27,fg,available)
+        # Wrap real details instead of clipping GPU names or memory amounts.
+        words=data['detail'].split();lines=['']
+        cr.select_font_face('Google Sans');cr.set_font_size(10)
+        for word in words:
+            candidate=(lines[-1]+' '+word).strip()
+            if lines[-1] and cr.text_extents(candidate).width>available:lines.append(word)
+            else:lines[-1]=candidate
+        for i,line in enumerate(lines[:3]):
+            fitted_text(cr,line,x,101+i*15,10,muted,available)
 
 
 
 class Widgets(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={}
+        self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None
         self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
-        self.metrics=Metrics();self.metric_data={};self.metric_busy=False;self.metric_updated=0
+        self.metrics=Metrics();self.metric_data={};self.metric_busy=False;self.metric_updated=0;self.metric_previous={};self.metric_transition=0;self.animation_timer=None
         self.connect('startup',self.start);self.connect('command-line',self.command);self.connect('shutdown',self.shutdown)
 
     def start(self,*_):
@@ -310,6 +413,7 @@ class Widgets(Gtk.Application):
     def command(self,app,invocation):
         args=invocation.get_arguments()[1:]
         if '--quit' in args:self.quit()
+        elif 'lock-edit' in args:self.choose_monitor(True)
         elif 'edit' in args:self.choose_monitor()
         return 0
 
@@ -321,10 +425,10 @@ class Widgets(Gtk.Application):
             monitor=self.display.get_monitor(i);g=monitor.get_geometry()
             row=next((r for r in rows if r.get('x')==g.x and r.get('y')==g.y),None)
             name=row['name'] if row else f'{monitor.get_model() or "Display"}-{i}'
-            monitors[name]=monitor
+            monitors[name]=monitor;self.monitor_scales[name]=row.get('scale',1) if row else 1
         self.monitors=monitors
         if self.editor and self.editor.name not in monitors:self.end_edit(False)
-        self.rebuild();return False
+        self.rebuild();self.schedule_lock();return False
 
     def rebuild(self):
         for view in self.views.values():view.window.destroy()
@@ -337,9 +441,9 @@ class Widgets(Gtk.Application):
         if file.get_basename()=='widgets.json' and not self.editor:
             self.layout=layouts.load();self.rebuild()
         elif file.get_basename()=='palette.json':
-            self.colors=palettes.PALETTES[palettes.selected()];self.refresh_style();self.redraw()
+            self.colors=palettes.PALETTES[palettes.selected()];self.refresh_style();self.redraw();self.schedule_lock()
 
-    def choose_monitor(self):
+    def choose_monitor(self,lock=False):
         if self.editor:self.editor.window.present();return
         if self.chooser:self.chooser.present();return
         win=Gtk.ApplicationWindow(application=self,title='Widget displays');self.chooser=win
@@ -350,28 +454,42 @@ class Widgets(Gtk.Application):
         Layer.init_for_window(win);Layer.set_namespace(win,'minimal-popup')
         Layer.set_layer(win,Layer.Layer.OVERLAY);Layer.set_keyboard_mode(win,Layer.KeyboardMode.EXCLUSIVE)
         box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10);box.set_border_width(22);win.add(box)
-        box.pack_start(Gtk.Label(label='Choose a screen to edit'),False,False,0)
+        box.pack_start(Gtk.Label(label='Choose a lock screen to edit' if lock else 'Choose a screen to edit'),False,False,0)
         for name,monitor in self.monitors.items():
             g=monitor.get_geometry();b=Gtk.Button(label=f'{name} · {g.width} × {g.height}')
-            b.connect('clicked',lambda _,key=name:self.begin_edit(key));box.pack_start(b,False,False,0)
+            b.connect('clicked',lambda _,key=name:self.begin_edit(key,lock));box.pack_start(b,False,False,0)
         cancel=Gtk.Button(label='Cancel');cancel.connect('clicked',lambda *_:win.destroy());box.pack_start(cancel,False,False,0)
         win.connect('destroy',lambda *_:setattr(self,'chooser',None))
         win.connect('key-press-event',lambda w,e:w.destroy() if e.keyval==Gdk.KEY_Escape else False)
         win.show_all()
 
-    def begin_edit(self,name):
+    def begin_edit(self,name,lock=False):
         if self.chooser:self.chooser.destroy()
         if name not in self.monitors:return
         if name in self.views:self.views.pop(name).window.destroy()
-        self.editor=Surface(self,name,self.monitors[name],True);self.sync_data()
+        self.editor=Surface(self,name,self.monitors[name],True,lock);self.sync_data()
 
     def end_edit(self,save):
         if not self.editor:return
         if save:
-            try:layouts.save_monitor(self.editor.name,[layouts.fit(item,self.editor.size()) for item in self.editor.items])
+            try:
+                items=[layouts.fit(item,self.editor.size()) for item in self.editor.items]
+                if self.editor.lock:lock_layout.save(self.editor.name,items,self.editor.size())
+                else:layouts.save_monitor(self.editor.name,items)
             except OSError as exc:
                 dialog=Gtk.MessageDialog(transient_for=self.editor.window,modal=True,message_type=Gtk.MessageType.ERROR,buttons=Gtk.ButtonsType.OK,text='Could not save widgets',secondary_text=str(exc));dialog.run();dialog.destroy();return
-        self.editor.window.destroy();self.editor=None;self.layout=layouts.load();self.rebuild()
+        self.editor.window.destroy();self.editor=None;self.layout=layouts.load();self.rebuild();self.schedule_lock()
+
+    def schedule_lock(self):
+        if self.prepare_timer:GLib.source_remove(self.prepare_timer)
+        def prepare():
+            self.prepare_timer=None
+            try:
+                screens={name:(m.get_geometry().width,m.get_geometry().height,self.monitor_scales.get(name,1)) for name,m in self.monitors.items()}
+                lock_layout.prepare(screens,self)
+            except (OSError,ValueError) as error:print(f'Lock preview preparation failed: {error}',file=sys.stderr)
+            return False
+        self.prepare_timer=GLib.timeout_add(200,prepare)
 
     def all_items(self):
         return [item for view in [*self.views.values(),*([self.editor] if self.editor else [])] for item in view.items]
@@ -379,6 +497,7 @@ class Widgets(Gtk.Application):
     def sync_data(self):
         kinds={i['kind'] for i in self.all_items()}
         self.audio.sync('visualizer' in kinds)
+        self.ensure_animation()
         wanted=kinds & METRIC_KINDS
         if wanted and not self.metric_busy and time.monotonic()-self.metric_updated>=2:
             self.metric_busy=True
@@ -395,8 +514,33 @@ class Widgets(Gtk.Application):
             threading.Thread(target=fetch,daemon=True).start()
 
     def got_metrics(self,data):
-        self.metric_busy=False;self.metric_updated=time.monotonic();self.metric_data.update(data)
-        self.redraw();return False
+        self.metric_previous={kind:self.metric_fraction(kind) for kind in data}
+        self.metric_busy=False;self.metric_updated=time.monotonic();self.metric_transition=self.metric_updated;self.metric_data.update(data)
+        self.ensure_animation();self.redraw();return False
+
+    def metric_fraction(self,kind):
+        value=self.metric_data.get(kind,{}).get('fraction')
+        if value is None:return None
+        old=self.metric_previous.get(kind)
+        if old is None:return max(0,min(1,value))
+        progress=max(0,min(1,(time.monotonic()-self.metric_transition)/.8))
+        return max(0,min(1,old+(value-old)*(1-(1-progress)**4)))
+
+    def ensure_animation(self):
+        active=any(i['kind'] in LIVE_KINDS for i in self.all_items()) or time.monotonic()-self.metric_transition<.8
+        if active and self.animation_timer is None:self.animation_timer=GLib.timeout_add(33,self.animate)
+        elif not active and self.animation_timer is not None:
+            GLib.source_remove(self.animation_timer);self.animation_timer=None
+
+    def animate(self):
+        transition=time.monotonic()-self.metric_transition<.85;active=False
+        for view in [*self.views.values(),*([self.editor] if self.editor else [])]:
+            for item in view.items:
+                if item['kind'] in LIVE_KINDS or (transition and item['kind'] in METRIC_KINDS):
+                    active=True;x,y,w,h=view.rect(item)
+                    view.area.queue_draw_area(math.floor(x),math.floor(y),math.ceil(w)+2,math.ceil(h)+2)
+        if not active:self.animation_timer=None
+        return active
 
     def got_weather(self,result,error):
         self.fetching=False;self.weather_updated=time.time();self.weather_offline=error
@@ -420,6 +564,8 @@ class Widgets(Gtk.Application):
 
     def shutdown(self,*_):
         self.audio.stop()
+        if self.prepare_timer:GLib.source_remove(self.prepare_timer)
+        if self.animation_timer is not None:GLib.source_remove(self.animation_timer)
         if hasattr(self,'timer'):GLib.source_remove(self.timer)
         if hasattr(self,'clock_timer'):GLib.source_remove(self.clock_timer)
         for view in self.views.values():view.window.destroy()
