@@ -616,7 +616,7 @@ sidebar navigation:
 | Displays · Desktop widgets | Per-monitor widget overview, quick removal, editor launch and widget gallery |
 | Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
-| Keybinds | Create shortcuts that launch an app or run a command, list your binds and browse every active shortcut |
+| Keybinds | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
 | About | Entry points and configuration locations |
 
 Scale overrides are stored in `~/.local/state/homelet/display-scales.conf`.
@@ -633,12 +633,17 @@ Waybar. The current Settings panel supports Homelet's single-bar, JSON-formatted
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.
 
-**Keybinds** creates shortcuts without editing the managed configuration. New
-binds are stored in `~/.local/state/homelet/keybinds.json` and rendered to
+**Keybinds** changes shortcuts without editing the managed configuration. Binds
+are stored in `~/.local/state/homelet/keybinds.json` and rendered to
 `~/.local/state/homelet/keybinds.lua`, which `material/bindings.lua` loads on
-every config parse. Adding or removing a bind reloads Hyprland and rolls the
-change back if Hyprland rejects the combination. The page also lists your custom
-binds and every shortcut Hyprland reports, including the read-only stock ones.
+every config parse. Adding, editing or removing a bind reloads Hyprland and rolls
+the change back if Hyprland rejects the combination. Every shortcut in the
+**Active shortcuts** list has **Change** and **Delete** actions; **Change** opens
+a dialog prefilled with the modifiers, key, command or stock action, label and
+repeat flag. Saving keeps the bind ID. Changing or deleting a stock shortcut
+writes an override in the state file, preserves the stock action when only the
+key changes, and uses `hl.unbind` before rendering the override. The managed Lua
+files stay untouched, and deleting the override restores the stock shortcut.
 
 The widget gallery now includes live **Comet**, **Pinwheel** and **Ripple**, plus
 static **Diamond**, **Soft diamond**, **Hexagon**, **Triangle**, **Arch**,

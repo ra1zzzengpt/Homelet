@@ -134,6 +134,44 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(kb.load(),[])
             with self.assertRaises(ValueError):kb.remove('missing')
 
+    def test_keybind_update_keeps_id_and_renders_new_command(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+            first=kb.add(['SUPER'],'G','kitty',description='Terminal')
+            second=kb.add(['SUPER'],'H','zen-browser')
+            changed=kb.update(first['id'],['SUPER','SHIFT'],'K','foot --title "Shell"',description='  Fast terminal  ',repeat=True)
+            self.assertEqual(changed['id'],first['id'])
+            self.assertEqual(kb.combo(changed),'SUPER + SHIFT + K')
+            self.assertEqual(changed['description'],'Fast terminal')
+            self.assertTrue(changed['repeat'])
+            self.assertEqual([item['id'] for item in kb.load()],[first['id'],second['id']])
+            rendered=(self.root/'keybinds.lua').read_text()
+            self.assertIn('hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("foot --title \\"Shell\\""), { repeating = true })',rendered)
+            self.assertNotIn('SUPER + G',rendered)
+
+    def test_keybind_update_rejects_duplicate_and_invalid_input(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+            first=kb.add(['SUPER'],'G','kitty')
+            second=kb.add(['SUPER'],'H','zen-browser')
+            before=(self.root/'keybinds.json').read_bytes()
+            with self.assertRaises(ValueError):kb.update(second['id'],['SUPER'],'G','other')
+            for mods,key,command in [([],'G','kitty'),(['SUPER'],'','kitty'),(['SUPER'],'G',''),(['SUPER'],'G H','kitty')]:
+                with self.assertRaises(ValueError):kb.update(first['id'],mods,key,command)
+            with self.assertRaises(ValueError):kb.update('missing',['SUPER'],'J','kitty')
+            self.assertEqual((self.root/'keybinds.json').read_bytes(),before)
+            self.assertEqual([item['key'] for item in kb.load()],['G','H'])
+
+    def test_keybind_update_restores_on_reload_failure(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+            bind=kb.add(['SUPER'],'G','kitty')
+            before=(self.root/'keybinds.json').read_bytes()
+            with patch.object(kb,'_reload',side_effect=RuntimeError('nope')):
+                with self.assertRaises(RuntimeError):kb.update(bind['id'],['SUPER'],'W','firefox')
+            self.assertEqual((self.root/'keybinds.json').read_bytes(),before)
+            self.assertEqual(kb.load()[0]['key'],'G')
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=False):
+                with self.assertRaises(ValueError):kb.update(bind['id'],['SUPER'],'W','firefox')
+            self.assertEqual(kb.load()[0]['key'],'G')
+
     def test_keybind_source_parser_reads_stock_lua(self):
         with patch.object(kb,'CONFIG',Path(__file__).resolve().parents[1]/'config'):
             labels=kb.source_map()
@@ -145,6 +183,39 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(labels.get('super + shift + f'),'Maximize')
         self.assertEqual(labels.get('super + alt + f'),'Toggle floating')
         self.assertIn('super + t',labels)
+
+    def test_keybind_stock_binds_expose_actions_and_commands(self):
+        with patch.object(kb,'CONFIG',Path(__file__).resolve().parents[1]/'config'):
+            stock=kb.stock_binds()
+        self.assertEqual(stock['super + q']['action'],'hl.dsp.window.close()')
+        self.assertEqual(stock['super + q']['mods'],['SUPER'])
+        self.assertEqual(stock['super + q']['key'],'Q')
+        self.assertEqual(stock['super + shift + f']['action'],'hl.dsp.window.fullscreen({ mode = "maximized" })')
+        self.assertEqual(stock['super + 1']['action'],'hl.dsp.focus({ workspace = 1 })')
+        self.assertTrue(stock['super + t']['command'])
+        self.assertTrue(stock['xf86audiomute']['command'])
+        self.assertTrue(stock['xf86audiomute']['locked'])
+        self.assertTrue(stock['super + mouse:272']['mouse'])
+        self.assertEqual(stock['super + mouse:272']['action'],'hl.dsp.window.drag()')
+
+    def test_keybind_stock_override_and_disable_render_unbind(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+            override=kb.add(['SUPER'],'X','',description='Close window',action='hl.dsp.window.close()',source='SUPER + Q')
+            self.assertEqual(override['source'],'SUPER + Q')
+            rendered=(self.root/'keybinds.lua').read_text()
+            self.assertIn('hl.unbind("SUPER + Q")',rendered)
+            self.assertIn('hl.unbind("SUPER + X")',rendered)
+            self.assertIn('hl.bind("SUPER + X", hl.dsp.window.close())',rendered)
+            disabled=kb.add(['SUPER'],'Q','',description='Close window',action='hl.dsp.window.close()',source='SUPER + Q',disabled=True)
+            self.assertTrue(disabled['disabled'])
+            rendered=(self.root/'keybinds.lua').read_text()
+            self.assertIn('hl.unbind("SUPER + Q")\n',rendered)
+            self.assertNotIn('hl.bind("SUPER + Q"',rendered)
+            self.assertEqual([item['disabled'] for item in kb.load()],[False,True])
+            with patch.object(kb,'_present',return_value=True):
+                restored=kb.update(disabled['id'],['SUPER'],'Q','',description='Close window',action='hl.dsp.window.close()',source='SUPER + Q')
+            self.assertFalse(restored['disabled'])
+            self.assertIn('hl.bind("SUPER + Q", hl.dsp.window.close())',(self.root/'keybinds.lua').read_text())
 
     def test_keybind_active_merges_runtime_and_custom(self):
         runtime=[{'modmask':64,'key':'G','submap':'','repeat':False,'keycode':0}, {'modmask':65,'key':'G','submap':'','repeat':False,'keycode':0}]

@@ -211,10 +211,15 @@ worker (сними значение контрола до запуска пот�
 `keybinds.py` управляет пользовательскими биндами: пишет
 `~/.local/state/homelet/keybinds.json` и генерирует `keybinds.lua`, который
 загружает `material/bindings.lua` при каждом разборе конфига. Monitor,
-host rules и stock-бинды не переписываются. `add`/`remove` делают
+host rules и stock-бинды не переписываются. `add`/`update`/`remove` делают
 `hyprctl reload`, проверяют `configerrors` и откатываются к предыдущему
-состоянию, если Hyprland не принял комбинацию. Stock-бинды парсятся только для
-справочного списка; ключ и команда валидируются, в subprocess идёт список
+состоянию, если Hyprland не принял комбинацию. `update` сохраняет ID бинда.
+Stock-бинды парсятся в `stock_binds()`: для `exec_cmd` берётся команда, для
+остальных диспетчеров сохраняется исходное Lua-действие. Override stock-бинда
+хранит `source` и `action`, а сгенерированный файл делает `hl.unbind` перед
+`hl.bind`; disabled-запись оставляет только `hl.unbind`, поэтому удаление
+override возвращает stock-биндинг. `source`/`action` валидируются, в subprocess
+идёт список
 аргументов.
 
 `display_settings.lua` загружается перед monitor/host rules, копирует исходные

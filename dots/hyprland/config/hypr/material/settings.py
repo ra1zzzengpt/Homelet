@@ -160,7 +160,6 @@ class Settings(Gtk.Application):
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
         self.selected_monitor = {'widgets': None, 'lockscreen': None}
         self.state_stamp = None
-        self.keybind_draft = None
         self.keybind_query = ''
         self.css = Gtk.CssProvider()
         self.connect('activate', self.activate_window)
@@ -503,7 +502,7 @@ class Settings(Gtk.Application):
         box.pack_start(self.label(description, 'row-desc'), False, False, 0)
         self.content.pack_start(box, False, False, 0)
 
-    def work(self, task, message, done=None):
+    def work(self, task, message, done=None, failed=None):
         if self.busy:
             return
         self.busy = True
@@ -517,7 +516,10 @@ class Settings(Gtk.Application):
                 self.body.set_sensitive(True)
                 if error:
                     self.status.set_text('Could not apply: ' + error)
-                    self.show_page(self.page)
+                    if failed:
+                        failed(error)
+                    else:
+                        self.show_page(self.page)
                 else:
                     self.style()
                     self.status.set_text(message)
@@ -1126,22 +1128,17 @@ class Settings(Gtk.Application):
             self.content.pack_start(card, False, False, 0)
 
     def finish_keybind(self):
-        self.keybind_draft = None
         self.show_page('keybinds')
 
-    def page_keybinds(self):
-        self.heading(
-            'Your keys, your commands.',
-            'Create a shortcut that launches an app or runs a command. Changes reload Hyprland immediately.',
-        )
-        draft = self.keybind_draft or {}
-        form, inner = self.card(pad=16, spacing=12)
-        inner.pack_start(self.label('New keybind', 'card-title'), False, False, 0)
+    def keybind_fields(self, draft=None):
+        draft = draft or {}
+        action = draft.get('action') or ''
+        fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
         modifiers = Gtk.Box(spacing=8)
         modifiers.pack_start(self.label('Modifiers', 'row-title'), False, False, 0)
         toggles = {}
-        active_mods = set(draft.get('mods') or ['SUPER'])
+        active_mods = set(draft['mods']) if 'mods' in draft else {'SUPER'}
         for name in keybinds.MODS:
             toggle = Gtk.ToggleButton(label=name)
             toggle.get_style_context().add_class('pill-btn')
@@ -1156,53 +1153,158 @@ class Settings(Gtk.Application):
         key_entry.set_placeholder_text('G')
         key_entry.set_text(draft.get('key') or '')
         modifiers.pack_start(key_entry, False, False, 0)
-        inner.pack_start(modifiers, False, False, 0)
+        fields.pack_start(modifiers, False, False, 0)
 
         command_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        command_box.pack_start(self.label('Command or application', 'row-desc'), False, False, 0)
-        command_entry = Gtk.Entry()
-        command_entry.set_placeholder_text('kitty  ·  zen-browser  ·  wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+')
-        command_entry.set_text(draft.get('command') or '')
-        command_box.pack_start(command_entry, False, False, 0)
-        inner.pack_start(command_box, False, False, 0)
+        if action:
+            command_box.pack_start(self.label('Stock action', 'row-desc'), False, False, 0)
+            command_box.pack_start(
+                self.label(draft.get('description') or 'Kept from the stock configuration', 'row-title'),
+                False,
+                False,
+                0,
+            )
+            command_entry = None
+        else:
+            command_box.pack_start(self.label('Command or application', 'row-desc'), False, False, 0)
+            command_entry = Gtk.Entry()
+            command_entry.set_placeholder_text('kitty  ·  zen-browser  ·  wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+')
+            command_entry.set_text(draft.get('command') or '')
+            command_box.pack_start(command_entry, False, False, 0)
+        fields.pack_start(command_box, False, False, 0)
 
-        footer = Gtk.Box(spacing=12)
+        options = Gtk.Box(spacing=12)
         label_entry = Gtk.Entry()
         label_entry.set_placeholder_text('Label (optional)')
         label_entry.set_text(draft.get('description') or '')
         repeat = Gtk.CheckButton(label='Repeat while held')
         repeat.set_active(bool(draft.get('repeat')))
-        footer.pack_start(label_entry, True, True, 0)
-        footer.pack_start(repeat, False, False, 0)
-
-        def submit(*_):
-            mods = [name for name, toggle in toggles.items() if toggle.get_active()]
-            key = key_entry.get_text()
-            command = command_entry.get_text()
-            self.keybind_draft = {
-                'mods': mods,
-                'key': key,
-                'command': command,
-                'description': label_entry.get_text(),
-                'repeat': repeat.get_active(),
-            }
-            if not key.strip() or not command.strip():
-                self.status.set_text('Enter a key and a command first.')
-                return
-            self.work(
-                lambda: keybinds.add(mods, key, command, label_entry.get_text(), False, repeat.get_active()),
-                'Keybind added.',
-                done=lambda *_: self.finish_keybind(),
-            )
-
-        footer.pack_end(self.button('Add keybind', submit, 'primary-btn'), False, False, 0)
-        inner.pack_start(footer, False, False, 0)
-        inner.pack_start(
-            self.label('Modifiers plus an XKB key name (G, Left, F5). Media keys such as XF86AudioMute work without a modifier.', 'row-desc'),
+        options.pack_start(label_entry, True, True, 0)
+        options.pack_start(repeat, False, False, 0)
+        fields.pack_start(options, False, False, 0)
+        fields.pack_start(
+            self.label(
+                'The stock action is preserved; change the key, label or repeat flag.'
+                if action else
+                'Modifiers plus an XKB key name (G, Left, F5). Media keys such as XF86AudioMute work without a modifier.',
+                'row-desc',
+            ),
             False,
             False,
             0,
         )
+
+        def read():
+            return {
+                'mods': [name for name, toggle in toggles.items() if toggle.get_active()],
+                'key': key_entry.get_text().strip(),
+                'command': '' if action else command_entry.get_text().strip(),
+                'action': action,
+                'source': draft.get('source') or '',
+                'description': label_entry.get_text(),
+                'locked': bool(draft.get('locked')),
+                'repeat': repeat.get_active(),
+                'mouse': bool(draft.get('mouse')),
+            }
+
+        return fields, read
+
+    def open_keybind_dialog(self, bind=None):
+        if self.busy or not self.window:
+            return
+        editing = bind is not None
+        dialog = Gtk.Dialog(
+            title='Change keybind' if editing else 'New keybind',
+            transient_for=self.window,
+            modal=True,
+        )
+        dialog.set_default_size(560, -1)
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        save = dialog.add_button('Save changes' if editing else 'Add keybind', Gtk.ResponseType.OK)
+        save.get_style_context().add_class('primary-btn')
+        dialog.set_default_response(Gtk.ResponseType.OK)
+
+        area = dialog.get_content_area()
+        area.set_spacing(12)
+        area.set_margin_start(18)
+        area.set_margin_end(18)
+        area.set_margin_top(12)
+        area.set_margin_bottom(6)
+        fields, read = self.keybind_fields(bind)
+        area.pack_start(fields, False, False, 0)
+        error = self.label('', 'row-desc')
+        area.pack_start(error, False, False, 0)
+        dialog.show_all()
+        error.hide()
+
+        def submit(*_):
+            values = read()
+            if not values['key'] or (not values['command'] and not values['action']):
+                error.set_text('Enter a key and a command first.')
+                error.show()
+                return
+
+            def failed(message):
+                error.set_text(message)
+                error.show()
+                save.set_sensitive(True)
+
+            def done(*_):
+                dialog.destroy()
+                self.finish_keybind()
+
+            save.set_sensitive(False)
+            if editing:
+                task = lambda: keybinds.update(
+                    bind['id'], values['mods'], values['key'], values['command'],
+                    values['description'], values['locked'], values['repeat'],
+                    values['action'] or None, values['source'] or None, False, values['mouse'],
+                )
+                message = 'Keybind updated.'
+            else:
+                task = lambda: keybinds.add(
+                    values['mods'], values['key'], values['command'],
+                    values['description'], values['locked'], values['repeat'],
+                    values['action'] or None, values['source'] or None, False, values['mouse'],
+                )
+                message = 'Keybind added.'
+            self.work(task, message, done=done, failed=failed)
+
+        def respond(_, response):
+            if response == Gtk.ResponseType.OK:
+                submit()
+            elif response in (Gtk.ResponseType.CANCEL, Gtk.ResponseType.DELETE_EVENT):
+                dialog.destroy()
+
+        dialog.connect('response', respond)
+
+    def page_keybinds(self):
+        self.heading(
+            'Your keys, your commands.',
+            'Create a shortcut that launches an app or runs a command. Changes reload Hyprland immediately.',
+        )
+        form, inner = self.card(pad=16, spacing=12)
+        inner.pack_start(self.label('New keybind', 'card-title'), False, False, 0)
+        fields, read = self.keybind_fields()
+        inner.pack_start(fields, False, False, 0)
+
+        def add_bind(*_):
+            values = read()
+            if not values['key'] or not values['command']:
+                self.status.set_text('Enter a key and a command first.')
+                return
+            self.work(
+                lambda: keybinds.add(
+                    values['mods'], values['key'], values['command'],
+                    values['description'], False, values['repeat'],
+                ),
+                'Keybind added.',
+                done=lambda *_: self.finish_keybind(),
+            )
+
+        footer = Gtk.Box(spacing=12)
+        footer.pack_end(self.button('Add keybind', add_bind, 'primary-btn'), False, False, 0)
+        inner.pack_start(footer, False, False, 0)
         self.content.pack_start(form, False, False, 0)
 
         self.keybind_custom_card()
@@ -1235,6 +1337,14 @@ class Settings(Gtk.Application):
         for bind in binds:
             blob.pack_start(self.divider(), False, False, 0)
             controls = []
+            if bind.get('disabled'):
+                disabled_badge = Gtk.Label(label='disabled')
+                disabled_badge.get_style_context().add_class('badge-pill')
+                controls.append(disabled_badge)
+            elif bind.get('action'):
+                action_badge = Gtk.Label(label='stock action')
+                action_badge.get_style_context().add_class('badge-pill')
+                controls.append(action_badge)
             if bind['repeat']:
                 repeat_badge = Gtk.Label(label='repeat')
                 repeat_badge.get_style_context().add_class('badge-pill')
@@ -1247,13 +1357,19 @@ class Settings(Gtk.Application):
                     done=lambda *_: self.finish_keybind(),
                 )
 
-            remove = self.button('×', remove_item, 'icon-btn')
-            remove.set_tooltip_text('Remove keybind')
-            controls.append(remove)
+            change = self.button('Change', lambda _, item=dict(bind): self.open_keybind_dialog(item), 'pill-btn')
+            change.set_tooltip_text('Change keybind')
+            controls.append(change)
+            delete = self.button('Delete', remove_item, 'pill-btn')
+            delete.set_tooltip_text('Delete keybind')
+            controls.append(delete)
+            description = bind['description'] or bind['command'] or 'Stock shortcut'
+            if bind.get('disabled'):
+                description = 'Disabled stock shortcut · ' + description
             blob.pack_start(
                 self.setting_row(
                     keybinds.combo(bind),
-                    bind['description'] or bind['command'],
+                    description,
                     None,
                     tuple(controls),
                 ),
@@ -1265,6 +1381,8 @@ class Settings(Gtk.Application):
 
     def keybind_active_card(self):
         active = keybinds.active()
+        custom = {keybinds.combo(bind).casefold(): bind for bind in keybinds.load()}
+        stock = keybinds.stock_binds()
         card, inner = self.card(pad=16, spacing=10)
         head = Gtk.Box(spacing=10)
         head.pack_start(self.label('Active shortcuts', 'card-title'), False, False, 0)
@@ -1292,10 +1410,52 @@ class Settings(Gtk.Application):
             text = self.label(item['description'] or '—', 'row-desc')
             text.set_ellipsize(Pango.EllipsizeMode.END)
             row.pack_start(text, True, True, 0)
+            key = item['combo'].casefold()
+            bind = custom.get(key)
+            source = stock.get(key)
             if item['custom']:
                 tag = Gtk.Label(label='custom')
                 tag.get_style_context().add_class('badge-pill')
                 row.pack_end(tag, False, False, 0)
+            if bind:
+                def delete_custom(_, bind_id=bind['id']):
+                    self.work(
+                        lambda: keybinds.remove(bind_id),
+                        'Keybind removed.',
+                        done=lambda *_: self.finish_keybind(),
+                    )
+
+                delete = self.button('Delete', delete_custom, 'pill-btn')
+                row.pack_end(delete, False, False, 0)
+                change = self.button(
+                    'Change',
+                    lambda _, item=dict(bind): self.open_keybind_dialog(item),
+                    'pill-btn',
+                )
+                row.pack_end(change, False, False, 0)
+            elif source:
+                def disable_stock(_, info=source):
+                    self.work(
+                        lambda: keybinds.add(
+                            info['mods'], info['key'], info['command'], info['description'],
+                            info['locked'], info['repeat'], info['action'] or None, info['combo'], True,
+                            info.get('mouse', False),
+                        ),
+                        'Shortcut disabled.',
+                        done=lambda *_: self.finish_keybind(),
+                    )
+
+                delete = self.button('Delete', disable_stock, 'pill-btn')
+                row.pack_end(delete, False, False, 0)
+                draft = dict(source)
+                draft['source'] = source['combo']
+                draft['description'] = item['description'] or source['description']
+                change = self.button(
+                    'Change',
+                    lambda _, item=draft: self.open_keybind_dialog(item),
+                    'pill-btn',
+                )
+                row.pack_end(change, False, False, 0)
             if item['flags']:
                 flag = Gtk.Label(label=' · '.join(item['flags']))
                 flag.get_style_context().add_class('row-desc')
