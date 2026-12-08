@@ -223,6 +223,7 @@ class Settings(Gtk.Application):
 
         self.show_page(self.page)
         win.show_all()
+        win.fullscreen()
         win.present()
 
     def layout_stamp(self):
