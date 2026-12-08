@@ -39,6 +39,17 @@ def command(args):
     return result.stdout
 
 
+def backlight():
+    """Read the primary backlight with brightnessctl as (device, percent)."""
+    row = command(["brightnessctl", "-m"]).strip().splitlines()
+    if not row:
+        raise ValueError("No backlight device found")
+    fields = row[0].split(",")
+    if len(fields) < 5:
+        raise ValueError("Could not read brightness")
+    return fields[0], max(1, min(100, int(fields[3].rstrip("%"))))
+
+
 class Popup(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="local.minimalhyprland.Popups", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
@@ -48,7 +59,7 @@ class Popup(Gtk.Application):
 
     def activate_command(self, app, invocation):
         mode = invocation.get_arguments()[-1]
-        if mode not in ("volume", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes"):
+        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes"):
             return 2
         if self.window and self.mode == mode:
             self.window.destroy()
@@ -81,7 +92,7 @@ class Popup(Gtk.Application):
         box.set_border_width(20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -213,6 +224,60 @@ class Popup(Gtk.Application):
                 muted[0] = not muted[0]; mute.set_label("Unmute" if muted[0] else "Mute")
         mute.connect("clicked", toggle)
         box.pack_start(mute, False, False, 0)
+
+    def brightness(self, box):
+        device, value = backlight()
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1)
+        scale.set_size_request(280, -1)
+        scale.set_digits(0)
+        scale.set_draw_value(False)
+        scale.set_value(value)
+        hero = Gtk.Box(spacing=18)
+        hero.get_style_context().add_class("volume-hero")
+        emblem = Gtk.DrawingArea(); emblem.set_size_request(96,96)
+        def paint_brightness(widget, cr):
+            import math
+            cr.set_source_rgb(.68,.68,.68)
+            flower(cr,48,48,42,8,scale.get_value()/100*math.pi/2)
+            cr.set_source_rgb(.12,.12,.12)
+            cr.arc(48,48,13,0,math.tau);cr.fill()
+            return False
+        emblem.connect("draw", paint_brightness)
+        hero.pack_start(emblem,False,False,0)
+        readout = Gtk.Label(label=f"{round(scale.get_value())}%")
+        readout.get_style_context().add_class("volume-value")
+        hero.pack_start(readout,True,True,0)
+        box.pack_start(hero,False,False,0)
+        pending = [None]
+
+        def apply():
+            pending[0] = None
+            self.safe(["brightnessctl", "set", f"{round(scale.get_value())}%"])
+            return False
+
+        def changed(widget):
+            readout.set_text(f"{round(scale.get_value())}%"); emblem.queue_draw()
+            if pending[0]:
+                GLib.source_remove(pending[0])
+            pending[0] = GLib.timeout_add(60, apply)
+
+        def cleanup(widget):
+            if pending[0]:
+                GLib.source_remove(pending[0])
+                pending[0] = None
+
+        scale.connect("value-changed", changed)
+        scale.connect("destroy", cleanup)
+        box.pack_start(scale, False, False, 0)
+        presets = Gtk.Box(spacing=6, homogeneous=True)
+        for label, level in [("Dim", 25), ("Normal", 60), ("Bright", 100)]:
+            preset = Gtk.Button(label=label)
+            preset.connect("clicked", lambda _, level=level: scale.set_value(level))
+            presets.pack_start(preset, False, False, 0)
+        box.pack_start(presets, False, False, 0)
+        caption = Gtk.Label(label=device.replace("_", " "), xalign=0)
+        caption.get_style_context().add_class("muted")
+        box.pack_start(caption, False, False, 0)
 
     def power(self, box):
         actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)

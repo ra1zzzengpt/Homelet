@@ -79,7 +79,7 @@ def changes(config, state):
             theme = json.loads(new)
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
                 current[key] = theme[key]
-            for key in ('cpu', 'memory'):
+            for key in ('cpu', 'memory', 'backlight'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
             for key in ('clock#date', 'clock#time'):

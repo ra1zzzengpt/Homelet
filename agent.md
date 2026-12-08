@@ -29,7 +29,7 @@
 | `dots/hyprland/config/hypr/material/widget_audio.py` | Жизненный цикл CAVA, чтение системного аудиовыхода |
 | `dots/hyprland/config/waybar/weather.py` | Погода по существующей конфигурации пользователя |
 | `dots/hyprland/config/waybar/palettes.py` | Цветовые схемы оболочки |
-| `dots/hyprland/config/waybar/popups.py` | Пункт Settings в меню питания |
+| `dots/hyprland/config/waybar/popups.py` | GTK-layer-shell popup-окна Waybar: volume, brightness, календарь, power и др. |
 | `dots/hyprland/material-update.json` | Список файлов для применения в активные дотсы |
 | `dots/hyprland/apply-material.py` | Безопасное применение с резервной копией, сохранением личных настроек и перезапуском renderer |
 | `dots/hyprland/tests/test_widgets.py` | Тесты состояния и геометрии |

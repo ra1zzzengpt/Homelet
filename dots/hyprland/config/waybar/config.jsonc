@@ -68,7 +68,8 @@
   },
   "backlight": {
     "format": " {percent}%",
-    "tooltip-format": "Brightness: {percent}%"
+    "tooltip-format": "Brightness: {percent}% — click for slider",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" brightness"
   },
   "bluetooth": {
     "format": " {status}",

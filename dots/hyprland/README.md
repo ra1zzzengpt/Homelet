@@ -194,6 +194,8 @@ uses the format in `weather.example.json`.
 
 The center keeps `Date · Time · Weather` in the same order, with time in a pill. Click the date for a month calendar.
 Click `VOL` for a compact 0–100% volume slider; right-click still toggles mute.
+Click the brightness percentage for a matching 1–100% slider with Dim/Normal/Bright
+presets, applied live through `brightnessctl`.
 `PWR` opens lock/reboot/power-off buttons, with confirmation for the last two.
 `GH` shows the public contribution calendar for the username in the ignored
 `config/waybar/github.json` file (`{"username": "your-login"}`). Homelet creates
@@ -464,8 +466,8 @@ regular secure lock and a single repeated mask symbol remain available.
 
 SDDM draws alternating geometric mask symbols over its native password input,
 with immediate masking and short entry animations. GTK widgets share quiet
-background shapes in `waybar/material_surface.py`; volume includes a large
-percentage, a rotating flower and a thick slider.
+background shapes in `waybar/material_surface.py`; volume and brightness include
+a large percentage, a rotating flower and a thick slider.
 
 Upstream reference: [Hyprlock renderer](https://github.com/hyprwm/hyprlock/tree/v0.9.7/src/renderer).
 

@@ -77,7 +77,7 @@ class MaterialTest(unittest.TestCase):
         colors.write_text('/* selected forest palette */')
         lua=self.release/'hypr/material/colors.lua'
         lua.write_text('-- selected palette')
-        data=json.loads(self.bar.read_text());data['cpu']['on-click']='personal-monitor';data['memory'].pop('on-click',None)
+        data=json.loads(self.bar.read_text());data['cpu']['on-click']='personal-monitor';data['memory'].pop('on-click',None);data['backlight'].pop('on-click',None)
         self.bar.write_text(json.dumps(data))
         self.run_update()
         self.assertEqual(colors.read_text(),'/* selected forest palette */')
@@ -85,6 +85,7 @@ class MaterialTest(unittest.TestCase):
         data=json.loads(self.bar.read_text())
         self.assertEqual(data['cpu']['on-click'],'personal-monitor')
         self.assertTrue(data['memory']['on-click'].endswith(' memory'))
+        self.assertTrue(data['backlight']['on-click'].endswith(' brightness'))
 
     def test_local_edits_block_apply_before_writing(self):
         (self.release/'waybar/style.css').write_text('/* personal custom style */')
