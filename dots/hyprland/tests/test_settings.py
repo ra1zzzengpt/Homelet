@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch,Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'config/hypr/material'))
+import keybinds as kb
 import lock_layout
 import settings_backend as b
 import widget_layout as layouts
@@ -88,5 +89,69 @@ class SettingsTest(unittest.TestCase):
         self.assertIn('("Settings", "settings")',popups)
         self.assertNotIn('("Widgets", "widgets")',popups)
         self.assertNotIn('("Lock editor", "lock-edit")',popups)
+
+    def test_keybind_validation_and_lua_render(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'):
+            for mods,key,command in [([],'G','kitty'),(['SUPER'],'','kitty'),(['SUPER'],'G',''),(['SUPER'],'G H','kitty'),(['SUPER'],'G"; os.exit()','kitty'),(['SUPER'],'G','kitty\nx')]:
+                with self.assertRaises(ValueError):kb.add(mods,key,command)
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+                bind=kb.add(['SHIFT','SUPER'],'G','kitty --title "x"',description='  Terminal  ')
+            self.assertEqual(kb.combo(bind),'SUPER + SHIFT + G')
+            self.assertEqual(bind['mods'],['SUPER','SHIFT'])
+            self.assertEqual(bind['description'],'Terminal')
+            rendered=(self.root/'keybinds.lua').read_text()
+            self.assertIn('hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd("kitty --title \\"x\\""))',rendered)
+            self.assertEqual([item['id'] for item in kb.load()],[bind['id']])
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+                with self.assertRaises(ValueError):kb.add(['SUPER','SHIFT'],'G','other')
+
+    def test_keybind_media_key_without_modifier(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+            bind=kb.add([],'XF86AudioMute','wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle',repeat=True)
+            self.assertEqual(kb.combo(bind),'XF86AudioMute')
+            self.assertTrue(bind['repeat'])
+            self.assertIn('repeating = true',(self.root/'keybinds.lua').read_text())
+
+    def test_keybind_add_rolls_back_when_not_accepted(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'):
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+                kb.add(['SUPER'],'G','kitty')
+            before=(self.root/'keybinds.json').read_bytes()
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=False):
+                with self.assertRaises(ValueError):kb.add(['SUPER'],'H','zen-browser')
+            self.assertEqual((self.root/'keybinds.json').read_bytes(),before)
+            self.assertEqual([item['key'] for item in kb.load()],['G'])
+
+    def test_keybind_remove_restores_on_reload_failure(self):
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'):
+            with patch.object(kb,'_reload'),patch.object(kb,'_present',return_value=True):
+                bind=kb.add(['SUPER'],'G','kitty')
+            with patch.object(kb,'_reload',side_effect=RuntimeError('nope')):
+                with self.assertRaises(RuntimeError):kb.remove(bind['id'])
+            self.assertEqual([item['id'] for item in kb.load()],[bind['id']])
+            with patch.object(kb,'_reload'):
+                kb.remove(bind['id'])
+            self.assertEqual(kb.load(),[])
+            with self.assertRaises(ValueError):kb.remove('missing')
+
+    def test_keybind_source_parser_reads_stock_lua(self):
+        with patch.object(kb,'CONFIG',Path(__file__).resolve().parents[1]/'config'):
+            labels=kb.source_map()
+        self.assertEqual(labels.get('super + q'),'Close window')
+        self.assertEqual(labels.get('super + 1'),'Workspace 1')
+        self.assertEqual(labels.get('super + shift + 1'),'Move to workspace 1')
+        self.assertEqual(labels.get('super + ctrl + right'),'Move window right')
+        self.assertIn('super + t',labels)
+
+    def test_keybind_active_merges_runtime_and_custom(self):
+        runtime=[{'modmask':64,'key':'G','submap':'','repeat':False,'keycode':0}, {'modmask':65,'key':'G','submap':'','repeat':False,'keycode':0}]
+        with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'),patch.object(kb,'_runtime',return_value=runtime):
+            kb.save([{'id':'a','mods':['SUPER'],'key':'G','command':'kitty','description':'Terminal','locked':False,'repeat':False}])
+            rows=kb.active()
+            self.assertEqual([row['combo'] for row in rows],['SUPER + G','SUPER + SHIFT + G'])
+            self.assertTrue(rows[0]['custom'])
+            self.assertEqual(rows[0]['description'],'Terminal')
+            self.assertFalse(rows[1]['custom'])
+            self.assertEqual(kb.display_name({'modmask':68,'key':'','keycode':23}),'SUPER + CTRL + keycode 23')
 
 if __name__=='__main__':unittest.main()

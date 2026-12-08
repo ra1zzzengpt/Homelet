@@ -59,5 +59,6 @@
   "hypr/material/settings.py": null,
   "hypr/material/settings.css": null,
   "hypr/material/settings_backend.py": null,
-  "hypr/material/display_settings.lua": null
+  "hypr/material/display_settings.lua": null,
+  "hypr/material/keybinds.py": null
 }

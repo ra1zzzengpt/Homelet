@@ -1,3 +1,16 @@
 hl.bind("SUPER + W", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/wallpaper_picker.py"]]))
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py" themes]]))
 hl.bind("SUPER + I", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py"]]))
+
+-- Shortcuts created in Homelet Settings -> Keybinds. Homelet writes this file
+-- in the user's state directory, outside the managed config tree.
+local state = os.getenv("XDG_STATE_HOME")
+if not state or state == "" then
+  state = (os.getenv("HOME") or "") .. "/.local/state"
+end
+local custom = state .. "/homelet/keybinds.lua"
+local file = io.open(custom, "r")
+if file then
+  file:close()
+  dofile(custom)
+end

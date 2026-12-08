@@ -611,6 +611,7 @@ sidebar navigation:
 | Displays · Desktop widgets | Per-monitor widget overview, quick removal, editor launch and widget gallery |
 | Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
+| Keybinds | Create shortcuts that launch an app or run a command, list your binds and browse every active shortcut |
 | About | Entry points and configuration locations |
 
 Scale overrides are stored in `~/.local/state/homelet/display-scales.conf`.
@@ -626,6 +627,13 @@ Waybar. The current Settings panel supports Homelet's single-bar, JSON-formatted
 `config.jsonc`; custom multi-bar files or added JSONC comments are left untouched
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.
+
+**Keybinds** creates shortcuts without editing the managed configuration. New
+binds are stored in `~/.local/state/homelet/keybinds.json` and rendered to
+`~/.local/state/homelet/keybinds.lua`, which `material/bindings.lua` loads on
+every config parse. Adding or removing a bind reloads Hyprland and rolls the
+change back if Hyprland rejects the combination. The page also lists your custom
+binds and every shortcut Hyprland reports, including the read-only stock ones.
 
 The widget gallery now includes live **Comet**, **Pinwheel** and **Ripple**, plus
 static **Diamond**, **Soft diamond**, **Hexagon**, **Triangle**, **Arch**,

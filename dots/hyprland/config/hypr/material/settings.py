@@ -44,6 +44,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import widgets as widget
 import palettes
+import keybinds
 import wallpaper_library as wallpapers
 
 
@@ -92,6 +93,18 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.rounded(cr, x, y, w, h, size * 0.10)
         cr.stroke()
         widget.rounded(cr, x + size * 0.07, y + size * 0.08, w - size * 0.14, size * 0.10, size * 0.05)
+        cr.fill()
+    elif kind == 'keybinds':
+        w, h = size * 0.78, size * 0.50
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.10)
+        cr.stroke()
+        for ix in range(3):
+            widget.rounded(cr, x + w * (0.13 + ix * 0.20), y + h * 0.24, w * 0.11, h * 0.18, size * 0.02)
+            cr.fill()
+        widget.rounded(cr, x + w * 0.13, y + h * 0.60, w * 0.44, h * 0.16, size * 0.02)
+        cr.fill()
+        widget.rounded(cr, x + w * 0.63, y + h * 0.60, w * 0.24, h * 0.16, size * 0.02)
         cr.fill()
     elif kind == 'about':
         cr.arc(c, c, r * 1.02, 0, math.tau)
@@ -147,6 +160,8 @@ class Settings(Gtk.Application):
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
         self.selected_monitor = {'widgets': None, 'lockscreen': None}
         self.state_stamp = None
+        self.keybind_draft = None
+        self.keybind_query = ''
         self.css = Gtk.CssProvider()
         self.connect('activate', self.activate_window)
 
@@ -335,6 +350,13 @@ class Settings(Gtk.Application):
         bar_btn.connect('clicked', lambda *_: self.show_page('waybar'))
         inner.pack_start(bar_btn, False, False, 0)
         self.navigation['waybar'] = bar_btn
+
+        inner.pack_start(self.divider(margin=6), False, False, 0)
+
+        key_btn, _ = nav_button('keybinds', 'Keybinds', 'keybinds')
+        key_btn.connect('clicked', lambda *_: self.show_page('keybinds'))
+        inner.pack_start(key_btn, False, False, 0)
+        self.navigation['keybinds'] = key_btn
 
         inner.pack_start(self.divider(margin=6), False, False, 0)
 
@@ -1101,6 +1123,194 @@ class Settings(Gtk.Application):
                 controls.append(switch)
                 card.pack_start(self.setting_row(label, None, None, controls), False, False, 0)
             self.content.pack_start(card, False, False, 0)
+
+    def finish_keybind(self):
+        self.keybind_draft = None
+        self.show_page('keybinds')
+
+    def page_keybinds(self):
+        self.heading(
+            'Your keys, your commands.',
+            'Create a shortcut that launches an app or runs a command. Changes reload Hyprland immediately.',
+        )
+        draft = self.keybind_draft or {}
+        form, inner = self.card(pad=16, spacing=12)
+        inner.pack_start(self.label('New keybind', 'card-title'), False, False, 0)
+
+        modifiers = Gtk.Box(spacing=8)
+        modifiers.pack_start(self.label('Modifiers', 'row-title'), False, False, 0)
+        toggles = {}
+        active_mods = set(draft.get('mods') or ['SUPER'])
+        for name in keybinds.MODS:
+            toggle = Gtk.ToggleButton(label=name)
+            toggle.get_style_context().add_class('pill-btn')
+            toggle.set_active(name in active_mods)
+            toggles[name] = toggle
+            modifiers.pack_start(toggle, False, False, 0)
+        modifiers.pack_start(Gtk.Box(), True, True, 0)
+        modifiers.pack_start(self.label('Key', 'row-title'), False, False, 0)
+        key_entry = Gtk.Entry()
+        key_entry.set_width_chars(8)
+        key_entry.set_max_length(24)
+        key_entry.set_placeholder_text('G')
+        key_entry.set_text(draft.get('key') or '')
+        modifiers.pack_start(key_entry, False, False, 0)
+        inner.pack_start(modifiers, False, False, 0)
+
+        command_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        command_box.pack_start(self.label('Command or application', 'row-desc'), False, False, 0)
+        command_entry = Gtk.Entry()
+        command_entry.set_placeholder_text('kitty  ·  zen-browser  ·  wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+')
+        command_entry.set_text(draft.get('command') or '')
+        command_box.pack_start(command_entry, False, False, 0)
+        inner.pack_start(command_box, False, False, 0)
+
+        footer = Gtk.Box(spacing=12)
+        label_entry = Gtk.Entry()
+        label_entry.set_placeholder_text('Label (optional)')
+        label_entry.set_text(draft.get('description') or '')
+        repeat = Gtk.CheckButton(label='Repeat while held')
+        repeat.set_active(bool(draft.get('repeat')))
+        footer.pack_start(label_entry, True, True, 0)
+        footer.pack_start(repeat, False, False, 0)
+
+        def submit(*_):
+            mods = [name for name, toggle in toggles.items() if toggle.get_active()]
+            key = key_entry.get_text()
+            command = command_entry.get_text()
+            self.keybind_draft = {
+                'mods': mods,
+                'key': key,
+                'command': command,
+                'description': label_entry.get_text(),
+                'repeat': repeat.get_active(),
+            }
+            if not key.strip() or not command.strip():
+                self.status.set_text('Enter a key and a command first.')
+                return
+            self.work(
+                lambda: keybinds.add(mods, key, command, label_entry.get_text(), False, repeat.get_active()),
+                'Keybind added.',
+                done=lambda *_: self.finish_keybind(),
+            )
+
+        footer.pack_end(self.button('Add keybind', submit, 'primary-btn'), False, False, 0)
+        inner.pack_start(footer, False, False, 0)
+        inner.pack_start(
+            self.label('Modifiers plus an XKB key name (G, Left, F5). Media keys such as XF86AudioMute work without a modifier.', 'row-desc'),
+            False,
+            False,
+            0,
+        )
+        self.content.pack_start(form, False, False, 0)
+
+        self.keybind_custom_card()
+        self.keybind_active_card()
+
+    def keybind_custom_card(self):
+        binds = keybinds.load()
+        blob = self.blob()
+        badge = Gtk.Label(label=f'{len(binds)} custom' if binds else 'None yet')
+        badge.get_style_context().add_class('badge-pill')
+        blob.pack_start(
+            self.setting_row(
+                'Your keybinds',
+                'Created here and stored outside the managed configuration',
+                'keybinds',
+                (badge,),
+            ),
+            False,
+            False,
+            0,
+        )
+        if not binds:
+            blob.pack_start(self.divider(), False, False, 0)
+            hint = self.label('No custom keybinds yet. Add one above.', 'row-desc')
+            hint.set_margin_start(16)
+            hint.set_margin_end(16)
+            hint.set_margin_top(12)
+            hint.set_margin_bottom(14)
+            blob.pack_start(hint, False, False, 0)
+        for bind in binds:
+            blob.pack_start(self.divider(), False, False, 0)
+            controls = []
+            if bind['repeat']:
+                repeat_badge = Gtk.Label(label='repeat')
+                repeat_badge.get_style_context().add_class('badge-pill')
+                controls.append(repeat_badge)
+
+            def remove_item(_, bind_id=bind['id']):
+                self.work(
+                    lambda: keybinds.remove(bind_id),
+                    'Keybind removed.',
+                    done=lambda *_: self.finish_keybind(),
+                )
+
+            remove = self.button('×', remove_item, 'icon-btn')
+            remove.set_tooltip_text('Remove keybind')
+            controls.append(remove)
+            blob.pack_start(
+                self.setting_row(
+                    keybinds.combo(bind),
+                    bind['description'] or bind['command'],
+                    None,
+                    tuple(controls),
+                ),
+                False,
+                False,
+                0,
+            )
+        self.content.pack_start(blob, False, False, 0)
+
+    def keybind_active_card(self):
+        active = keybinds.active()
+        card, inner = self.card(pad=16, spacing=10)
+        head = Gtk.Box(spacing=10)
+        head.pack_start(self.label('Active shortcuts', 'card-title'), False, False, 0)
+        head.pack_start(Gtk.Box(), True, True, 0)
+        count = Gtk.Label(label=str(len(active)))
+        count.get_style_context().add_class('badge-pill')
+        head.pack_end(count, False, False, 0)
+        inner.pack_start(head, False, False, 0)
+
+        search = Gtk.Entry()
+        search.set_placeholder_text('Filter shortcuts')
+        search.set_text(self.keybind_query)
+        inner.pack_start(search, False, False, 0)
+
+        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        inner.pack_start(rows, False, False, 0)
+        entries = []
+        if not active:
+            rows.pack_start(self.label('No active shortcuts reported by Hyprland.', 'row-desc'), False, False, 0)
+        for item in active:
+            row = Gtk.Box(spacing=10)
+            pill = Gtk.Label(label=item['combo'])
+            pill.get_style_context().add_class('combo-pill')
+            row.pack_start(pill, False, False, 0)
+            text = self.label(item['description'] or '—', 'row-desc')
+            text.set_ellipsize(Pango.EllipsizeMode.END)
+            row.pack_start(text, True, True, 0)
+            if item['custom']:
+                tag = Gtk.Label(label='custom')
+                tag.get_style_context().add_class('badge-pill')
+                row.pack_end(tag, False, False, 0)
+            if item['flags']:
+                flag = Gtk.Label(label=' · '.join(item['flags']))
+                flag.get_style_context().add_class('row-desc')
+                row.pack_end(flag, False, False, 0)
+            rows.pack_start(row, False, False, 0)
+            entries.append((row, (item['combo'] + ' ' + (item['description'] or '')).casefold()))
+
+        def filter_rows(entry):
+            self.keybind_query = entry.get_text()
+            query = self.keybind_query.strip().casefold()
+            for widget, haystack in entries:
+                widget.set_visible(not query or query in haystack)
+
+        search.connect('changed', filter_rows)
+        filter_rows(search)
+        self.content.pack_start(card, False, False, 0)
 
     def page_about(self):
         self.heading('Homelet', 'A personal Material-inspired environment, from the desktop to your watch.')

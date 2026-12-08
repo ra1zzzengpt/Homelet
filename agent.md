@@ -199,9 +199,19 @@ Hyprland; никогда не вводи пароль и не разблокир
 ## Settings и статичные формы
 
 `settings.py` — отдельное GTK Application-окно, не layer-shell popup. Разделы:
-appearance, displays (`displays` / `widgets` / `lockscreen`), waybar, about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
+appearance, displays (`displays` / `widgets` / `lockscreen`), waybar, keybinds,
+about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
 worker (сними значение контрола до запуска потока). `--install-launcher`
 работает без графического интерфейса и создаёт desktop entry текущего пользователя.
+
+`keybinds.py` управляет пользовательскими биндами: пишет
+`~/.local/state/homelet/keybinds.json` и генерирует `keybinds.lua`, который
+загружает `material/bindings.lua` при каждом разборе конфига. Monitor,
+host rules и stock-бинды не переписываются. `add`/`remove` делают
+`hyprctl reload`, проверяют `configerrors` и откатываются к предыдущему
+состоянию, если Hyprland не принял комбинацию. Stock-бинды парсятся только для
+справочного списка; ключ и команда валидируются, в subprocess идёт список
+аргументов.
 
 `display_settings.lua` загружается перед monitor/host rules, копирует исходные
 правила и накладывает только сохранённый scale. `homelet_set_scale` используется
