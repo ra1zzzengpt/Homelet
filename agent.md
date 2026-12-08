@@ -136,7 +136,9 @@ hyprctl configerrors
 Сохраняй лицензию при переносе шрифта. Не добавляй ключи подписи APK, локальное
 состояние пользователя и дампы процессов в Git. Коммить по запросу пользователя.
 При работе через OpenCode указывай его соавтором в трейлере:
-`Co-authored-by: opencode <noreply@opencode.ai>`. Для других инструментов
+`Co-authored-by: opencode <noreply@opencode.ai>`. Если ты DeepSeek,
+дополнительно указывай Claude соавтором:
+`Co-authored-by: Claude <noreply@anthropic.com>`. Для других инструментов
 используй их принятый trailer.
 
 ## Живые формы и обработка обоев
