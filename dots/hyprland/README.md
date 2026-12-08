@@ -222,9 +222,11 @@ An existing Iosevka Nerd Font can also supply the icons. Icons add no background
 
 ### Material motion
 
-Windows ease in from 86% size and ease out to 92%; movement and workspace
-switching use short eased transitions (18% slide for workspaces). Menus and
-notifications animate on entry, and panel buttons smoothly change hover colours.
+Windows ease in from 86% size and ease out to 92%; movement uses short eased
+transitions. A new workspace slides in over the background, while the previous
+workspace is removed immediately so its windows never linger over the next one.
+Menus and notifications animate on entry, and panel buttons smoothly change
+hover colours.
 The active workspace flower rotates into place over 420 ms, with its number
 remaining upright. This one-shot panel animation is defined in `waybar/style.css`.
 Set `fastAnimations` to `false` at the top of `config/hypr/config/settings.lua`

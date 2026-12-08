@@ -35,6 +35,10 @@ if fastAnimations then
   hl.animation({ leaf = "windowsOut", enabled = true, speed = 2.5, bezier = "materialIn", style = "popin 92%" })
   hl.animation({ leaf = "windowsMove", enabled = true, speed = 4.0, bezier = "materialOut" })
   hl.animation({ leaf = "workspaces", enabled = true, speed = 3.5, bezier = "materialOut", style = "slide 18%" })
+  -- Only the incoming workspace slides in. The outgoing workspace is dropped at
+  -- once; otherwise its windows stay rendered for the whole transition and look
+  -- like the old window lagging behind on the new workspace.
+  hl.animation({ leaf = "workspacesOut", enabled = false })
   hl.animation({ leaf = "fade", enabled = true, speed = 2.0, bezier = "materialOut" })
   hl.animation({ leaf = "border", enabled = true, speed = 3.0, bezier = "materialOut" })
   hl.animation({ leaf = "fadeIn", enabled = true, speed = 3.5, bezier = "materialOut" })
