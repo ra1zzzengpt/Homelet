@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import locale
+import math
 import os
 import re
 import subprocess
@@ -37,6 +38,80 @@ def command(args):
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "Command failed")
     return result.stdout
+
+
+def rgb(value):
+    value = value.lstrip("#")
+    return tuple(int(value[index:index + 2], 16) / 255 for index in (0, 2, 4))
+
+
+def rounded_rect(cr, x, y, width, height, radius):
+    cr.new_sub_path()
+    cr.arc(x + width - radius, y + radius, radius, -math.pi / 2, 0)
+    cr.arc(x + width - radius, y + height - radius, radius, 0, math.pi / 2)
+    cr.arc(x + radius, y + height - radius, radius, math.pi / 2, math.pi)
+    cr.arc(x + radius, y + radius, radius, math.pi, math.pi * 1.5)
+    cr.close_path()
+
+
+def draw_power_icon(cr, kind, size, color, background):
+    """Draw the same soft geometric language used by Homelet Settings."""
+    c, r = size / 2, size * 0.34
+    cr.set_line_width(max(1.5, size * 0.085))
+    cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    cr.set_line_join(cairo.LINE_JOIN_ROUND)
+    cr.set_source_rgb(*rgb(color))
+    if kind == "settings":
+        flower(cr, c, c, r * 1.18, 6)
+        cr.set_source_rgb(*rgb(background))
+        cr.arc(c, c, r * 0.30, 0, math.tau)
+        cr.fill()
+    elif kind == "lock":
+        width, height = size * 0.56, size * 0.40
+        x, y = (size - width) / 2, size * 0.44
+        rounded_rect(cr, x, y, width, height, size * 0.10)
+        cr.stroke()
+        cr.arc(c, y, size * 0.17, math.pi, math.tau)
+        cr.stroke()
+        cr.arc(c, y + height * 0.50, size * 0.055, 0, math.tau)
+        cr.fill()
+    elif kind == "reboot":
+        start, end = -math.pi * 0.28, math.pi * 1.24
+        cr.arc(c, c, r, start, end)
+        cr.stroke()
+        x, y = c + r * math.cos(start), c + r * math.sin(start)
+        tangent = start - math.pi / 2
+        for offset in (-0.55, 0.55):
+            cr.move_to(x, y)
+            cr.line_to(x - size * 0.15 * math.cos(tangent + offset),
+                       y - size * 0.15 * math.sin(tangent + offset))
+        cr.stroke()
+    elif kind == "power":
+        cr.arc(c, c, r, -math.pi / 3, math.pi * 4 / 3)
+        cr.stroke()
+        cr.move_to(c, size * 0.16)
+        cr.line_to(c, c + r * 0.18)
+        cr.stroke()
+    elif kind == "cancel":
+        span = size * 0.20
+        cr.move_to(c - span, c - span)
+        cr.line_to(c + span, c + span)
+        cr.move_to(c + span, c - span)
+        cr.line_to(c - span, c + span)
+        cr.stroke()
+
+
+def power_badge(cr, kind, size, colors):
+    """Paint a rounded accent tile and the requested icon inside it."""
+    background, accent = colors[1], colors[3]
+    rounded_rect(cr, 0, 0, size, size, size * 0.34)
+    cr.set_source_rgb(*rgb(background))
+    cr.fill()
+    cr.save()
+    cr.translate(size * 0.16, size * 0.16)
+    draw_power_icon(cr, kind, size * 0.68, accent, background)
+    cr.restore()
+    return False
 
 
 def backlight():
@@ -129,6 +204,25 @@ class Popup(Gtk.Application):
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
             self.status.set_text(str(error))
             return False
+
+    def power_button(self, label, callback, icon):
+        button = Gtk.Button()
+        button.get_style_context().add_class("power-action")
+        button.set_hexpand(True)
+        content = Gtk.Box(spacing=12)
+        art = Gtk.DrawingArea()
+        art.set_size_request(32, 32)
+        art.set_valign(Gtk.Align.CENTER)
+        colors = palettes.PALETTES[palettes.selected()]
+        art.connect(
+            "draw",
+            lambda _area, cr, kind=icon, palette=colors: power_badge(cr, kind, 32, palette),
+        )
+        content.pack_start(art, False, False, 0)
+        content.pack_start(Gtk.Label(label=label, xalign=0), True, True, 0)
+        button.add(content)
+        button.connect("clicked", callback)
+        return button
 
     def cpu(self, box):
         add_stats(box,self.window,'cpu')
@@ -287,10 +381,14 @@ class Popup(Gtk.Application):
         reveal.add(actions)
         box.pack_start(reveal, False, False, 0)
         GLib.idle_add(lambda: reveal.set_reveal_child(True))
+        icons = {"settings": "settings", "lock": "lock", "reboot": "reboot", "poweroff": "power"}
         for label, action in [("Settings", "settings"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
-            button = Gtk.Button(label=label)
-            button.connect("clicked", self.power_action, action, actions)
-            actions.pack_start(button, False, False, 0)
+            button = self.power_button(
+                label,
+                lambda _button, value=action: self.power_action(_button, value, actions),
+                icons[action],
+            )
+            actions.pack_start(button, False, True, 0)
 
     def power_action(self, button, action, actions):
         if action == "settings":
@@ -305,12 +403,14 @@ class Popup(Gtk.Application):
             return
         for child in actions.get_children():
             child.destroy()
-        cancel = Gtk.Button(label="Cancel")
-        cancel.connect("clicked", lambda _: self.window.destroy())
-        confirm = Gtk.Button(label="Confirm " + ("reboot" if action == "reboot" else "power off"))
-        confirm.connect("clicked", self.confirm_power, action, actions)
-        actions.pack_start(cancel, False, False, 0)
-        actions.pack_start(confirm, False, False, 0)
+        cancel = self.power_button("Cancel", lambda _: self.window.destroy(), "cancel")
+        confirm = self.power_button(
+            "Confirm " + ("reboot" if action == "reboot" else "power off"),
+            lambda button: self.confirm_power(button, action, actions),
+            "reboot" if action == "reboot" else "power",
+        )
+        actions.pack_start(cancel, False, True, 0)
+        actions.pack_start(confirm, False, True, 0)
         actions.show_all()
         cancel.grab_focus()
 
