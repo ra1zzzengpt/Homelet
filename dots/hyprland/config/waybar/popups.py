@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Small transient Wayland windows; no process remains after closing them."""
+import calendar as cal
 import datetime as dt
 import json
 import locale
@@ -20,9 +21,11 @@ locale.setlocale(locale.LC_ALL, "C.UTF-8")
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
 gi.require_foreign("cairo")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango, PangoCairo
 from github_activity import load
 from timekeeper import Timekeeper, duration_text
 import server_status
@@ -112,6 +115,225 @@ def power_badge(cr, kind, size, colors):
     draw_power_icon(cr, kind, size * 0.68, accent, background)
     cr.restore()
     return False
+
+
+WEEKDAY_NAMES = [(dt.date(2024, 1, 7) + dt.timedelta(days=index)).strftime("%a") for index in range(7)]
+MONTH_NAMES = [dt.date(2024, month, 1).strftime("%B") for month in range(1, 13)]
+
+
+def calendar_grid(year, month):
+    """Return six Sunday-first weeks covering the requested month."""
+    first = dt.date(year, month, 1)
+    start = first - dt.timedelta(days=(first.weekday() + 1) % 7)
+    return [[start + dt.timedelta(days=row * 7 + col) for col in range(7)] for row in range(6)]
+
+
+def shift_month(year, month, delta):
+    index = year * 12 + month - 1 + delta
+    year, month = divmod(index, 12)
+    return year, month + 1
+
+
+class MaterialCalendar(Gtk.DrawingArea):
+    """A compact Material calendar that keeps every label on the same baseline."""
+    WIDTH, HEIGHT = 440, 332
+    PAD, WEEK_WIDTH = 18, 32
+    HEADER_CY, WEEKDAY_CY, GRID_TOP, ROW_HEIGHT = 34, 70, 88, 38
+    CELL_WIDTH = (WIDTH - PAD * 2 - WEEK_WIDTH) / 7
+
+    def __init__(self, colors):
+        super().__init__()
+        self.colors = colors
+        self.today = dt.date.today()
+        self.selected = self.today
+        self.year, self.month = self.today.year, self.today.month
+        self.dates = calendar_grid(self.year, self.month)
+        self.hover = None
+        self.hits = {}
+        self.set_size_request(self.WIDTH, self.HEIGHT)
+        self.set_can_focus(True)
+        self.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+            | Gdk.EventMask.LEAVE_NOTIFY_MASK
+            | Gdk.EventMask.SCROLL_MASK
+        )
+        self.connect("draw", self.paint)
+        self.connect("button-press-event", self.pressed)
+        self.connect("motion-notify-event", self.motion)
+        self.connect("leave-notify-event", self.leave)
+        self.connect("scroll-event", self.scrolled)
+        self.connect("key-press-event", self.key)
+        self.connect("map", lambda widget: widget.grab_focus())
+
+    def layout(self, cr, value, size, weight=Pango.Weight.NORMAL):
+        layout = PangoCairo.create_layout(cr)
+        description = Pango.FontDescription()
+        description.set_family("Google Sans")
+        description.set_absolute_size(size * Pango.SCALE)
+        description.set_weight(weight)
+        layout.set_font_description(description)
+        layout.set_text(value, -1)
+        return layout
+
+    def text(self, cr, value, x, y, size, color, weight=Pango.Weight.NORMAL, anchor="center"):
+        layout = self.layout(cr, value, size, weight)
+        width, height = layout.get_pixel_size()
+        if anchor == "center":
+            x -= width / 2
+        elif anchor == "right":
+            x -= width
+        cr.move_to(x, y - height / 2)
+        cr.set_source_rgb(*rgb(color))
+        PangoCairo.show_layout(cr, layout)
+        return width
+
+    def measure(self, cr, value, size, weight):
+        return self.layout(cr, value, size, weight).get_pixel_size()[0]
+
+    def chevron(self, cr, x, y, direction, color):
+        cr.set_line_width(2)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.set_source_rgb(*rgb(color))
+        cr.move_to(x - direction * 3, y - 6)
+        cr.line_to(x + direction * 3, y)
+        cr.line_to(x - direction * 3, y + 6)
+        cr.stroke()
+
+    def paint(self, area, cr):
+        surface, raised, accent, text, muted = self.colors[1:6]
+        rounded_rect(cr, 0, 0, self.WIDTH, self.HEIGHT, 18)
+        cr.set_source_rgb(*rgb(raised))
+        cr.fill()
+        self.hits = {}
+
+        month_width = self.text(
+            cr, MONTH_NAMES[self.month - 1], self.PAD + 28, self.HEADER_CY,
+            16, text, Pango.Weight.SEMIBOLD, anchor="left",
+        )
+        self.chevron(cr, self.PAD + 12, self.HEADER_CY, -1, accent)
+        self.chevron(cr, self.PAD + 28 + month_width + 14, self.HEADER_CY, 1, muted)
+        self.hits["month_prev"] = (self.PAD + 1, self.HEADER_CY - 14, 22, 28)
+        self.hits["month_next"] = (self.PAD + 28 + month_width + 2, self.HEADER_CY - 14, 24, 28)
+
+        year = str(self.year)
+        year_width = self.measure(cr, year, 13, Pango.Weight.MEDIUM)
+        group_width = year_width + 48
+        group_x = self.WIDTH - self.PAD - group_width
+        self.chevron(cr, group_x + 8, self.HEADER_CY, -1, muted)
+        self.text(cr, year, group_x + 24, self.HEADER_CY, 13, muted, Pango.Weight.MEDIUM, anchor="left")
+        self.chevron(cr, group_x + group_width - 8, self.HEADER_CY, 1, muted)
+        self.hits["year_prev"] = (group_x - 4, self.HEADER_CY - 14, 24, 28)
+        self.hits["year_next"] = (group_x + group_width - 20, self.HEADER_CY - 14, 24, 28)
+
+        for col, name in enumerate(WEEKDAY_NAMES):
+            x = self.PAD + self.WEEK_WIDTH + col * self.CELL_WIDTH + self.CELL_WIDTH / 2
+            self.text(cr, name, x, self.WEEKDAY_CY, 11, muted, Pango.Weight.MEDIUM)
+
+        self.dates = calendar_grid(self.year, self.month)
+        for row in range(6):
+            y = self.GRID_TOP + row * self.ROW_HEIGHT + self.ROW_HEIGHT / 2
+            self.text(cr, str(self.dates[row][6].isocalendar().week), self.PAD + self.WEEK_WIDTH / 2, y, 10, muted)
+            for col in range(7):
+                date = self.dates[row][col]
+                x = self.PAD + self.WEEK_WIDTH + col * self.CELL_WIDTH + self.CELL_WIDTH / 2
+                current = (date.year, date.month) == (self.year, self.month)
+                selected = date == self.selected
+                if selected:
+                    rounded_rect(cr, x - 20, y - 15, 40, 30, 10)
+                    cr.set_source_rgb(*rgb(accent))
+                    cr.fill()
+                    color = surface
+                else:
+                    if self.hover == (row, col):
+                        rounded_rect(cr, x - 20, y - 15, 40, 30, 10)
+                        cr.set_source_rgba(*rgb(accent), 0.12)
+                        cr.fill()
+                    if date == self.today:
+                        rounded_rect(cr, x - 20, y - 15, 40, 30, 10)
+                        cr.set_source_rgb(*rgb(accent))
+                        cr.set_line_width(1.5)
+                        cr.stroke()
+                    color = text if current else muted
+                weight = Pango.Weight.SEMIBOLD if selected or current else Pango.Weight.NORMAL
+                self.text(cr, str(date.day), x, y, 13, color, weight)
+                self.hits[(row, col)] = (
+                    x - self.CELL_WIDTH / 2, y - self.ROW_HEIGHT / 2,
+                    self.CELL_WIDTH, self.ROW_HEIGHT,
+                )
+        return False
+
+    def choose(self, date):
+        self.selected = date
+        self.year, self.month = date.year, date.month
+        self.queue_draw()
+
+    def shift(self, delta):
+        self.year, self.month = shift_month(self.year, self.month, delta)
+        last = cal.monthrange(self.year, self.month)[1]
+        self.selected = dt.date(self.year, self.month, min(self.selected.day, last))
+        self.queue_draw()
+
+    def pressed(self, area, event):
+        if event.button != 1:
+            return False
+        for key, (x, y, width, height) in self.hits.items():
+            if x <= event.x <= x + width and y <= event.y <= y + height:
+                if key == "month_prev":
+                    self.shift(-1)
+                elif key == "month_next":
+                    self.shift(1)
+                elif key == "year_prev":
+                    self.shift(-12)
+                elif key == "year_next":
+                    self.shift(12)
+                else:
+                    self.choose(self.dates[key[0]][key[1]])
+                return True
+        return False
+
+    def motion(self, area, event):
+        hover = next(
+            (key for key, (x, y, width, height) in self.hits.items()
+             if isinstance(key, tuple) and x <= event.x <= x + width and y <= event.y <= y + height),
+            None,
+        )
+        if hover != self.hover:
+            self.hover = hover
+            self.queue_draw()
+        return False
+
+    def leave(self, area, event):
+        if self.hover is not None:
+            self.hover = None
+            self.queue_draw()
+        return False
+
+    def scrolled(self, area, event):
+        if event.direction == Gdk.ScrollDirection.UP:
+            self.shift(-1)
+            return True
+        if event.direction == Gdk.ScrollDirection.DOWN:
+            self.shift(1)
+            return True
+        return False
+
+    def key(self, area, event):
+        days = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1, Gdk.KEY_Up: -7, Gdk.KEY_Down: 7}
+        if event.keyval in days:
+            self.choose(self.selected + dt.timedelta(days=days[event.keyval]))
+            return True
+        if event.keyval == Gdk.KEY_Page_Up:
+            self.shift(-1)
+            return True
+        if event.keyval == Gdk.KEY_Page_Down:
+            self.shift(1)
+            return True
+        if event.keyval == Gdk.KEY_Home:
+            self.choose(self.today)
+            return True
+        return False
 
 
 def backlight():
@@ -438,10 +660,7 @@ class Popup(Gtk.Application):
         GLib.timeout_add(220, begin)
 
     def calendar(self, box):
-        calendar = Gtk.Calendar()
-        calendar.set_display_options(Gtk.CalendarDisplayOptions.SHOW_HEADING | Gtk.CalendarDisplayOptions.SHOW_DAY_NAMES | Gtk.CalendarDisplayOptions.SHOW_WEEK_NUMBERS)
-        calendar.mark_day(dt.date.today().day)
-        box.pack_start(calendar, False, False, 0)
+        box.pack_start(MaterialCalendar(palettes.PALETTES[palettes.selected()]), False, False, 0)
 
     def clock(self, box):
         keeper = Timekeeper()

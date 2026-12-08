@@ -23,10 +23,6 @@ scale { padding: 12px 0; }
 scale trough { background: #454545; min-height: 28px; border-radius: 14px; }
 scale highlight { background: @primary; border-radius: 14px; }
 scale slider { background: #ececec; min-width: 6px; min-height: 28px; border: 3px solid @surface; border-radius: 5px; }
-calendar { background: @raised; color: @text; border: none; border-radius: 18px; padding: 12px; }
-calendar:selected { background: @primary; color: #2a2a2a; border-radius: 12px; }
-calendar.header { color: @primary; font-weight: bold; border: none; }
-calendar:indeterminate { color: #898989; }
 notebook { background: transparent; }
 notebook header { background: @raised; border-radius: 20px; padding: 4px; }
 notebook tab { padding: 10px 16px; border-radius: 16px; }

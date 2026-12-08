@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import datetime as dt
 import sys
 import unittest
 from pathlib import Path
@@ -51,5 +52,24 @@ class PowerIconTest(unittest.TestCase):
         source=(WAYBAR/'popups.py').read_text()
         self.assertIn('"settings": "settings", "lock": "lock", "reboot": "reboot", "poweroff": "power"',source)
         self.assertIn('def power_button(self, label, callback, icon):',source)
+
+class CalendarTest(unittest.TestCase):
+    def test_sunday_first_grid_covers_whole_month(self):
+        grid=popups.calendar_grid(2026,12)
+        self.assertEqual(len(grid),6)
+        self.assertTrue(all(len(week)==7 for week in grid))
+        self.assertEqual(grid[0][0],dt.date(2026,11,29))
+        self.assertEqual(grid[5][6],dt.date(2027,1,9))
+        self.assertEqual(grid[0][6].isocalendar().week,49)
+
+    def test_month_shift_wraps_years(self):
+        self.assertEqual(popups.shift_month(2026,12,1),(2027,1))
+        self.assertEqual(popups.shift_month(2026,1,-1),(2025,12))
+        self.assertEqual(popups.shift_month(2026,6,-18),(2024,12))
+
+    def test_calendar_is_drawn_on_shared_baselines(self):
+        source=(WAYBAR/'popups.py').read_text()
+        self.assertIn('MaterialCalendar(palettes.PALETTES[palettes.selected()])',source)
+        self.assertNotIn('Gtk.Calendar()',source)
 
 if __name__=='__main__':unittest.main()
