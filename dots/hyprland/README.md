@@ -118,7 +118,8 @@ by the former standalone installer. It uses their saved manifest under
 | Super+arrows | Focus |
 | Super+Ctrl+arrows | Move window |
 | Super+Shift+arrows | Resize window |
-| Super+Ctrl+F / Super+Shift+F | Fullscreen / floating |
+| Super+Ctrl+F / Super+Shift+F | Fullscreen (panel hidden) / maximize (panel stays) |
+| Super+Alt+F | Toggle floating |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window to workspace |
 | Super+left/right mouse drag | Move / resize |
 | Super+Space | Switch US/Russian keyboard layout |

@@ -141,6 +141,9 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(labels.get('super + 1'),'Workspace 1')
         self.assertEqual(labels.get('super + shift + 1'),'Move to workspace 1')
         self.assertEqual(labels.get('super + ctrl + right'),'Move window right')
+        self.assertEqual(labels.get('super + ctrl + f'),'Fullscreen')
+        self.assertEqual(labels.get('super + shift + f'),'Maximize')
+        self.assertEqual(labels.get('super + alt + f'),'Toggle floating')
         self.assertIn('super + t',labels)
 
     def test_keybind_active_merges_runtime_and_custom(self):

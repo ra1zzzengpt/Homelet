@@ -343,6 +343,8 @@ def _action(expr, scalars):
     direction = re.search(r'direction\s*=\s*"([^"]+)"', inner)
     words = {'l': 'left', 'r': 'right', 'u': 'up', 'd': 'down',
              'left': 'left', 'right': 'right', 'up': 'up', 'down': 'down'}
+    if name == 'window.fullscreen' and re.search(r'mode\s*=\s*"maximized"', inner):
+        return 'Maximize'
     if name == 'focus' and workspace:
         return 'Workspace ' + workspace.group(1)
     if name == 'window.move' and workspace:
