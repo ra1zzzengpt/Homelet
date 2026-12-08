@@ -496,8 +496,9 @@ Open **Homelet Settings** (**Super+I** or **Power** menu → **Settings**) → *
 The fullscreen editor shows that monitor's wallpaper. Select **Weather**,
 **Bubble clock**, **Equalizer**, **CPU**, **GPU**, **Memory**, **Storage** or
 **Battery** from the list and click **Add**. Drag a widget to move it; the
-lower-right handle scales it uniformly from 70% to 200% of its base size.
-Screen bounds take priority. Widget backgrounds are transparent; only the
+lower-right handle scales it uniformly from 70% to 200% of its base size. The
+⟲ / ⟳ toolbar buttons (or the `[` / `]` keys) rotate the selected widget in 15°
+steps; the angle is stored with the layout. Screen bounds take priority. Widget backgrounds are transparent; only the
 selected widget has a frame in the editor. Older layouts retain their positions
 and use the new aspect/size limits without being rewritten until Save. **Remove** / Delete removes the selection.
 **Save** commits the layout; **Cancel** / Esc discards changes. Multiple
@@ -646,6 +647,9 @@ key changes, and uses `hl.unbind` before rendering the override. The managed Lua
 files stay untouched, and deleting the override restores the stock shortcut.
 
 The widget gallery now includes live **Comet**, **Pinwheel** and **Ripple**, plus
-static **Diamond**, **Soft diamond**, **Hexagon**, **Triangle**, **Arch**,
-**Starburst** and **Heart**. Static shapes do not start an animation timer. All
-new shapes also work in the lock editor and follow the selected palette.
+the Pixel Material You cookie family — **Cookie 4 / 6 / 7 / 9 / 12**, **Puffy**
+and **Sunny** — which rotate slowly on the desktop. Static **Diamond**,
+**Soft diamond**, **Hexagon**, **Triangle**, **Arch**, **Starburst** and
+**Heart** do not start an animation timer. Every widget can be rotated in the
+editor with the ⟲ / ⟳ buttons or the `[` / `]` keys. All shapes also work in the
+lock editor and follow the selected palette.

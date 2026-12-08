@@ -33,8 +33,10 @@ from widget_audio import Spectrum
 from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
 
-LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation','comet','pinwheel','ripple'}
+LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation','comet','pinwheel','ripple',
+            'cookie4','cookie6','cookie7','cookie9','cookie12','puffy','sunny'}
 STATIC_KINDS={'diamond','soft_diamond','hexagon','triangle','arch','burst','heart'}
+MATERIAL_SHAPES={'cookie4','cookie6','cookie7','cookie9','cookie12','puffy','sunny'}
 
 
 def font_setup():
@@ -53,6 +55,25 @@ def rounded(cr,x,y,w,h,r):
     r=min(r,w/2,h/2);cr.new_sub_path()
     for cx,cy,a in [(x+w-r,y+r,-math.pi/2),(x+w-r,y+h-r,0),(x+r,y+h-r,math.pi/2),(x+r,y+r,math.pi)]:
         cr.arc(cx,cy,r,a,a+math.pi/2)
+    cr.close_path()
+
+
+def rounded_polygon(cr,sides,radius,roundness=.22):
+    """Material You cookie: a regular polygon with softly rounded corners.
+
+    Even-sided cookies sit on a flat edge; odd-sided ones point up. The radius is
+    the distance to a vertex, so every cookie fits the same square.
+    """
+    start=-math.pi/2+(math.pi/sides if sides%2==0 else 0)
+    points=[(radius*math.cos(start+i*math.tau/sides),radius*math.sin(start+i*math.tau/sides)) for i in range(sides)]
+    cr.new_sub_path()
+    for i in range(sides):
+        x,y=points[i];px,py=points[i-1];nx,ny=points[(i+1)%sides]
+        ax,ay=x+(px-x)*roundness,y+(py-y)*roundness
+        bx,by=x+(nx-x)*roundness,y+(ny-y)*roundness
+        if i:cr.line_to(ax,ay)
+        else:cr.move_to(ax,ay)
+        cr.curve_to(x,y,x,y,bx,by)
     cr.close_path()
 
 
@@ -168,10 +189,16 @@ class Surface:
             choices=Gtk.ComboBoxText()
             for kind,(label,_,_) in (layouts.ALL_SPECS if lock else layouts.SPECS).items():choices.append(kind,label)
             choices.set_active(0);toolbar.pack_start(choices,False,False,0)
+            if not lock:
+                for glyph,delta in [('⟲',-15),('⟳',15)]:
+                    rotate=Gtk.Button(label=glyph)
+                    rotate.set_tooltip_text(f'Rotate selected widget {delta:+d}°')
+                    rotate.connect('clicked',lambda _,d=delta:self.rotate(d))
+                    toolbar.pack_start(rotate,False,False,0)
             for label,callback in [('Add',lambda *_:self.add(choices.get_active_id())),
                                    ('Remove',self.remove),('Cancel',lambda *_:app.end_edit(False)),('Save',lambda *_:app.end_edit(True))]:
                 b=Gtk.Button(label=label);b.connect('clicked',callback);toolbar.pack_start(b,False,False,0)
-            hint=Gtk.Label(label='Drag to move · lower-right handle to scale · Delete to remove · Esc to cancel')
+            hint=Gtk.Label(label='Drag to move · lower-right handle to scale · [ / ] rotate · Delete to remove · Esc to cancel')
             hint.set_halign(Gtk.Align.CENTER);hint.set_valign(Gtk.Align.END);hint.set_margin_bottom(24)
             hint.get_style_context().add_class('editor-toolbar');overlay.add_overlay(hint)
         else:
@@ -199,6 +226,12 @@ class Surface:
         self.items[:]=[item for item in self.items if item['id']!=self.selected]
         self.selected=None;self.area.queue_draw();self.app.sync_data()
 
+    def rotate(self,delta):
+        item=next((i for i in self.items if i['id']==self.selected),None)
+        if item is None:return
+        item['rotation']=round((item.get('rotation',0)+delta)%360,1)
+        self.area.queue_draw()
+
     def press(self,area,event):
         if event.button!=1:return False
         self.selected=None
@@ -223,6 +256,8 @@ class Surface:
     def key(self,win,event):
         if event.keyval==Gdk.KEY_Escape:self.app.end_edit(False);return True
         if event.keyval in (Gdk.KEY_Delete,Gdk.KEY_BackSpace):self.remove();return True
+        if event.keyval==Gdk.KEY_bracketleft:self.rotate(-15);return True
+        if event.keyval==Gdk.KEY_bracketright:self.rotate(15);return True
         return False
 
     def ordered_items(self):
@@ -236,14 +271,25 @@ class Surface:
             cr.scale(factor,factor);cr.set_source_surface(self.wallpaper);cr.paint();cr.restore()
             cr.set_source_rgba(0,0,0,.2);cr.paint()
         for item in self.ordered_items():
-            x,y,w,h=self.rect(item);cr.save();cr.rectangle(x,y,w,h);cr.clip()
+            x,y,w,h=self.rect(item)
+            angle=0 if self.lock else math.radians(item.get('rotation',0))
+            cr.save()
+            if angle:
+                cx,cy=x+w/2,y+h/2
+                cr.translate(cx,cy);cr.rotate(angle);cr.translate(-cx,-cy)
+            cr.rectangle(x,y,w,h);cr.clip()
             _,bw,bh=layouts.ALL_SPECS[item['kind']]
             cr.translate(x,y);cr.scale(w/bw,h/bh)
             self.draw_item(cr,bw,bh,item)
             cr.restore()
             if self.editing and item['id']==self.selected:
+                cr.save()
+                if angle:
+                    cx,cy=x+w/2,y+h/2
+                    cr.translate(cx,cy);cr.rotate(angle);cr.translate(-cx,-cy)
                 color(cr,self.app.colors[3]);cr.set_line_width(2);rounded(cr,x+1,y+1,w-2,h-2,28);cr.stroke()
                 rounded(cr,x+w-19,y+h-19,15,15,5);cr.fill()
+                cr.restore()
         return False
 
     def draw_item(self,cr,w,h,item):
@@ -368,6 +414,8 @@ class Surface:
             for i,(x,y) in enumerate(points):
                 cr.save();cr.translate(x,y);cr.rotate(.15*math.sin(phase+i));color(cr,accent if i%2 else fg)
                 sparkle(cr,15+4*math.sin(phase+i));cr.restore()
+        elif kind in MATERIAL_SHAPES:
+            self.draw_material(cr,kind,phase,accent,fg)
         else:
             cr.rotate(phase*.4);color(cr,accent,.5);cr.set_line_width(2)
             cr.save();cr.scale(1,.48);cr.arc(0,0,67,0,math.tau);cr.stroke();cr.restore()
@@ -375,6 +423,29 @@ class Surface:
             color(cr,accent);cr.arc(67*math.cos(phase),32*math.sin(phase),12,0,math.tau);cr.fill()
             color(cr,fg,.7);cr.arc(-67*math.cos(phase),-32*math.sin(phase),6,0,math.tau);cr.fill()
         cr.restore()
+
+    def draw_material(self,cr,kind,phase,accent,fg):
+        """Slowly rotating Pixel Material You shapes."""
+        if kind=='puffy':
+            cr.rotate(phase*.13);color(cr,accent)
+            flower(cr,0,0,68,12,phase*.05)
+            color(cr,fg,.85);cr.arc(0,0,15+2*math.sin(phase),0,math.tau);cr.fill()
+        elif kind=='sunny':
+            cr.rotate(phase*.11);spikes=12
+            color(cr,accent);cr.new_sub_path()
+            for i in range(spikes*2):
+                angle=i*math.tau/(spikes*2);radius=70 if i%2==0 else 53
+                x,y=radius*math.cos(angle),radius*math.sin(angle)
+                if i:cr.line_to(x,y)
+                else:cr.move_to(x,y)
+            cr.close_path();cr.fill()
+            color(cr,fg,.85);cr.arc(0,0,25+2*math.cos(phase),0,math.tau);cr.fill()
+        else:
+            sides={'cookie4':4,'cookie6':6,'cookie7':7,'cookie9':9,'cookie12':12}[kind]
+            roundness={4:.34,6:.27,7:.25,9:.22,12:.18}[sides]
+            cr.rotate(phase*.16);color(cr,accent)
+            rounded_polygon(cr,sides,70,roundness);cr.fill()
+            color(cr,fg,.8);cr.arc(0,0,14+1.5*math.sin(phase),0,math.tau);cr.fill()
 
     def draw_audio(self,cr,w,h):
         text(cr,'Equalizer',18,28,13,self.app.colors[5])

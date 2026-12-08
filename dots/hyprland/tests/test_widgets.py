@@ -43,6 +43,20 @@ class LayoutTest(unittest.TestCase):
                     self.assertLessEqual(result['x']+result['w'],1.000001)
                     self.assertLessEqual(result['y']+result['h'],1.000001)
 
+    def test_rotation_is_normalized_and_persisted(self):
+        self.assertEqual(layout.normalize({'kind':'clock'})['rotation'],0)
+        self.assertAlmostEqual(layout.normalize({'kind':'cookie6','rotation':405})['rotation'],45)
+        self.assertAlmostEqual(layout.normalize({'kind':'cookie6','rotation':-30})['rotation'],330)
+        self.assertIsNone(layout.normalize({'kind':'cookie6','rotation':float('inf')}))
+        fitted=layout.fit(layout.normalize({'kind':'cookie6','rotation':30}),(1920,1280))
+        self.assertAlmostEqual(fitted['rotation'],30)
+        layout.save_monitor('DP-1',[{'kind':'cookie6','rotation':-30}])
+        self.assertAlmostEqual(layout.load()['DP-1'][0]['rotation'],330)
+
+    def test_material_shapes_are_registered(self):
+        for kind in ('cookie4','cookie6','cookie7','cookie9','cookie12','puffy','sunny'):
+            self.assertIn(kind,layout.SPECS)
+
     def test_removal_is_persistent_and_bounded(self):
         layout.save_monitor('DP-1',[{'kind':'clock'}]*40)
         self.assertEqual(len(layout.load()['DP-1']),32)
