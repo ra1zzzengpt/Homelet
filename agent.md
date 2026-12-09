@@ -214,7 +214,7 @@ Hyprland; никогда не вводи пароль и не разблокир
 
 `settings.py` — отдельное GTK Application-окно, не layer-shell popup. Разделы:
 appearance, displays (`displays` / `widgets` / `lockscreen`), waybar, keybinds,
-about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
+system, about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
 worker (сними значение контрола до запуска потока). `--install-launcher`
 работает без графического интерфейса и создаёт desktop entry текущего пользователя.
 
@@ -231,6 +231,13 @@ Stock-бинды парсятся в `stock_binds()`: для `exec_cmd` берё
 override возвращает stock-биндинг. `source`/`action` валидируются, в subprocess
 идёт список
 аргументов.
+
+`system_settings.py` управляет базовыми опциями сессии. Touchpad и motion
+рендерятся в `~/.local/state/homelet/system.lua`, который `settings.lua`
+загружает последним. Таймаут блокировки читается из живого `hypridle.conf` и
+меняется только в listener с `on-timeout = loginctl lock-session`; остальные
+listener и personal-настройки сохраняются. Изменения делают `hyprctl reload` и
+перезапуск Hypridle, а при ошибке конфигурации возвращают все затронутые файлы.
 
 `display_settings.lua` загружается перед monitor/host rules, копирует исходные
 правила и накладывает только сохранённый scale. `homelet_set_scale` используется

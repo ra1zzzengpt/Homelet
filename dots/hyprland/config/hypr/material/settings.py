@@ -45,6 +45,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import widgets as widget
 import palettes
 import keybinds
+import system_settings as system
 import wallpaper_library as wallpapers
 
 
@@ -105,6 +106,16 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.rounded(cr, x + w * 0.13, y + h * 0.60, w * 0.44, h * 0.16, size * 0.02)
         cr.fill()
         widget.rounded(cr, x + w * 0.63, y + h * 0.60, w * 0.24, h * 0.16, size * 0.02)
+        cr.fill()
+    elif kind == 'system':
+        cr.arc(c, c, r * 0.72, 0, math.tau)
+        cr.stroke()
+        for index in range(8):
+            angle = index * math.tau / 8
+            cr.move_to(c + math.cos(angle) * r * 0.78, c + math.sin(angle) * r * 0.78)
+            cr.line_to(c + math.cos(angle) * r * 1.18, c + math.sin(angle) * r * 1.18)
+        cr.stroke()
+        cr.arc(c, c, r * 0.28, 0, math.tau)
         cr.fill()
     elif kind == 'about':
         cr.arc(c, c, r * 1.02, 0, math.tau)
@@ -357,6 +368,11 @@ class Settings(Gtk.Application):
         key_btn.connect('clicked', lambda *_: self.show_page('keybinds'))
         inner.pack_start(key_btn, False, False, 0)
         self.navigation['keybinds'] = key_btn
+
+        system_btn, _ = nav_button('system', 'System', 'system')
+        system_btn.connect('clicked', lambda *_: self.show_page('system'))
+        inner.pack_start(system_btn, False, False, 0)
+        self.navigation['system'] = system_btn
 
         inner.pack_start(self.divider(margin=6), False, False, 0)
 
@@ -1472,6 +1488,101 @@ class Settings(Gtk.Application):
         search.connect('changed', filter_rows)
         filter_rows(search)
         self.content.pack_start(card, False, False, 0)
+
+    def page_system(self):
+        self.heading(
+            'Keep the session comfortable.',
+            'Idle locking, touchpad behaviour and motion. Changes apply immediately and survive restarts.',
+        )
+        values = system.read()
+
+        def commit(patch, message):
+            def task():
+                current = system.read()
+                current.update(patch)
+                return system.apply(current)
+
+            self.work(task, message)
+
+        def toggle_row(inner, title, description, key, icon_kind, message):
+            switch = Gtk.Switch()
+            switch.set_active(bool(values[key]))
+            switch.connect(
+                'notify::active',
+                lambda control, _: commit({key: control.get_active()}, message),
+            )
+            inner.pack_start(self.setting_row(title, description, icon_kind, (switch,)), False, False, 0)
+
+        def card_title(card, text):
+            title = self.label(text, 'card-title')
+            title.set_margin_start(16)
+            title.set_margin_end(16)
+            title.set_margin_top(14)
+            title.set_margin_bottom(2)
+            card.pack_start(title, False, False, 0)
+
+        lock_card = self.blob()
+        card_title(lock_card, 'Idle & lock')
+        lock_card.pack_start(self.divider(), False, False, 0)
+        choices = list(system.LOCK_CHOICES)
+        if values['lock_minutes'] not in choices:
+            choices.append(values['lock_minutes'])
+            choices.sort()
+        lock_combo = Gtk.ComboBoxText()
+        for minutes in choices:
+            lock_combo.append(str(minutes), 'Never' if not minutes else f'{minutes} min')
+        lock_combo.set_active_id(str(values['lock_minutes']))
+        lock_combo.connect(
+            'changed',
+            lambda control: commit(
+                {'lock_minutes': int(control.get_active_id() or 0)}, 'Idle lock updated.'
+            ),
+        )
+        lock_card.pack_start(
+            self.setting_row(
+                'Lock screen after',
+                'Hypridle waits this long before locking. Sleep still locks immediately.',
+                'lockscreen',
+                (lock_combo,),
+            ),
+            False,
+            False,
+            0,
+        )
+        self.content.pack_start(lock_card, False, False, 0)
+
+        touch_card = self.blob()
+        card_title(touch_card, 'Touchpad')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        toggle_row(touch_card, 'Tap to click', 'Tap the pad instead of pressing it.', 'tap_to_click', 'system', 'Touchpad updated.')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        toggle_row(touch_card, 'Natural scrolling', 'Move content in the direction of your fingers.', 'natural_scroll', 'scale', 'Touchpad updated.')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        toggle_row(touch_card, 'Ignore while typing', 'Disable taps while the keyboard is in use.', 'disable_while_typing', 'keybinds', 'Touchpad updated.')
+        self.content.pack_start(touch_card, False, False, 0)
+
+        motion_card = self.blob()
+        card_title(motion_card, 'Motion')
+        motion_card.pack_start(self.divider(), False, False, 0)
+        toggle_row(
+            motion_card,
+            'Reduce motion',
+            'Disable window and workspace transitions.',
+            'animations',
+            'appearance',
+            'Motion updated.',
+        )
+        note = self.label(
+            'Lock timers are written to hypridle.conf; touchpad and motion options are stored in '
+            '~/.local/state/homelet/system.lua.',
+            'row-desc',
+        )
+        note.set_margin_start(16)
+        note.set_margin_end(16)
+        note.set_margin_top(4)
+        note.set_margin_bottom(14)
+        motion_card.pack_start(note, False, False, 0)
+        self.content.pack_start(motion_card, False, False, 0)
 
     def page_about(self):
         self.heading('Homelet', 'A personal Material-inspired environment, from the desktop to your watch.')

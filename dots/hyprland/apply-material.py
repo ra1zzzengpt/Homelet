@@ -79,9 +79,15 @@ def changes(config, state):
             theme = json.loads(new)
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
                 current[key] = theme[key]
-            for key in ('cpu', 'memory', 'backlight'):
+            for key in ('cpu', 'memory', 'backlight', 'hyprland/language'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
+            if 'custom/equalizer' not in current and 'custom/equalizer' in theme:
+                current['custom/equalizer'] = theme['custom/equalizer']
+                right = current.get('modules-right')
+                if isinstance(right, list) and 'custom/equalizer' not in right:
+                    index = right.index('backlight') if 'backlight' in right else len(right)
+                    right.insert(index, 'custom/equalizer')
             for key in ('clock#date', 'clock#time'):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')

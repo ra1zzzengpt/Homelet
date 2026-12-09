@@ -13,10 +13,11 @@ STATE=Path(os.getenv('XDG_STATE_HOME',Path.home()/'.local/state'))/'homelet'
 SECTIONS={'modules-left':'Left','modules-center':'Center','modules-right':'Right','group/workspaces':'Workspaces','group/date-weather':'Date & weather'}
 LABELS={'group/workspaces':'Workspaces','custom/session':'Development session','group/date-weather':'Date & weather',
         'clock#date':'Date','clock#time':'Clock','custom/weather':'Weather','cpu':'CPU','memory':'Memory',
-        'network':'Network','bluetooth':'Bluetooth','pulseaudio':'Volume','backlight':'Brightness','battery':'Battery',
+        'network':'Network','bluetooth':'Bluetooth','pulseaudio':'Volume','custom/equalizer':'Equalizer',
+        'backlight':'Brightness','battery':'Battery',
         'hyprland/language':'Keyboard layout','custom/ssh':'Server','custom/github':'GitHub','custom/notifications':'Notifications','custom/power':'Power menu'}
 DEFAULTS={'modules-left':['group/workspaces','custom/session'],'modules-center':['group/date-weather'],
-          'modules-right':['cpu','memory','network','bluetooth','pulseaudio','backlight','battery','hyprland/language','custom/ssh','custom/github','custom/notifications','custom/power'],
+          'modules-right':['cpu','memory','network','bluetooth','pulseaudio','custom/equalizer','backlight','battery','hyprland/language','custom/ssh','custom/github','custom/notifications','custom/power'],
           'group/workspaces':[f'custom/ws{i}' for i in range(1,10)],'group/date-weather':['clock#date','clock#time','custom/weather']}
 
 

@@ -9,6 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'config/hypr/material'
 import keybinds as kb
 import lock_layout
 import settings_backend as b
+import system_settings as system
 import widget_layout as layouts
 
 class SettingsTest(unittest.TestCase):
@@ -227,5 +228,101 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(rows[0]['description'],'Terminal')
             self.assertFalse(rows[1]['custom'])
             self.assertEqual(kb.display_name({'modmask':68,'key':'','keycode':23}),'SUPER + CTRL + keycode 23')
+
+    def system_paths(self):
+        for module, names in [(system, ('STORE', 'LUA', 'IDLE'))]:
+            for name in names:
+                mock = patch.object(module, name, self.root / 'system' / name.lower())
+                mock.start()
+                self.addCleanup(mock.stop)
+        return system.STORE, system.LUA, system.IDLE
+
+    def test_system_reads_lock_timer_and_defaults(self):
+        store, lua, idle = self.system_paths()
+        idle.parent.mkdir(parents=True)
+        idle.write_text(
+            'general {\n    before_sleep_cmd = loginctl lock-session\n}\n'
+            'listener {\n    timeout = 600\n    on-timeout = loginctl lock-session\n}\n'
+        )
+        values = system.read()
+        self.assertEqual(values['lock_minutes'], 10)
+        self.assertTrue(values['tap_to_click'])
+        self.assertTrue(values['natural_scroll'])
+        self.assertFalse(values['disable_while_typing'])
+        self.assertTrue(values['animations'])
+        store.write_text('{broken')
+        self.assertEqual(system.read()['lock_minutes'], 10)
+
+    def test_system_apply_updates_only_the_lock_listener(self):
+        store, lua, idle = self.system_paths()
+        idle.parent.mkdir(parents=True)
+        idle.write_text(
+            'general {\n    before_sleep_cmd = loginctl lock-session\n}\n'
+            'listener {\n    timeout = 60\n    on-timeout = notify-send hi\n}\n'
+            'listener {\n    timeout = 300\n    on-timeout = loginctl lock-session\n}\n'
+        )
+        with patch.object(system, '_reload') as reload, patch.object(system, '_restart_idle') as restart:
+            values = system.apply({
+                'lock_minutes': 15,
+                'tap_to_click': False,
+                'natural_scroll': False,
+                'disable_while_typing': True,
+                'animations': False,
+            })
+        text = idle.read_text()
+        self.assertIn('timeout = 900', text)
+        self.assertIn('timeout = 60', text)
+        self.assertIn('on-timeout = notify-send hi', text)
+        self.assertEqual(text.count('on-timeout = loginctl lock-session'), 1)
+        rendered = lua.read_text()
+        self.assertIn('tap_to_click = false', rendered)
+        self.assertIn('natural_scroll = false', rendered)
+        self.assertIn('disable_while_typing = true', rendered)
+        self.assertIn('animations = { enabled = false }', rendered)
+        self.assertEqual(values['lock_minutes'], 15)
+        self.assertEqual(reload.call_count, 1)
+        self.assertEqual(restart.call_count, 1)
+        self.assertEqual(system.read()['lock_minutes'], 15)
+
+    def test_system_never_removes_the_lock_listener(self):
+        store, lua, idle = self.system_paths()
+        idle.parent.mkdir(parents=True)
+        idle.write_text(
+            'general {\n    before_sleep_cmd = loginctl lock-session\n}\n'
+            'listener {\n    timeout = 60\n    on-timeout = notify-send hi\n}\n'
+            'listener {\n    timeout = 300\n    on-timeout = loginctl lock-session\n}\n'
+        )
+        with patch.object(system, '_reload'), patch.object(system, '_restart_idle'):
+            system.apply({'lock_minutes': 0})
+        text = idle.read_text()
+        self.assertNotIn('on-timeout = loginctl lock-session', text)
+        self.assertIn('on-timeout = notify-send hi', text)
+        self.assertEqual(system.read()['lock_minutes'], 0)
+
+    def test_system_apply_rolls_back_on_config_error(self):
+        store, lua, idle = self.system_paths()
+        idle.parent.mkdir(parents=True)
+        original = (
+            'general {\n    before_sleep_cmd = loginctl lock-session\n}\n'
+            'listener {\n    timeout = 300\n    on-timeout = loginctl lock-session\n}\n'
+        )
+        idle.write_text(original)
+        with patch.object(system, '_reload', side_effect=RuntimeError('rejected')), patch.object(system, '_restart_idle'):
+            with self.assertRaises(RuntimeError):
+                system.apply({'lock_minutes': 15, 'animations': False})
+        self.assertEqual(idle.read_text(), original)
+        self.assertFalse(store.exists())
+        self.assertFalse(lua.exists())
+
+    def test_waybar_language_and_equalizer_are_registered(self):
+        root = Path(__file__).resolve().parents[1] / 'config/waybar'
+        data = json.loads((root / 'config.jsonc').read_text())
+        self.assertIn('custom/equalizer', data['modules-right'])
+        self.assertIn('on-click', data['hyprland/language'])
+        self.assertIn('custom/equalizer', data)
+        css = (root / 'style.css').read_text()
+        self.assertIn('#backlight:hover', css)
+        self.assertIn('#language:hover', css)
+        self.assertIn('#custom-equalizer', css)
 
 if __name__=='__main__':unittest.main()

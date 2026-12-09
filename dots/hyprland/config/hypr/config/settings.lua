@@ -57,3 +57,15 @@ pcall(require, "material/colors")
 
 hl.layer_rule({ name = "homelet-widgets-stable", match = { namespace = "homelet-desktop-widgets" }, no_anim = true })
 hl.layer_rule({ name = "homelet-widget-editor-motion", match = { namespace = "homelet-widget-editor" }, animation = "fade" })
+
+-- Basic options changed in Homelet Settings -> System. The file lives in the
+-- user's state directory, so managed configuration stays untouched.
+local homelet_state = os.getenv("XDG_STATE_HOME")
+if not homelet_state or homelet_state == "" then
+  homelet_state = (os.getenv("HOME") or "") .. "/.local/state"
+end
+local system_file = io.open(homelet_state .. "/homelet/system.lua", "r")
+if system_file then
+  system_file:close()
+  dofile(homelet_state .. "/homelet/system.lua")
+end

@@ -160,7 +160,8 @@ hyprctl configerrors
 ## Laptop behavior
 
 Touchpad tapping and natural scrolling are enabled; two-finger scrolling uses
-libinput's default. Brightness is bounded above zero. Waybar reads CPU/RAM every
+libinput's default. Change tapping, natural scrolling, typing protection and
+motion later under **Settings → System**. Brightness is bounded above zero. Waybar reads CPU/RAM every
 10 seconds and battery every 60 seconds; battery transitions at 20% and 10%
 produce notifications without another daemon.
 
@@ -196,7 +197,9 @@ uses the format in `weather.example.json`.
 The center keeps `Date · Time · Weather` in the same order, with time in a pill. Click the date for a month calendar.
 Click `VOL` for a compact 0–100% volume slider; right-click still toggles mute.
 Click the brightness percentage for a matching 1–100% slider with Dim/Normal/Bright
-presets, applied live through `brightnessctl`.
+presets, applied live through `brightnessctl`. The language badge (EN/RU) cycles
+every keyboard through the configured layouts on click. A small seven-bar
+equalizer follows the default audio output and rests flat when nothing plays.
 `PWR` opens lock/reboot/power-off buttons, with confirmation for the last two.
 `GH` shows the public contribution calendar for the username in the ignored
 `config/waybar/github.json` file (`{"username": "your-login"}`). Homelet creates
@@ -618,7 +621,14 @@ sidebar navigation:
 | Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
 | Keybinds | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
+| System | Idle lock timeout, touchpad tap/scroll/typing options and reduced motion |
 | About | Entry points and configuration locations |
+
+System changes write `~/.local/state/homelet/system.lua`, which
+`hypr/config/settings.lua` loads after the stock options. The lock timeout is
+edited in the live `hypridle.conf` so personal listeners stay intact; other
+listeners are never rewritten. Every system change reloads Hyprland, restarts
+Hypridle and rolls back both files if Hyprland rejects the result.
 
 Scale overrides are stored in `~/.local/state/homelet/display-scales.conf`.
 `display_settings.lua` overlays scale on the existing monitor rule, preserving

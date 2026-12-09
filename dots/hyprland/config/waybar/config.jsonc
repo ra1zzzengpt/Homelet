@@ -16,6 +16,7 @@
     "network",
     "bluetooth",
     "pulseaudio",
+    "custom/equalizer",
     "backlight",
     "battery",
     "hyprland/language",
@@ -128,7 +129,15 @@
     "format": "{}",
     "format-en": "EN",
     "format-us": "EN",
-    "format-ru": "RU"
+    "format-ru": "RU",
+    "tooltip-format": "Keyboard layout: {long}\nClick to switch",
+    "on-click": "hyprctl switchxkblayout all next"
+  },
+  "custom/equalizer": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/equalizer.py\"",
+    "return-type": "json",
+    "format": "{}",
+    "tooltip": false
   },
   "clock#date": {
     "format": "{:%d %b}",

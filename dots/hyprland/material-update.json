@@ -53,6 +53,7 @@
   "hypr/material/FONT-LICENSE.txt": null,
   "hypr/material/widget_metrics.py": null,
   "waybar/weather.py": "c9d5a326c59bef60d3d65df6ce6aaa18d05b6e207d41c613817d47547719d7b2",
+  "waybar/equalizer.py": null,
   "hypr/material/lock_layout.py": null,
   "hypr/material/lock_widgets.py": null,
   "hypr/material/lock_session.py": null,
@@ -60,5 +61,6 @@
   "hypr/material/settings.css": null,
   "hypr/material/settings_backend.py": null,
   "hypr/material/display_settings.lua": null,
-  "hypr/material/keybinds.py": null
+  "hypr/material/keybinds.py": null,
+  "hypr/material/system_settings.py": null
 }

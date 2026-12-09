@@ -60,9 +60,19 @@ window#waybar { background: transparent; color: @text; }
 #language { color: @muted; font-size: 11px; font-weight: 700; }
 #custom-session { background: @raised; color: @primary; border-radius: 16px 8px 16px 8px; }
 #network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-github:hover,
-#custom-ssh:hover, #custom-notifications:hover, #clock:hover, #custom-session:hover {
+#custom-ssh:hover, #custom-notifications:hover, #clock:hover, #custom-session:hover,
+#backlight:hover, #language:hover {
     background: #3c3c3c;
 }
+#custom-equalizer {
+    color: @primary;
+    padding: 0 4px;
+    margin: 0 1px;
+    border-radius: 16px;
+    font-size: 11px;
+    letter-spacing: -1px;
+}
+#custom-equalizer.idle { color: @muted; }
 #battery { color: @sage; background: #353535; }
 #battery.warning { color: #d4d4d4; background: #3d3d3d; }
 #battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
