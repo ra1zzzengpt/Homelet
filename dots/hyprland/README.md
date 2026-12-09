@@ -299,7 +299,9 @@ ones light, and the active one sits on a light eight-petal shape; occupied works
 uses the Lua focus dispatcher. Super+0 still accesses workspace 10 via keyboard.
 Waybar 0.15's built-in workspace buttons send legacy commands, so this configuration
 uses nine custom buttons updated by a small event listener on the Hyprland IPC
-socket. Status files live in XDG_RUNTIME_DIR; there is no periodic polling.
+socket. Status files live in XDG_RUNTIME_DIR; the listener re-sends the module
+signal every few seconds so a missed update or a Waybar restart cannot leave a
+pill stale.
 
 ### Server status (SSH and agent)
 

@@ -7,7 +7,13 @@ from pathlib import Path
 import signal
 import socket
 import subprocess
+import threading
 import time
+
+# Waybar keeps the pill state in each module. Events push updates immediately,
+# but a missed realtime signal or a Waybar restart would leave a pill stale
+# until the next workspace change, so re-send every module periodically.
+RESYNC_SECONDS = 3
 
 runtime = Path(os.environ['XDG_RUNTIME_DIR'])
 directory = runtime / 'minimal-hyprland'
@@ -23,6 +29,11 @@ def query(name):
     return json.loads(subprocess.check_output(['hyprctl', '-j', name], timeout=3))
 
 
+def notify(number):
+    subprocess.run(['pkill', '-u', str(os.getuid()), f'-RTMIN+{number + 10}', '-x', 'waybar'],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
 def refresh():
     active = query('activeworkspace').get('id')
     occupied = {w['id'] for w in query('workspaces') if w.get('windows', 0) > 0}
@@ -35,8 +46,17 @@ def refresh():
         temp = path.with_suffix('.tmp')
         temp.write_text(content)
         temp.replace(path)
-        subprocess.run(['pkill', '-u', str(os.getuid()), f'-RTMIN+{number + 10}', '-x', 'waybar'],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        notify(number)
+
+
+def resync():
+    while True:
+        time.sleep(RESYNC_SECONDS)
+        for number in range(1, 10):
+            notify(number)
+
+
+threading.Thread(target=resync, daemon=True).start()
 
 
 instance = os.environ['HYPRLAND_INSTANCE_SIGNATURE']

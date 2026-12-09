@@ -62,5 +62,6 @@
   "hypr/material/settings_backend.py": null,
   "hypr/material/display_settings.lua": null,
   "hypr/material/keybinds.py": null,
-  "hypr/material/system_settings.py": null
+  "hypr/material/system_settings.py": null,
+  "waybar/workspaces.py": "117befa6e661230c179ed28aacee5d6e2ad0031dfed390243f91ec3aa6ce2cc5"
 }
