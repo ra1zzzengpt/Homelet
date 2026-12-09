@@ -145,9 +145,9 @@ hyprctl configerrors
 Шрифт Bubble поставляется с SIL OFL в `hypr/material/FONT-LICENSE.txt`.
 Сохраняй лицензию при переносе шрифта. Не добавляй ключи подписи APK, локальное
 состояние пользователя и дампы процессов в Git. Коммить по запросу пользователя.
-При работе через OpenCode указывай его соавтором в трейлере:
-`Co-authored-by: opencode <noreply@opencode.ai>`. Если ты DeepSeek,
-дополнительно указывай Claude соавтором:
+При работе через OpenCode обязательно указывай его соавтором коммита:
+`Co-authored-by: opencode-agent[bot] <opencode-agent[bot]@users.noreply.github.com>`.
+Если ты DeepSeek, дополнительно указывай Claude соавтором:
 `Co-authored-by: Claude <noreply@anthropic.com>`. Для других инструментов
 используй их принятый trailer.
 
