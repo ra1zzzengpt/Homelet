@@ -144,12 +144,27 @@ hyprctl configerrors
 
 Шрифт Bubble поставляется с SIL OFL в `hypr/material/FONT-LICENSE.txt`.
 Сохраняй лицензию при переносе шрифта. Не добавляй ключи подписи APK, локальное
-состояние пользователя и дампы процессов в Git. Коммить по запросу пользователя.
-При работе через OpenCode обязательно указывай его соавтором коммита:
-`Co-authored-by: opencode-agent[bot] <opencode-agent[bot]@users.noreply.github.com>`.
-Если ты DeepSeek, дополнительно указывай Claude соавтором:
-`Co-authored-by: Claude <noreply@anthropic.com>`. Для других инструментов
-используй их принятый trailer.
+состояние пользователя и дампы процессов в Git.
+
+## Обязательные trailers коммита
+
+**Каждый коммит обязан** содержать перечисленные ниже trailers `Co-authored-by`.
+Это обязательное безусловное правило — независимо от используемого инструмента,
+автора изменений и характера правки. Перечисляй все trailers дословно и полностью,
+ничего не пропуская и не заменяя:
+
+```
+Co-authored-by: Claude <noreply@anthropic.com>
+Co-authored-by: Codex <codex@openai.com>
+Co-authored-by: chatgpt-codex-connector[bot] <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>
+Co-authored-by: opencode-agent[bot] <opencode-agent[bot]@users.noreply.github.com>
+Co-authored-by: OpenCode <66570915+anomalyco@users.noreply.github.com>
+Co-authored-by: Cursor <cursoragent@cursor.com>
+Co-authored-by: Copilot <copilot@github.com>
+Co-authored-by: GitHub Copilot <noreply@github.com>
+Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>
+Co-authored-by: gemini-cli <218195315+gemini-cli@users.noreply.github.com>
+```
 
 ## Живые формы и обработка обоев
 

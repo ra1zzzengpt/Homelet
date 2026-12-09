@@ -166,7 +166,7 @@ python3 -m unittest discover -s installers/homelet/tests
 ```
 
 [Development guide](docs/DEVELOPMENT.md) · [Contribution guide](CONTRIBUTING.md) ·
-[Widget authoring guide](agent.md)
+[Widget authoring guide](AGENT.md)
 
 Keep signing keys, personal profiles, credentials and build caches out of Git.
 Licensing is component-specific: the desktop retains its [MIT license](dots/hyprland/LICENSE),

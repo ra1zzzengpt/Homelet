@@ -548,7 +548,7 @@ user, plus current frequency if available; it is not guaranteed whole-device
 utilization. Dedicated VRAM is shown only when the driver reports it. Missing
 telemetry displays `—`, not a fabricated zero.
 
-Contributor guide for new widget types: [agent.md](../../agent.md).
+Contributor guide for new widget types: [AGENT.md](../../AGENT.md).
 
 ### Live shapes and wallpaper colors
 
