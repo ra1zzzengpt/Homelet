@@ -15,6 +15,7 @@ import os
 import ssl
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib import error, request
 from urllib.parse import urlsplit
@@ -90,6 +91,33 @@ def percent(value):
 
 def default_config_path():
     return Path(__file__).with_name("ssh.json")
+
+
+def cache_path():
+    state = Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return state / "homelet/server-status.json"
+
+
+def save_cache(status):
+    path = cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(
+        {"status": status, "cached": int(time.time())}, ensure_ascii=False, separators=(",", ":")
+    )
+    temp = path.with_suffix(".tmp")
+    temp.write_text(data)
+    os.replace(temp, path)
+
+
+def load_cache():
+    try:
+        data = json.loads(cache_path().read_text())
+    except (OSError, ValueError):
+        return None, None
+    status = data.get("status")
+    if not isinstance(status, dict):
+        return None, None
+    return status, data.get("cached")
 
 
 def _read_token(path):
@@ -453,23 +481,32 @@ def waybar(status, config):
     }
 
 
-def waybar_error(config, message, fallback=None):
+def waybar_error(config, message, fallback=None, cached=None, cached_at=None):
     host = config.get("host") or config.get("agent_url") or "server"
-    configured = bool(config.get("agent_url"))
-    fallback_up = bool(fallback) and "Status:" in fallback and "Status: unreachable" not in fallback
-    lines = [host, str(message)]
-    if fallback:
-        lines.extend(["", fallback])
     if "not configured" in str(message):
         hint = "Run `server_status.py --pair http://server:8787`; see apps/server-agent."
     elif "token" in str(message).lower():
         hint = "Token rejected: re-run --pair or update agent.token."
     else:
         hint = "Check the agent container, firewall and token; re-run --pair."
-    lines.extend(["", hint, "Click for details"])
-    text = "SSH ok" if fallback_up else "SSH ?"
-    css_class = ("warn" if configured else "ok") if fallback_up else "offline"
-    return {"text": text, "tooltip": html.escape("\n".join(lines)), "class": css_class}
+    if cached is not None:
+        # Keep showing the last good numbers instead of switching to a plain
+        # "SSH ok" label; the widget just dims until the agent answers again.
+        when = time.strftime("%H:%M", time.localtime(cached_at)) if cached_at else "?"
+        tooltip = render_text(cached, config, footer=False) + f"\n\nLast update {when} · data may be stale"
+        lines = [str(message), "", hint, "Click for details"]
+        if fallback:
+            lines.extend(["", fallback])
+        return {
+            "text": waybar_text(cached, config),
+            "tooltip": html.escape(tooltip + "\n" + "\n".join(lines)),
+            "class": "offline",
+        }
+    # No data yet: hide the module instead of showing text like "SSH ok".
+    lines = [host, str(message), "", hint, "Click for details"]
+    if fallback:
+        lines.extend(["", fallback])
+    return {"text": "", "tooltip": html.escape("\n".join(lines)), "class": "offline"}
 
 
 def main(argv=None):
@@ -519,7 +556,9 @@ def main(argv=None):
             print(f"Server status: {failure}", file=sys.stderr)
             print(fallback_ssh(config) or "", file=sys.stderr)
             return 1
-        print(json.dumps(waybar_error(config, failure, fallback_ssh(config)), ensure_ascii=False))
+        cached, cached_at = load_cache()
+        print(json.dumps(waybar_error(config, failure, fallback_ssh(config), cached, cached_at),
+                         ensure_ascii=False))
         return 0
 
     if args.raw:
@@ -527,6 +566,7 @@ def main(argv=None):
     elif args.pretty:
         print(render_text(status, config, footer=False))
     else:
+        save_cache(status)
         print(json.dumps(waybar(status, config), ensure_ascii=False))
     return 0
 

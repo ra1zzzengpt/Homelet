@@ -327,11 +327,15 @@ container list. The popup can refresh on demand and lists running, paused and
 stopped containers with image, status, health and Compose project/service.
 
 The agent is polled once per 15-second Waybar interval over authenticated HTTP.
-Data is collected by the agent every three seconds. If the agent is unreachable,
-the widget dims and the popup falls back to the SSH banner check; `fallback` in
-`ssh.json` can disable that. The agent never logs in over SSH and does not
-change the server. `agent_url` accepts HTTP or HTTPS; set `verify_tls` to
-`false` only for a self-signed certificate on a trusted network.
+Data is collected by the agent every three seconds. When the agent is
+unreachable the widget keeps the last good numbers and dims instead of
+switching to a plain label, so the icon summary is never replaced by text; the
+last response is cached in `~/.local/state/homelet/server-status.json` and the
+popup falls back to the SSH banner check (`fallback` in `ssh.json` disables
+that). Before the first successful poll there is nothing to show, so the module
+stays hidden rather than printing `SSH ?`. The agent never logs in over SSH and
+does not change the server. `agent_url` accepts HTTP or HTTPS; set `verify_tls`
+to `false` only for a self-signed certificate on a trusted network.
 
 ### Notification toggle
 

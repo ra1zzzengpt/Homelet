@@ -53,6 +53,7 @@
   "hypr/material/FONT-LICENSE.txt": null,
   "hypr/material/widget_metrics.py": null,
   "waybar/weather.py": "c9d5a326c59bef60d3d65df6ce6aaa18d05b6e207d41c613817d47547719d7b2",
+  "waybar/server_status.py": "299b032e2336e01c4591add804f6ac44f0d462c2be6d97e926d13c142324f189",
   "waybar/equalizer.py": null,
   "hypr/material/lock_layout.py": null,
   "hypr/material/lock_widgets.py": null,
