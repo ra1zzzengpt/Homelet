@@ -1,6 +1,6 @@
-# Homelet Display font
+# Let Display font
 
-Homelet Display is a renamed, modified numeric subset of **Inter**, copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1. It is not Apple's San Francisco font.
+Let Display is a renamed, modified numeric subset of **Inter**, copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1. It is not Apple's San Francisco font.
 
 The full license is bundled in the APK as `res/raw/inter_license.txt` and in the source tree at [inter_license.txt](app/src/main/res/raw/inter_license.txt).
 
@@ -18,7 +18,7 @@ Pixel variant: weight 380, Display optical size 32, height master 400,
 rebuilt from the same Inter source with tools/pixel_font.py.
 The original Stretch variant retains weight 300. Both remain under SIL OFL.
 
-## Pixel 1.2 — Homelet Round
+## Pixel 1.2 — Let Round
 
 Pixel 1.2 uses a renamed numeric subset of open Google Sans Flex, under SIL OFL.
 Source repository: https://github.com/googlefonts/googlesans-flex
@@ -27,17 +27,17 @@ Source file: `documentation/demo-fonts/GoogleSansFlex[GRAD,ROND,opsz,slnt,wdth,w
 SHA256: `4bab8b64b2db6e648359da5bb8c4efed2056465acba7f10e1d0ec6416bc19a82`.
 
 Static axes: wght 650, wdth 90, opsz 144, ROND 100, GRAD 0, slnt 0.
-Modifications: numeric subset, tight vertical metrics, renamed Homelet Round.
+Modifications: numeric subset, tight vertical metrics, renamed Let Round.
 Generator: `tools/pixel_round_font.py`; requires fonttools.
 License included in the APK: [google_sans_license.txt](pixel/src/main/res/raw/google_sans_license.txt).
-This is an independent Homelet watch face, not an official Google Pixel watch face.
+This is an independent Let watch face, not an official Google Pixel watch face.
 
-## Bubble 1.0 — Homelet Bubble
+## Bubble 1.0 — Let Bubble
 
 Bubble uses the same pinned Google Sans Flex source and SIL OFL license listed
 above. Static axes: wght 900, wdth 100, opsz 144, ROND 0, GRAD 0, slnt 0.
 The heavy oval digits and flat terminals follow the shape reference in
 `../../clock.jpg`; individual rotation, overlap and colors are defined in WFF XML.
-Modifications: numeric subset, tight vertical metrics, renamed Homelet Bubble.
+Modifications: numeric subset, tight vertical metrics, renamed Let Bubble.
 Generator: `tools/pixel_round_font.py SOURCE --bubble` (fonttools).
 License bundled with the APK: [google_sans_license.txt](bubble/src/main/res/raw/google_sans_license.txt).

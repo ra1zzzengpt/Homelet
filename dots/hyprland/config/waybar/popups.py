@@ -58,7 +58,7 @@ def rounded_rect(cr, x, y, width, height, radius):
 
 
 def draw_power_icon(cr, kind, size, color, background):
-    """Draw the same soft geometric language used by Homelet Settings."""
+    """Draw the same soft geometric language used by Let Settings."""
     c, r = size / 2, size * 0.34
     cr.set_line_width(max(1.5, size * 0.085))
     cr.set_line_cap(cairo.LINE_CAP_ROUND)
@@ -364,7 +364,7 @@ class Popup(Gtk.Application):
         if self.window:
             self.window.destroy()
         self.mode = mode
-        win = Gtk.ApplicationWindow(application=self, title="Homelet " + mode)
+        win = Gtk.ApplicationWindow(application=self, title="Let " + mode)
         self.window = win
         win.set_decorated(False)
         visual = win.get_screen().get_rgba_visual()

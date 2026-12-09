@@ -6,7 +6,7 @@ labels: ""
 assignees: ""
 ---
 
-**Компонент:** Homelet / Hyprland / DevWidgets / название темы
+**Компонент:** Let / Hyprland / DevWidgets / название темы
 
 **Окружение:** ОС, версии приложения и темы, способ установки
 

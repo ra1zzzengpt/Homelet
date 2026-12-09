@@ -84,9 +84,9 @@ def bar_path():return (CONFIG/'waybar/config.jsonc').resolve()
 
 
 def read_bar():
-    # Homelet ships JSON in a .jsonc file. Refuse custom syntax rather than strip comments.
+    # Let ships JSON in a .jsonc file. Refuse custom syntax rather than strip comments.
     data=json.loads(bar_path().read_text())
-    if not isinstance(data,dict):raise ValueError('Settings supports the Homelet single-bar configuration')
+    if not isinstance(data,dict):raise ValueError('Settings supports the Let single-bar configuration')
     return data
 
 

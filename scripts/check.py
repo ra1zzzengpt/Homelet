@@ -13,7 +13,7 @@ from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'installers'))
-from homelet import core
+from let import core
 
 
 def public_files():
@@ -66,7 +66,7 @@ def main():
             errors.append(f'{path.relative_to(ROOT)}: {error}')
     try:
         artifacts = core.artifact_files(core.COMPONENTS)
-        plan = json.loads((ROOT / 'installers/homelet/example-plan.json').read_text())
+        plan = json.loads((ROOT / 'installers/let/example-plan.json').read_text())
         core.validate_plan(plan)
         dist = ROOT / 'apps/devwidgets/dist'
         for line in (dist / 'SHA256SUMS').read_text().splitlines():
@@ -75,7 +75,7 @@ def main():
                 raise ValueError(f'Checksum mismatch: {name}')
         version = ET.parse(ROOT / 'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get(
             '{http://schemas.android.com/apk/res/android}versionName')
-        if not any(name in (dist / 'SHA256SUMS').read_text() for name in (f'{brand}-{version}{suffix}.apk' for brand in ('Homelet', 'DevWidgets') for suffix in ('', '-standalone'))):
+        if not any(name in (dist / 'SHA256SUMS').read_text() for name in (f'{brand}-{version}{suffix}.apk' for brand in ('Let', 'Homelet', 'DevWidgets') for suffix in ('', '-standalone'))):
             raise ValueError('Current APK is missing from SHA256SUMS')
     except (OSError, ValueError, ET.ParseError) as error:
         errors.append(str(error))

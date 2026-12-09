@@ -30,7 +30,7 @@ for name in glyphs.keys():
 top=round(max(b[3] for b in bounds));bottom=round(min(b[1] for b in bounds));pad=round(font['head'].unitsPerEm*.025)
 font['hhea'].ascent=top+pad;font['hhea'].descent=bottom-pad;font['hhea'].lineGap=0
 os2=font['OS/2'];os2.sTypoAscender=top+pad;os2.sTypoDescender=bottom-pad;os2.sTypoLineGap=0;os2.usWinAscent=top+pad;os2.usWinDescent=-bottom+pad;os2.fsSelection|=1<<7
-family='Homelet Bubble' if args.bubble else 'Homelet Round'
+family='Let Bubble' if args.bubble else 'Let Round'
 postscript=family.replace(' ','')
 for nameid,value in {1:family,2:'Regular',3:postscript+'-1.0',4:family,6:postscript,16:family,17:'Regular'}.items():
  font['name'].removeNames(nameID=nameid);font['name'].setName(value,nameid,3,1,0x409)

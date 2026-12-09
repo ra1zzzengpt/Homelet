@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/homelet-hero.svg" alt="Homelet — Make yourself at home." width="1200">
+  <img src="docs/assets/let-hero.svg" alt="Let — Make yourself at home." width="1200">
 </p>
 
 <p align="center">
@@ -19,14 +19,14 @@
 
 ## The desktop
 
-Homelet's Hyprland environment takes inspiration from **Pixel Material You**:
+Let's Hyprland environment takes inspiration from **Pixel Material You**:
 soft geometry, readable typography, muted colors and a desktop you can arrange
 yourself. Monochrome is the starting point; Sage, Forest, Ocean, Lavender and
 Sand give the same environment a different mood.
 
 | Make it yours | What you can do |
 | :--- | :--- |
-| **Homelet Settings** | Change display scale, choose colors, place widgets and show, hide or reorder Waybar modules while the desktop is running. |
+| **Let Settings** | Change display scale, choose colors, place widgets and show, hide or reorder Waybar modules while the desktop is running. |
 | **Desktop widgets** | Arrange a Bubble clock, weather, audio visualizer, CPU, GPU, memory, storage and battery widgets per screen. |
 | **Shapes with personality** | Add quiet geometric accents or moving stars, flowers, ribbons, orbits and more. All follow your palette. |
 | **Your lock screen** | Move the clock, labels and password field; add the same widgets in a separate layout. Native Hyprlock handles authentication. |
@@ -34,9 +34,11 @@ Sand give the same environment a different mood.
 | **A coherent shell** | Waybar controls, notifications, window animations, SDDM styling and a staged lock transition complete the environment. |
 
 <details>
-<summary><b>Preview Homelet Settings · Sage</b></summary>
+<summary><b>Preview Let Settings · Sage</b></summary>
 
-![Homelet Settings appearance page in the Sage palette](docs/assets/settings.png)
+Preview captured before the rename; the current Settings window is named Let.
+
+![Settings appearance page in the Sage palette](docs/assets/settings.png)
 
 </details>
 
@@ -57,13 +59,13 @@ whole collection or pick the pieces you want.
 | **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
 | **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
 | **Messaging** | Telegram Desktop and Android themes | [Telegram](themes/telegram/README.md) |
-| **Android widgets** | GitHub activity, server status and a Dev / Life switch | [DevWidgets](apps/devwidgets/README.md) |
-| **Wear OS** | Homelet Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
+| **Android widgets** | GitHub activity, server status and a Dev / Life switch | [Let widgets](apps/devwidgets/README.md) |
+| **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
 | **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
-| **Installation** | Component selection, personal configuration, backups and restoration | [Homelet installer](installers/homelet/README.md) |
+| **Installation** | Component selection, personal configuration, backups and restoration | [Let installer](installers/let/README.md) |
 
 ```text
-homelet/
+Let/
 ├── dots/          Linux desktop and shell configuration
 ├── themes/        Application and website themes
 ├── apps/          Android, Wear OS and developer tools
@@ -91,12 +93,12 @@ The desktop targets **Arch Linux and Hyprland with Lua configuration support**.
 Application themes and companion apps have their own requirements; check their
 component guides before installing.
 
-[Installation, dependencies and rollback →](installers/homelet/README.md)
+[Installation, dependencies and rollback →](installers/let/README.md)
 
 <details>
 <summary><b>Already using these dots?</b></summary>
 
-The focused updater applies desktop changes to an existing Homelet installation
+The focused updater applies desktop changes to an existing Let installation
 and makes a backup. It preserves personal configuration and checks for conflicts.
 
 ```sh
@@ -118,17 +120,21 @@ The system Hyprlock remains available as a fallback.
 
 ## On your phone and watch
 
-**DevWidgets 3.0** brings GitHub activity and server status to your Android home
+The source now uses the **Let** name. Bundled signed APKs are earlier releases
+and still display **Homelet** (or **DevWidgets**); new Let builds require the
+original signing keys. Existing application IDs and user data remain compatible.
+
+**Let widgets** brings GitHub activity and server status to your Android home
 screen. Configure your own account and server in the app, then add the widgets.
 The Dev / Life switch uses Android's Do Not Disturb access.
 
-[Download DevWidgets](apps/devwidgets/dist/DevWidgets-3.0.apk) · [App guide](apps/devwidgets/README.md)
+[Download widgets](apps/devwidgets/dist/Homelet-4.7-standalone.apk) · [App guide](apps/devwidgets/README.md)
 
-**Homelet Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
+**Let Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
 configurable complication slots and outlined shapes in always-on mode. Bubble
 installs as its own application alongside the older Pixel and Stretch variants.
 
-[Download Homelet Bubble](apps/watchface/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/watchface/README.md)
+[Download Let Bubble](apps/watchface/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/watchface/README.md)
 
 <a id="на-часы-wear-installer-2"></a>
 <details>
@@ -145,7 +151,7 @@ installs as its own application alongside the older Pixel and Stretch variants.
 5. Return to the watch's main wireless debugging screen. Set the connection port
    shown beside its IP address — this is different from the pairing port.
 6. Choose **Custom APK → Homelet-Bubble-1.2.apk → Install**.
-7. Add **Homelet Bubble** from the watchface picker, then edit its six complication
+7. Add **Homelet Bubble** (the bundled release) from the watchface picker, then edit its six complication
    slots. You can turn wireless debugging off afterward.
 
 For later updates, check the current IP and connection port. Pairing is usually
@@ -155,14 +161,14 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 
 ## Build, improve, share
 
-Homelet is a personal project under active development. The aim is a useful,
+Let is a personal project under active development. The aim is a useful,
 consistent daily environment; individual components may be at different stages
 of maturity. Component documentation records their requirements and limitations.
 
 ```sh
 python3 scripts/check.py
 python3 scripts/build-themes.py
-python3 -m unittest discover -s installers/homelet/tests
+python3 -m unittest discover -s installers/let/tests
 ```
 
 [Development guide](docs/DEVELOPMENT.md) · [Contribution guide](CONTRIBUTING.md) ·

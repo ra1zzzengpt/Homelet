@@ -103,15 +103,15 @@ def build(source, weight=300, output_root=ROOT):
         os2 = font['OS/2']; os2.sTypoAscender = ascent; os2.sTypoDescender = descent; os2.sTypoLineGap = 0
         os2.usWinAscent = ascent; os2.usWinDescent = -descent; os2.sCapHeight = round(cap * factor)
         os2.fsSelection |= 1 << 7  # use these explicit typographic metrics
-        tag = str(round(factor * 100)); family = 'Homelet Display ' + tag + (f' W{weight}' if weight != 300 else '')
-        for name_id, value in {1:family,2:'Light',3:'HomeletDisplay-'+tag+'-Light-1.0',
-                               4:family+' Light',6:'HomeletDisplay'+tag+'-Light',16:family,17:'Light'}.items():
+        tag = str(round(factor * 100)); family = 'Let Display ' + tag + (f' W{weight}' if weight != 300 else '')
+        for name_id, value in {1:family,2:'Light',3:'LetDisplay-'+tag+'-Light-1.0',
+                               4:family+' Light',6:'LetDisplay'+tag+'-Light',16:family,17:'Light'}.items():
             font['name'].removeNames(nameID=name_id)
             font['name'].setName(value,name_id,3,1,0x409)
         # Deterministic output; do not use the wall-clock build time.
         font.recalcTimestamp = False
         font.save(output_root/'app/src/main/res/font'/('clock_display_'+tag+'.ttf'))
-    print('Built', len(FACTORS), 'Homelet Display height masters')
+    print('Built', len(FACTORS), 'Let Display height masters')
 
 if __name__ == '__main__':
     build(Path(sys.argv[1]))

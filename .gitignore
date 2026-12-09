@@ -20,6 +20,7 @@ Thumbs.db
 /.agents/
 /.codex/
 /.aws/
+/installers/let/local-plan.json
 /installers/homelet/local-plan.json
 .env
 .env.*

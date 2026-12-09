@@ -74,7 +74,7 @@ def changes(config, state):
             # Change geometry and date separators only. Keep every module,
             # handler, personalized tooltip and disabled module in place.
             if old is None:
-                raise RuntimeError(f'Missing {target}; install the dots with Homelet first.')
+                raise RuntimeError(f'Missing {target}; install the dots with Let first.')
             current = json.loads(old)
             theme = json.loads(new)
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):

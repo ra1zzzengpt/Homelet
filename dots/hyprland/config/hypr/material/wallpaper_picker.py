@@ -44,7 +44,7 @@ class Picker(Gtk.Application):
         if self.window:
             self.window.destroy(); return
         self.settings = read_settings(); self.selected = None; self.paths = []; self.index = 0
-        win = Gtk.ApplicationWindow(application=self, title='Homelet wallpaper widget')
+        win = Gtk.ApplicationWindow(application=self, title='Let wallpaper widget')
         self.window = win
         win.set_decorated(False); win.set_resizable(False)
         visual = win.get_screen().get_rgba_visual()

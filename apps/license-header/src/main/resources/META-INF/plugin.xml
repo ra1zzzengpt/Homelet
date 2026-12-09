@@ -2,7 +2,7 @@
   <id>dev.homelet.license-header</id>
   <name>License Header</name>
   <version>1.0.0</version>
-  <vendor url="https://github.com/devnull/Homelet">Homelet</vendor>
+  <vendor url="https://github.com/ra1zzzengpt/Let">Let</vendor>
 
   <description><![CDATA[
     <p>Adds a <b>License Header</b> button to the main toolbar, the editor context menu,

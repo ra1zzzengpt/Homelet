@@ -1,4 +1,4 @@
-"""Homelet staging, backups and installation primitives; no actions run on import."""
+"""Let staging, backups and installation primitives; no actions run on import."""
 from __future__ import annotations
 import configparser
 from datetime import datetime
@@ -292,7 +292,7 @@ def install_browser(browser, profile, tx):
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.install(profile)
     userjs=profile/'user.js';old=userjs.read_text() if userjs.exists() else ''
     begin='// BEGIN HOMELET STYLES';end='// END HOMELET STYLES'
-    if (begin in old)!=(end in old): raise ValueError('Неполный блок Homelet в user.js')
+    if (begin in old)!=(end in old): raise ValueError('Неполный блок Let в user.js')
     old=re.sub(re.escape(begin)+r'.*?'+re.escape(end)+r'\n?', '', old, flags=re.S)
     tx.write(userjs,old.rstrip('\n')+'\n'+begin+'\nuser_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'+end+'\n')
 
@@ -324,7 +324,7 @@ def artifact_files(components):
             import xml.etree.ElementTree as ET
             version=ET.parse(ROOT/'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
             dist=ROOT/'apps/devwidgets/dist'
-            candidates=[dist/f'{brand}-{version}{suffix}.apk' for brand in ('Homelet','DevWidgets') for suffix in ('-standalone','')]
+            candidates=[dist/f'{brand}-{version}{suffix}.apk' for brand in ('Let','Homelet','DevWidgets') for suffix in ('-standalone','')]
             files.append(next((apk for apk in candidates if apk.is_file()),candidates[0]))
     for path in files:
         if not path.is_file(): raise ValueError('Не найден готовый файл: '+str(path))

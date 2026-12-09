@@ -28,7 +28,7 @@ public class SettingsActivity extends Activity {
                 root.setPadding(dp(20)+bars.left,dp(24)+bars.top,dp(20)+bars.right,dp(24)+bars.bottom); return insets;
             });
         }
-        label(root,"Your Homelet",24);
+        label(root,"Your Let",24);
         label(root,"These settings apply to all your widgets. Leave GitHub or server blank to disable that check. Dev / Life works independently.",14);
         UserConfig current = AppSettings.read(this).user;
         EditText username = field(root,"GitHub username",current.username,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,101);

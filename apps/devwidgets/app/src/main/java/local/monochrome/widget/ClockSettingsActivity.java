@@ -13,7 +13,7 @@ public class ClockSettingsActivity extends Activity {
         digital=PixelClockWidget.digital(this,id);shape=state==null?PixelClockWidget.shape(this,id):state.getString("shape");style=state==null?PixelClockWidget.style(this,id):state.getString("style");
         LinearLayout outer=PhotoUi.root(this);ScrollView scroll=new ScrollView(this);outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout root=new LinearLayout(this);root.setOrientation(1);scroll.addView(root);
         PhotoUi.text(this,root,digital?"Stretch clock":"Analog clock",26);
-        PhotoUi.text(this,root,digital?"Homelet Display: light, open numerals and round colon dots. Resize for narrow, tall digits; the strokes keep their fine proportions. No date. Tap to open alarms.":"Pixel-style hands and faces in black, white and gray. Tap the clock to open alarms.",15);
+        PhotoUi.text(this,root,digital?"Let Display: light, open numerals and round colon dots. Resize for narrow, tall digits; the strokes keep their fine proportions. No date. Tap to open alarms.":"Pixel-style hands and faces in black, white and gray. Tap the clock to open alarms.",15);
         preview=getLayoutInflater().inflate(digital?R.layout.ios_clock:R.layout.analog_bloom,root,false);root.addView(preview,new LinearLayout.LayoutParams(-1,PhotoUi.dp(this,260)));
         panel=new CheckBox(this);panel.setText("Show shaped background");panel.setChecked(state==null?PixelClockWidget.prefs(this).getBoolean(id+"panel",false):state.getBoolean("panel"));if(digital)root.addView(panel);
         panel.setOnCheckedChangeListener((b,on)->render());
@@ -22,7 +22,7 @@ public class ClockSettingsActivity extends Activity {
             for(String name:new String[]{"Minimal","Numeral","Outline"}){RadioButton button=new RadioButton(this);button.setId(View.generateViewId());button.setText(name);faces.addView(button);button.setChecked(name.equals(style));button.setOnCheckedChangeListener((b,on)->{if(on){style=name;render();}});}root.addView(faces);
         }
         PhotoUi.text(this,root,"Shape",18);root.addView(new ShapePicker(this,WidgetAppearance.SHAPES,shape,value->{shape=value;if(digital)panel.setChecked(true);render();}));
-        PhotoUi.text(this,root,"You can reopen these settings from Homelet → Widget shapes, or the launcher's widget edit control.",14);
+        PhotoUi.text(this,root,"You can reopen these settings from Let → Widget shapes, or the launcher's widget edit control.",14);
         PhotoUi.button(this,outer,"Save",v->{PixelClockWidget.prefs(this).edit().putString(id+"shape",shape).putString(id+"style",style).putBoolean(id+"panel",panel.isChecked()).apply();PixelClockWidget.render(this,id);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();});
         preview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)render();});preview.post(this::render);
     }

@@ -30,7 +30,7 @@ public class PhotoSettingsActivity extends Activity {
         content.addView(preview,new LinearLayout.LayoutParams(-1,PhotoUi.dp(this,230)));
         addButton("Add photos",v -> {Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);launch(i,PICK);});
         addButton("Import photos from ZIP",v -> launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/x-zip-compressed","application/octet-stream"}).addCategory(Intent.CATEGORY_OPENABLE),IMPORT_ZIP));
-        addButton("Save all originals as ZIP",v -> launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Homelet-photos.zip"),EXPORT));
+        addButton("Save all originals as ZIP",v -> launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Let-photos.zip"),EXPORT));
         PhotoUi.text(this,content,"Shape",18);
         ShapePicker shape=new ShapePicker(this,PhotoRenderer.SHAPES,PhotoStore.prefs(this).getString("shape","Rounded"),name -> {
             PhotoStore.prefs(this).edit().putString("shape",name).apply();updatePreview();PhotoWidget.refresh(this);
@@ -50,7 +50,7 @@ public class PhotoSettingsActivity extends Activity {
         int widgetId=getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
         addButton(widgetId<0?"Add Photos widget":"Done",v -> {
             if(widgetId>=0) {PhotoWidget.refresh(this);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId));finish();}
-            else {AppWidgetManager m=AppWidgetManager.getInstance(this);if(m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else Toast.makeText(this,"Long-press home → Widgets → Homelet",Toast.LENGTH_LONG).show();}
+            else {AppWidgetManager m=AppWidgetManager.getInstance(this);if(m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else Toast.makeText(this,"Long-press home → Widgets → Let",Toast.LENGTH_LONG).show();}
         });
         status=PhotoUi.text(this,content,"",14);album=new LinearLayout(this);album.setOrientation(1);content.addView(album);
         PhotoUi.text(this,content,"Selected images are copied into private storage (up to 100 MB each). ZIP import appends to this album, including photos in folders. Non-images are skipped; up to 100 MB per entry, 512 MB unpacked and 1000 entries per archive. If import stops, successfully added photos remain. Originals stay unchanged. ZIP includes original files, without the widget's crop or filter. Removing a copy here never deletes it from your gallery.",13);

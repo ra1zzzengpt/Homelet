@@ -2,7 +2,7 @@
   <id>dev.homelet.docker-build</id>
   <name>Docker Build</name>
   <version>1.0.0</version>
-  <vendor url="https://github.com/devnull/Homelet">Homelet</vendor>
+  <vendor url="https://github.com/ra1zzzengpt/Let">Let</vendor>
 
   <description><![CDATA[
     <p>Adds a <b>Docker Build</b> button next to the Run and Build controls on the main toolbar.</p>

@@ -41,7 +41,7 @@ final class WeatherData {
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
         HttpURLConnection conn=(HttpURLConnection)new URL(address).openConnection();
         conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","Homelet/4.7");
+        conn.setRequestProperty("User-Agent","Let/4.7");
         try {
             if(conn.getResponseCode()!=200)throw new IOException("Weather service unavailable");
             try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {

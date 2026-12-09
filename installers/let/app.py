@@ -1,4 +1,4 @@
-"""Interactive Homelet setup, review, apply and rollback."""
+"""Interactive Let setup, review, apply and rollback."""
 from __future__ import annotations
 import argparse
 import fcntl
@@ -48,7 +48,7 @@ def choose_profile(browser, previous=''):
     print(f'\nПрофиль {browser}:')
     for index,path in enumerate(found,1):print(f'  {index}. {path}')
     print('  0. Только подготовить архив; подключить профиль позднее')
-    if not found:print('Профилей пока нет. После установки запустите браузер один раз и повторите Homelet для этого компонента.')
+    if not found:print('Профилей пока нет. После установки запустите браузер один раз и повторите Let для этого компонента.')
     while True:
         value=ask('Номер или полный путь из about:support',previous if previous else ('1' if len(found)==1 else '0'))
         if value=='0':return None
@@ -59,7 +59,7 @@ def choose_profile(browser, previous=''):
 
 
 def wizard(saved, config, dots_only=False):
-    print('\nHomelet — тёмные темы и персональные дотсы\n')
+    print('\nLet — тёмные темы и персональные дотсы\n')
     if dots_only:
         components=['dots']
     else:
@@ -146,7 +146,7 @@ def wizard(saved, config, dots_only=False):
 
 
 def review(plan,config,data,state):
-    print('\nПлан Homelet')
+    print('\nПлан Let')
     print('  Компоненты:',', '.join(plan['components']))
     print('  GitHub:',plan['user']['github'] or 'выключен')
     print('  Сервер:',f"{plan['user']['host']}:{plan['user']['port']}" if plan['user']['host'] else 'выключен')
@@ -183,7 +183,7 @@ def check_closed(plan):
     if shutil.which('pgrep'):
         for name in process_names:
             if subprocess.run(['pgrep','-u',str(os.getuid()),'-x',name],stdout=subprocess.DEVNULL).returncode==0:
-                raise RuntimeError(f'Закройте {name} перед изменением его профиля. Затем повторите Homelet.')
+                raise RuntimeError(f'Закройте {name} перед изменением его профиля. Затем повторите Let.')
 
 
 def apply(plan,config,data,state,settings_name='settings.json'):
@@ -207,7 +207,7 @@ def apply(plan,config,data,state,settings_name='settings.json'):
             if profile:
                 core.install_browser(browser,profile,tx)
                 instructions.append(f'{browser}: CSS подключён; запустите браузер и включите встроенную тёмную тему.')
-            else:instructions.append(f'{browser}: архив подготовлен. Запустите браузер один раз, затем повторите Homelet и выберите его профиль.')
+            else:instructions.append(f'{browser}: архив подготовлен. Запустите браузер один раз, затем повторите Let и выберите его профиль.')
         for component,version in plan.get('ide_versions',{}).items():
             if component not in plan['components']:continue
             core.install_ide(component,version,data,tx)
@@ -241,11 +241,11 @@ def apply(plan,config,data,state,settings_name='settings.json'):
         for argv in [['hyprctl','reload'],['makoctl','reload'],['pkill','-USR2','-u',str(os.getuid()),'-x','waybar']]:
             try:core.run(argv,capture_output=True,text=True,timeout=10)
             except (OSError,subprocess.SubprocessError):print('Не удалось выполнить '+ ' '.join(argv)+'. Войдите в сессию заново.')
-    print('\nHomelet: пользовательские файлы установлены.')
+    print('\nLet: пользовательские файлы установлены.')
     print('Готовые файлы:',bundle)
     print('Резервная копия:',tx.backup)
     for instruction in instructions:print(' • '+instruction)
-    print('Откат: python3 homelet.py --restore')
+    print('Откат: python3 let.py --restore')
     if failures:
         with (staging/'NEXT-STEPS.txt').open('a') as f:f.write('\nНе завершено:\n'+'\n'.join(failures)+'\n')
         raise RuntimeError('Пользовательские файлы установлены, но системные шаги не завершены: '+' '.join(failures))
@@ -253,7 +253,7 @@ def apply(plan,config,data,state,settings_name='settings.json'):
 
 
 def main(argv=None, dots_only=False):
-    parser=argparse.ArgumentParser(description='Homelet — пошаговая установка тем и персональных дотсов')
+    parser=argparse.ArgumentParser(description='Let — пошаговая установка тем и персональных дотсов')
     parser.add_argument('--update',action='store_true',help='Применить сохранённые настройки без повторного мастера')
     parser.add_argument('--plan',type=Path,help='Загрузить ранее сохранённый JSON-план вместо мастера')
     parser.add_argument('--dry-run',action='store_true',help='Показать план, ничего не устанавливать')
@@ -282,10 +282,10 @@ def main(argv=None, dots_only=False):
             state.mkdir(parents=True,exist_ok=True,mode=0o700)
             with (state/'installer.lock').open('a') as lock:
                 try:fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:raise RuntimeError('Другой Homelet уже выполняет установку.')
+                except BlockingIOError:raise RuntimeError('Другой Let уже выполняет установку.')
                 core.restore(backup)
             print('Файлы восстановлены. Перезапустите затронутые приложения/сессию.');return
-        if os.geteuid()==0 and not args.dry_run:raise ValueError('Запустите Homelet обычным пользователем, без sudo. Он сам запросит sudo для пакетов.')
+        if os.geteuid()==0 and not args.dry_run:raise ValueError('Запустите Let обычным пользователем, без sudo. Он сам запросит sudo для пакетов.')
         saved={}
         if (state/'settings.json').is_file():saved=json.loads((state/'settings.json').read_text())
         settings_name='dots-settings.json' if dots_only else 'settings.json'
@@ -311,9 +311,9 @@ def main(argv=None, dots_only=False):
         state.mkdir(parents=True,exist_ok=True,mode=0o700)
         with (state/'installer.lock').open('a') as lock:
             try:fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:raise RuntimeError('Другой Homelet уже выполняет установку.')
+            except BlockingIOError:raise RuntimeError('Другой Let уже выполняет установку.')
             apply(plan,config,data,state,settings_name)
     except (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError) as error:
-        parser.exit(1,f'Homelet: {error}\n')
+        parser.exit(1,f'Let: {error}\n')
     except (KeyboardInterrupt,EOFError):
-        parser.exit(130,'\nHomelet отменён.\n')
+        parser.exit(130,'\nLet отменён.\n')

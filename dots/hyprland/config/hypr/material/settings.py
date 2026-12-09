@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Homelet Settings: a standalone window for the running desktop."""
+"""Let Settings: a standalone window for the running desktop."""
 import math
 import os
 from pathlib import Path
@@ -21,7 +21,7 @@ def install_launcher():
         (
             '[Desktop Entry]\n'
             'Type=Application\n'
-            'Name=Homelet Settings\n'
+            'Name=Let Settings\n'
             'Comment=Personalize your desktop, displays and widgets\n'
             'Exec=python3 "' + quoted + '"\n'
             'Icon=preferences-desktop\n'
@@ -190,11 +190,11 @@ class Settings(Gtk.Application):
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
-        win = Gtk.ApplicationWindow(application=self, title='Homelet Settings')
+        win = Gtk.ApplicationWindow(application=self, title='Let Settings')
         self.window = win
         win.set_default_size(1020, 760)
         win.set_size_request(680, 480)
-        header = Gtk.HeaderBar(title='Homelet', subtitle='Settings')
+        header = Gtk.HeaderBar(title='Let', subtitle='Settings')
         header.set_show_close_button(True)
         win.set_titlebar(header)
         win.connect('destroy', lambda *_: setattr(self, 'window', None))
@@ -283,7 +283,7 @@ class Settings(Gtk.Application):
         emblem.connect('draw', draw_emblem)
         header.pack_start(emblem, False, False, 0)
         title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        eyebrow = Gtk.Label(label='HOMELET', xalign=0)
+        eyebrow = Gtk.Label(label='LET', xalign=0)
         eyebrow.get_style_context().add_class('eyebrow')
         title = Gtk.Label(label='Settings', xalign=0)
         title.get_style_context().add_class('sidebar-title')
@@ -1585,7 +1585,7 @@ class Settings(Gtk.Application):
         self.content.pack_start(motion_card, False, False, 0)
 
     def page_about(self):
-        self.heading('Homelet', 'A personal Material-inspired environment, from the desktop to your watch.')
+        self.heading('Let', 'A personal Material-inspired environment, from the desktop to your watch.')
         hero, hero_inner = self.card(pad=18, spacing=12)
         hero_row = Gtk.Box(spacing=16)
         emblem = Gtk.DrawingArea()
@@ -1606,7 +1606,7 @@ class Settings(Gtk.Application):
         hero_row.pack_start(emblem, False, False, 0)
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         info.set_valign(Gtk.Align.CENTER)
-        info.pack_start(self.label('Homelet Desktop', 'card-title'), False, False, 0)
+        info.pack_start(self.label('Let Desktop', 'card-title'), False, False, 0)
         info.pack_start(
             self.label('Settings changes apply immediately and persist across login.', 'row-desc'), False, False, 0
         )

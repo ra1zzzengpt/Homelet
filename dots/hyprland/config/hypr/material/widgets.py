@@ -166,7 +166,7 @@ class Surface:
             for path in (WALLPAPER_STATE/'current.png',DEFAULT_WALLPAPER):
                 try:self.wallpaper=cairo.ImageSurface.create_from_png(str(path));break
                 except (OSError,cairo.Error):pass
-        win=Gtk.Window(title=('Homelet lock editor' if lock else 'Homelet desktop editor') if editing else 'Homelet widgets');self.window=win
+        win=Gtk.Window(title=('Let lock editor' if lock else 'Let desktop editor') if editing else 'Let widgets');self.window=win
         win.set_decorated(False);win.set_app_paintable(True)
         visual=win.get_screen().get_rgba_visual()
         if visual:win.set_visual(visual)
@@ -316,7 +316,7 @@ class Surface:
         cr.save();cr.translate((w-232*factor)/2,(h-256*factor)/2-9);cr.scale(factor,factor)
         for value,(x,y,angle),shade in zip(digits,[(0,0,7),(104,0,7),(0,106,0),(104,106,-7)],[self.app.colors[3],self.app.colors[4],self.app.colors[5],self.app.colors[3]]):
             cr.save();cr.translate(x+64,y+75);cr.rotate(math.radians(angle))
-            cr.select_font_face('Homelet Bubble');cr.set_font_size(172)
+            cr.select_font_face('Let Bubble');cr.set_font_size(172)
             ext=cr.text_extents(value);cr.move_to(-ext.x_bearing-ext.width/2,-ext.y_bearing-ext.height/2)
             cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
         cr.restore()

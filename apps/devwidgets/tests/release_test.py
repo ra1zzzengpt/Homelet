@@ -66,14 +66,15 @@ class ReleaseTest(unittest.TestCase):
             p=folder/name;p.write_bytes(b'fixture');lines.append(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+name+'\n')
         (folder/'SHA256SUMS').write_text(''.join(lines))
 
-    def test_homelet_assets(self):
-        with tempfile.TemporaryDirectory() as temp:
-            folder=Path(temp);lines=[]
-            for name in ('Homelet-4.6-standalone.apk','Homelet-source.zip'):
-                path=folder/name;path.write_bytes(b'homelet fixture')
-                lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+name+'\n')
-            (folder/'SHA256SUMS').write_text(''.join(lines))
-            self.assertEqual(len(release.release_assets(folder)),3)
+    def test_current_and_legacy_assets(self):
+        for brand in ('Let', 'Homelet', 'DevWidgets'):
+            with self.subTest(brand=brand), tempfile.TemporaryDirectory() as temp:
+                folder=Path(temp);lines=[]
+                for name in (f'{brand}-4.7-standalone.apk',f'{brand}-source.zip'):
+                    path=folder/name;path.write_bytes(b'release fixture')
+                    lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+name+'\n')
+                (folder/'SHA256SUMS').write_text(''.join(lines))
+                self.assertEqual(len(release.release_assets(folder)),3)
 
     def test_assets_reject_damage_and_paths(self):
         with tempfile.TemporaryDirectory() as temp:

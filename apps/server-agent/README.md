@@ -1,4 +1,4 @@
-# Homelet server agent
+# Let server agent
 
 Небольшой read-only агент для сервера: отдаёт JSON с CPU, RAM, swap, дисками,
 сетью, температурой, uptime и списком Docker-контейнеров. Нужен для виджета
@@ -80,7 +80,7 @@ python3 ~/.config/waybar/server_status.py --check
 ```
 
 Вместо `token` можно указать `"token_file": "agent.token"` и положить токен в
-этот файл рядом с `ssh.json` (так делают `--pair` и Homelet), либо
+этот файл рядом с `ssh.json` (так делают `--pair` и Let), либо
 `"token_command": "pass show homelet-agent"` или переменную окружения
 `HOMELET_AGENT_TOKEN`. Порядок: `token`, затем `token_file`, затем
 `token_command`, затем переменная окружения. Для файла и `ssh.json` нужны права
@@ -96,7 +96,7 @@ python3 ~/.config/waybar/server_status.py --pretty
 python3 ~/.config/waybar/server_status.py --raw
 ```
 
-Homelet спрашивает URL и токен агента на шаге «Ваши данные» и сам создаёт
+Let спрашивает URL и токен агента на шаге «Ваши данные» и сам создаёт
 `ssh.json` и `agent.token`. Поля можно оставить пустыми, если агент не нужен.
 
 ## Что отдаётся
@@ -170,7 +170,7 @@ chmod 600 secrets/homelet_agent_token
 - Доступ к Docker socket фактически равен root на хосте. Не запускай агент на
   машине, где нельзя доверять этому контейнеру; лучше ограничь порт firewall-ом.
 - Токен хранится в `.env` (или в файле Docker secret) и в
-  `~/.config/waybar/agent.token` открытым текстом. `--pair` и Homelet выставляют
+  `~/.config/waybar/agent.token` открытым текстом. `--pair` и Let выставляют
   права `600`; каталог Waybar должен быть доступен только пользователю. При
   желании `token_command` может брать токен из `pass` или `secret-tool`, не
   сохраняя его на диске в открытом виде.

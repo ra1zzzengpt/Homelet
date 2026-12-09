@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Homelet — personal setup wizard for the themes and dotfiles in this repository."""
+"""Compatibility entry point for the renamed Let installer."""
+import runpy
 from pathlib import Path
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parent / "installers"))
-from homelet.app import main
 
 if __name__ == '__main__':
-    main()
+    runpy.run_path(str(Path(__file__).with_name('let.py')), run_name='__main__')

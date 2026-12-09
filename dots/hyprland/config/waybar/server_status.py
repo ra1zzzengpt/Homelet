@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch Homelet server-agent status and render the Waybar SSH/server module.
+"""Fetch Let server-agent status and render the Waybar SSH/server module.
 
 Run without arguments for Waybar JSON, ``--pretty`` for a terminal summary or
 ``--raw`` for the agent response. The script makes one bounded HTTP request per
@@ -26,7 +26,7 @@ except ImportError:  # pragma: no cover - only when copied without ssh_check.py
     check_ssh = None
 
 TIMEOUT = 3.0
-USER_AGENT = "Homelet-Server-Status/1.0"
+USER_AGENT = "Let-Server-Status/1.0"
 TOKEN_ENV = "HOMELET_AGENT_TOKEN"
 DEFAULT_TOKEN_FILE = "agent.token"
 
@@ -510,7 +510,7 @@ def waybar_error(config, message, fallback=None, cached=None, cached_at=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Show Homelet server-agent metrics in Waybar")
+    parser = argparse.ArgumentParser(description="Show Let server-agent metrics in Waybar")
     parser.add_argument("--config", type=Path, help="Path to ssh.json")
     parser.add_argument("--pretty", action="store_true", help="Print a terminal summary")
     parser.add_argument("--raw", action="store_true", help="Print the raw agent JSON")

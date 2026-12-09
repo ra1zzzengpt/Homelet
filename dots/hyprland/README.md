@@ -1,6 +1,6 @@
-# Homelet Material · Hyprland
+# Let Material · Hyprland
 
-Install with [Homelet](../../installers/homelet/README.md) from the repository root: `bash install.sh`. The wizard generates your GitHub, server, weather, monitor and application settings.
+Install with [Let](../../installers/let/README.md) from the repository root: `bash install.sh`. The wizard generates your GitHub, server, weather, monitor and application settings.
 
 A dark Pixel / Material You inspired desktop: near-black surfaces, neutral grey accents, soft surfaces, flower-shaped active workspaces and original geometric
 wallpaper. The panel stays at the top: workspaces and the development launcher
@@ -26,7 +26,7 @@ python3 dots/hyprland/apply-material.py
 sudo bash dots/hyprland/install-sddm.sh
 ```
 
-Обновление сохраняет ссылки Homelet и персональные JSON, токен сервера,
+Обновление сохраняет ссылки Let и персональные JSON, токен сервера,
 `host.lua`, масштаб экрана, хоткеи, порядок модулей и обработчики кнопок.
 Неизвестные ручные правки в заменяемых файлах останавливают применение
 до записи. Waybar, Mako, Hyprland и открытые Kitty перечитывают конфиги;
@@ -57,7 +57,7 @@ python3 dots/hyprland/apply-material.py --restore /path/printed/after/apply
 
 ```sh
 python3 dots/hyprland/tests/test_material.py
-python3 installers/homelet/tests/test_installer.py
+python3 installers/let/tests/test_installer.py
 python3 scripts/check.py
 fuzzel --check-config --config dots/hyprland/config/fuzzel/fuzzel.ini
 ```
@@ -82,7 +82,7 @@ separately. Bluetooth supports scanning, connect/disconnect and pairing devices
 that do not require PIN entry or numeric confirmation. For those pairing flows,
 use an interactive `bluetoothctl` agent once; subsequent connections use the menu.
 Esc closes a menu without changing a connection. Scans run only on request.
-Homelet lets you select Zen or Firefox and a file manager for the bindings.
+Let lets you select Zen or Firefox and a file manager for the bindings.
 
 ## Installation and recovery
 
@@ -92,20 +92,20 @@ From the repository root:
 bash install.sh
 # Inspect the wizard's plan without applying it:
 bash install.sh --dry-run
-# Undo a Homelet installation:
-python3 homelet.py --restore
+# Undo a Let installation:
+python3 let.py --restore
 ```
 
-Choose the dots component in Homelet. Existing user configs are backed up;
+Choose the dots component in Let. Existing user configs are backed up;
 new links point into a personal release under XDG data, independently of this
 checkout. The wrapper `dots/hyprland/install.sh` opens the same wizard.
 SDDM is optional; its theme does not enable a display manager.
-See the [installer guide](../../installers/homelet/README.md) for packages,
+See the [installer guide](../../installers/let/README.md) for packages,
 profiles, backups and the limits of rollback.
 
 `uninstall.sh` in this folder is only for recovering older installations made
 by the former standalone installer. It uses their saved manifest under
-`~/.local/state/minimal-hyprland`; it is not the Homelet uninstaller.
+`~/.local/state/minimal-hyprland`; it is not the Let uninstaller.
 
 ## Keys
 
@@ -132,7 +132,7 @@ by the former standalone installer. It uses their saved manifest under
 
 Three-finger horizontal swipes switch workspaces. The former Super+Space media
 binding conflicted with layout switching and is omitted. Serpantinum widgets
-are replaced with the Homelet controls.
+are replaced with the Let controls.
 
 ## Editing and displays
 
@@ -142,7 +142,7 @@ hold their normal native configuration files. Edit the installed files in
 `~/.config/` for local tweaks; edit this checkout when developing shared defaults.
 
 `config/hypr/host.lua` is ignored by Git and holds local monitor overrides.
-Homelet can generate it; `config/hypr/host.example.lua` documents the format.
+Let can generate it; `config/hypr/host.example.lua` documents the format.
 Without an override, displays use their preferred mode, automatic placement
 and scale 1. Use `hyprctl monitors` to determine names and modes.
 The panel height is 40 logical pixels, with a 6-pixel top margin; it follows
@@ -177,7 +177,7 @@ sleep and resume only when you are ready to suspend the laptop.
 
 ## Validation
 
-Run `python3 installers/homelet/tests/test_installer.py` from the repository
+Run `python3 installers/let/tests/test_installer.py` from the repository
 root to exercise temporary installs and rollback. With Hyprland installed,
 these tests also validate generated Lua configs. Hardware controls, Wayland
 interaction and sleep/resume need a check in a real desktop session.
@@ -189,7 +189,7 @@ Hover for apparent temperature, wind and the data timestamp. One small Python
 script runs every 30 minutes with a 10-second request timeout, without an API key
 or additional daemon. Offline/unavailable data is shown as `--°C`. Coordinates
 are sent to Open-Meteo. Edit `config/waybar/weather.json` to change the city.
-Homelet asks for the location or disables this module. The ignored local file
+Let asks for the location or disables this module. The ignored local file
 uses the format in `weather.example.json`.
 
 ### Panel popups
@@ -202,7 +202,7 @@ every keyboard through the configured layouts on click. A small seven-bar
 equalizer follows the default audio output and rests flat when nothing plays.
 `PWR` opens lock/reboot/power-off buttons, with confirmation for the last two.
 `GH` shows the public contribution calendar for the username in the ignored
-`config/waybar/github.json` file (`{"username": "your-login"}`). Homelet creates
+`config/waybar/github.json` file (`{"username": "your-login"}`). Let creates
 this file from your input. Grey squares show GitHub's contribution levels.
 
 All popups share one small GTK3 / gtk-layer-shell application using already
@@ -213,14 +213,14 @@ GitHub data is requested directly from the public GitHub contribution page only
 when opened and cached for six hours under `~/.cache/minimal-hyprland`. No token
 or third-party API is used. An old cache can be shown offline. This HTML endpoint
 is not a stable API; a layout change will show an error instead of inventing data.
-An empty username in Homelet disables the GitHub button.
+An empty username in Let disables the GitHub button.
 
 Panel menus, popup labels, calendar names and notifications use English. The
 system tray is intentionally omitted; WIFI, BT, VOL and PWR provide direct controls.
 
 Small Nerd Font symbols identify the right-hand indicators; hover
 for English labels. The panel uses Google Sans when installed, with Noto Sans as a fallback.
-Kitty keeps JetBrains Mono and gains a coordinated, readable ANSI palette. Homelet includes Symbols Nerd Font Mono among the dependencies.
+Kitty keeps JetBrains Mono and gains a coordinated, readable ANSI palette. Let includes Symbols Nerd Font Mono among the dependencies.
 An existing Iosevka Nerd Font can also supply the icons. Icons add no background processes.
 
 ### Material motion
@@ -394,7 +394,7 @@ running afterward. Missing programs or windows produce a notification and stderr
 message; other available applications still start.
 
 CLion/RustRover are discovered from PATH or standard JetBrains Toolbox scripts
-and application directories. Homelet writes the chosen apps and workspaces to
+and application directories. Let writes the chosen apps and workspaces to
 `session.json`; see `session.example.json` for its format. It also keeps the
 selected browser consistent with the Super+F binding.
 
@@ -417,7 +417,7 @@ update without writing. Only the panel files/scripts are changed; Hyprland confi
 does not need new permanent window rules or a reload.
 
 The helper is retained for older copies of the original panel. For a personalized
-Homelet installation, rerun Homelet with the dots component instead; custom
+Let installation, rerun Let with the dots component instead; custom
 profiles may intentionally differ from the legacy update hashes.
 
 Fastfetch устанавливается вместе с дотсами: пакет `fastfetch` и сохранённый
@@ -501,7 +501,7 @@ entry/exit and focus-change fades.
 
 ### Desktop widgets
 
-Open **Homelet Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Desktop widgets** → **Open editor** (or choose a screen).
+Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Desktop widgets** → **Open editor** (or choose a screen).
 The fullscreen editor shows that monitor's wallpaper. Select **Weather**,
 **Bubble clock**, **Equalizer**, **CPU**, **GPU**, **Memory**, **Storage** or
 **Battery** from the list and click **Add**. Drag a widget to move it; the
@@ -526,7 +526,7 @@ and keeps its last reading in memory when offline. Its transparent Serpantinum-i
 layout uses oversized temperature, palette-colored day/night weather symbols,
 city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
 The clock uses the bundled
-Homelet Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
+Let Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
 local system time in 24-hour format. Colors follow the selected shell palette.
 
 Equalizer is an audio **visualizer**, not an audio-effects control. It uses
@@ -579,7 +579,7 @@ renderer; the original file in your wallpaper folder is never overwritten.
 
 ### Lock screen editor
 
-Open **Homelet Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Lock screen** → **Edit lock screen** (or choose a monitor). This is a separate
+Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Lock screen** → **Edit lock screen** (or choose a monitor). This is a separate
 layout from the desktop: drag the clock, date, password field, user/layout label
 and unlock hint, resize them proportionally, and add any existing widget.
 **Save** applies to the next lock; **Cancel / Esc** discards the edit. The password
@@ -613,9 +613,9 @@ once per second, with upstream fade animations. Per-monitor layouts are prepared
 for the connected displays before locking; displays attached during an active
 lock receive their edited layout on the next lock.
 
-### Homelet Settings
+### Let Settings
 
-Open **Super+I**, **power menu → Settings**, or **Homelet Settings** in the app
+Open **Super+I**, **power menu → Settings**, or **Let Settings** in the app
 launcher. It is a standalone GTK window with sections modeled after Serpantinum's
 sidebar navigation:
 
@@ -645,7 +645,7 @@ output rather than only Settings.
 
 Waybar changes preserve module definitions, commands and user values. Every
 change saves a backup in `~/.local/state/homelet/settings-backups` and reloads
-Waybar. The current Settings panel supports Homelet's single-bar, JSON-formatted
+Waybar. The current Settings panel supports Let's single-bar, JSON-formatted
 `config.jsonc`; custom multi-bar files or added JSONC comments are left untouched
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.

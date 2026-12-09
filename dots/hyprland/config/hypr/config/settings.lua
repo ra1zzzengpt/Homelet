@@ -58,7 +58,7 @@ pcall(require, "material/colors")
 hl.layer_rule({ name = "homelet-widgets-stable", match = { namespace = "homelet-desktop-widgets" }, no_anim = true })
 hl.layer_rule({ name = "homelet-widget-editor-motion", match = { namespace = "homelet-widget-editor" }, animation = "fade" })
 
--- Basic options changed in Homelet Settings -> System. The file lives in the
+-- Basic options changed in Let Settings -> System. The file lives in the
 -- user's state directory, so managed configuration stays untouched.
 local homelet_state = os.getenv("XDG_STATE_HOME")
 if not homelet_state or homelet_state == "" then

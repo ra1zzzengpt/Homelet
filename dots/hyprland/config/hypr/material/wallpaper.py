@@ -62,7 +62,7 @@ def main():
 
     def add_monitor(_, monitor):
         win = Gtk.Window()
-        win.set_title('Homelet wallpaper')
+        win.set_title('Let wallpaper')
         win.set_accept_focus(False)
         Layer.init_for_window(win)
         Layer.set_namespace(win, 'homelet-wallpaper')

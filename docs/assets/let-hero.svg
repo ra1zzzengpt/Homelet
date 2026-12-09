@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
-<title id="title">Homelet — Make yourself at home.</title><desc id="desc">A dark Material-inspired composition with sage, lavender and sand geometric shapes.</desc>
+<title id="title">Let — Make yourself at home.</title><desc id="desc">A dark Material-inspired composition with sage, lavender and sand geometric shapes.</desc>
 <defs><clipPath id="frame"><rect width="1200" height="380" rx="32"/></clipPath></defs>
 <g clip-path="url(#frame)"><rect width="1200" height="380" fill="#151b17"/>
 <path d="M700 0h500v380H870c80-120-160-180-170-380" fill="#202c23"/>
 <path d="M0 315c180-90 310 130 580 15s330 100 380 50H0" fill="#1d2620"/>
 <g font-family="Inter,Arial,sans-serif"><text x="64" y="70" fill="#b5d4ad" font-size="13" font-weight="700" letter-spacing="5">A PERSONAL ENVIRONMENT</text>
-<text x="58" y="175" fill="#e1e8dc" font-size="96" font-weight="700" letter-spacing="-5">Homelet</text>
+<text x="58" y="175" fill="#e1e8dc" font-size="128" font-weight="700" letter-spacing="-6">Let</text>
 <text x="64" y="229" fill="#c7d4c2" font-size="28">Make yourself at home.</text>
 <text x="64" y="290" fill="#9aab96" font-size="16">Desktop · Themes · Android · Wear OS</text></g>
 <g transform="translate(855 140) rotate(12)"><path d="M0-85C18-31 31-18 85 0 31 18 18 31 0 85-18 31-31 18-85 0-31-18-18-31 0-85" fill="#b5d4ad"/></g>

@@ -1,6 +1,6 @@
-# Homelet Display font
+# Let Display font
 
-Homelet Display is a renamed, modified numeric subset of **Inter**, copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1. It is not Apple's San Francisco font.
+Let Display is a renamed, modified numeric subset of **Inter**, copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1. It is not Apple's San Francisco font.
 
 The full license is bundled in the APK as `res/raw/inter_license.txt` and in the source tree at [inter_license.txt](src/main/res/raw/inter_license.txt).
 

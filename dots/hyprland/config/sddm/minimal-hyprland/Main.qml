@@ -224,7 +224,7 @@ Rectangle {
         }
         Text {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
-            text: "HOMELET  /  MATERIAL"; color: "#969696"; font.family: root.uiFont; font.pixelSize: 11; font.letterSpacing: 2
+            text: "LET  /  MATERIAL"; color: "#969696"; font.family: root.uiFont; font.pixelSize: 11; font.letterSpacing: 2
         }
     }
 }

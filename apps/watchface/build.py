@@ -43,17 +43,18 @@ def main():
     signing.mkdir(mode=0o700,parents=True,exist_ok=True)
     key=signing/'release.p12'; password=signing/'password.txt'
     if not key.exists():
-        releases = 'Homelet-Bubble-*.apk' if args.variant == 'bubble' else 'Homelet-Stretch-*.apk'
-        if list(dist.glob(releases)) or (args.variant != 'bubble' and list(dist.glob('Homelet-Pixel-*.apk'))):
+        variants = ('Bubble',) if args.variant == 'bubble' else ('Stretch', 'Pixel')
+        if any(list(dist.glob(f'{brand}-{variant}-*.apk'))
+               for brand in ('Let', 'Homelet') for variant in variants):
             raise RuntimeError('Restore the original signing/ directory before updating this APK.')
         password.write_text(secrets.token_urlsafe(32)); password.chmod(0o600)
         run([home/'bin/keytool','-genkeypair','-keystore',key,'-storetype','PKCS12','-alias','homelet',
              '-storepass:env','HOMELET_WATCH_PASSWORD','-keypass:env','HOMELET_WATCH_PASSWORD',
-             '-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Homelet Watch'],
+             '-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Let Watch'],
             env=dict(os.environ,HOMELET_WATCH_PASSWORD=password.read_text()))
         key.chmod(0o600)
     version = ET.parse(app/'AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
-    apk=dist/f'Homelet-{brand}-{version}.apk'
+    apk=dist/f'Let-{brand}-{version}.apk'
     signer=[home/'bin/java','-jar',bt/'lib/apksigner.jar']
     run([*signer,'sign','--ks',key,'--ks-key-alias','homelet','--ks-pass','file:'+str(password),'--out',apk,build/'aligned.apk'])
     run([*signer,'verify','--verbose',apk])

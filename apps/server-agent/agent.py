@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small read-only host metrics agent for the Homelet Waybar server widget.
+"""Small read-only host metrics agent for the Let Waybar server widget.
 
 The agent uses only the Python standard library. It reads host statistics from
 /proc and /sys, and queries the Docker Engine API through the Docker socket.
@@ -482,7 +482,7 @@ def authorized(headers, token):
 
 
 class AgentHandler(BaseHTTPRequestHandler):
-    server_version = "HomeletAgent/" + VERSION
+    server_version = "LetAgent/" + VERSION
     sys_version = ""
 
     def do_GET(self):

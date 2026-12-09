@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-from homelet import core, app
+from let import core, app
 
 
 class InstallerTest(unittest.TestCase):
@@ -24,7 +24,7 @@ class InstallerTest(unittest.TestCase):
         self.root=Path(self.temp.name)
         self.config=self.root/'config';self.data=self.root/'data';self.state=self.root/'state'
         self.config.mkdir();self.state.mkdir()
-        self.plan=json.loads((core.ROOT/'installers/homelet/example-plan.json').read_text())
+        self.plan=json.loads((core.ROOT/'installers/let/example-plan.json').read_text())
         self.plan.update(packages=False,install_apps=False,components=['dots'],profiles={})
         self.plan['user']={'github':'octocat','host':'server.example.org','port':443}
 

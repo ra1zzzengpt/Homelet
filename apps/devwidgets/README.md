@@ -1,4 +1,8 @@
-# Homelet
+# Let
+
+Sources and future builds use Let. Bundled APKs are signed releases from before
+the rename and still show Homelet or DevWidgets. Rebuilding a compatible update
+requires the original signing key.
 
 Version **4.7**, renamed from DevWidgets. English interface, eight widgets, monochrome colors and Material-inspired shape choices for every widget.
 Project directory: `apps/devwidgets/`.
@@ -7,15 +11,15 @@ Install **[dist/Homelet-4.7-standalone.apk](dist/Homelet-4.7-standalone.apk)**. 
 
 ## Clocks, shapes and weather (4.7)
 
-**Stretch clock:** the live time fills the available width and height independently. Font size follows height; horizontal glyph compression follows width via native `TextClock.setTextScaleX`. The bundled **Homelet Display** font is a renamed Inter Display Light derivative: footless 1, open 4, smaller round colon dots and eight height masters that preserve fine crossbars while extending the stems. The closest master is fitted continuously to the available size. There are no vertical view transforms or date. See [font attribution and license](app/THIRD_PARTY_NOTICES.md). Resize into a narrow tall rectangle for elongated digits. The 12/24-hour preference and time zone follow the phone. Transparent by default; choosing a shape enables a gray background, which can be switched off again.
+**Stretch clock:** the live time fills the available width and height independently. Font size follows height; horizontal glyph compression follows width via native `TextClock.setTextScaleX`. The bundled **Let Display** font is a renamed Inter Display Light derivative: footless 1, open 4, smaller round colon dots and eight height masters that preserve fine crossbars while extending the stems. The closest master is fitted continuously to the available size. There are no vertical view transforms or date. See [font attribution and license](app/THIRD_PARTY_NOTICES.md). Resize into a narrow tall rectangle for elongated digits. The 12/24-hour preference and time zone follow the phone. Transparent by default; choosing a shape enables a gray background, which can be switched off again.
 
 **Analog clock:** Pixel-style **Minimal**, **Numeral** (large 12/3/6/9) and **Outline** (outlined hour hand) faces. Dark gray face, broad white hour hand and a near-white minute hand. On Android 12+ a native seconds dot is available; older Android displays hour/minute hands. These are native live clocks, not periodically refreshed screenshots. The contours and drawing code are implemented locally, not taken from a Google APK.
 
-**Tap either clock to open alarms immediately.** Settings remain accessible in **Homelet → Widget shapes → Clocks & weather**, or through the launcher's widget edit control. Each installed clock has its own face/shape/background settings.
+**Tap either clock to open alarms immediately.** Settings remain accessible in **Let → Widget shapes → Clocks & weather**, or through the launcher's widget edit control. Each installed clock has its own face/shape/background settings.
 
 **All eight widget types have shape selection:** Rounded, Circle, Capsule, Arch, Pebble, Soft star, Bloom, Scallop, Clover and Flower. Photo and activity widget settings are shared by type; clocks and weather are configured per installed widget. Circle/decorative shapes inset their contents. Palette colors are fixed near black/white in both light and dark themes; wallpaper colors do not change them. Photo widgets default to monochrome, with the existing color toggle preserved.
 
-**Weather:** choose one or two cities by searching and selecting the correct region/country result. Add a widget from Homelet or **Widgets → Homelet**, tap the unconfigured widget, then **Save & refresh**. Edit later from the opened weather card or **Widget shapes**. The default is **1 × 2 (one column, two rows)**: a three-line auto-sized city label, full-width temperature and stacked icon. A short update time is shown when space permits; high/low values are reserved for taller layouts. The invisible edge zones remain unchanged. Horizontal **2 × 1** has a separate strip layout with a wrapping city name. Circle becomes an oval in rectangular weather widgets so the content can use the full height. Other shapes retain their safe insets. Full names, conditions and dated timestamps are available in the opened card and accessibility description; exceptionally long city names may still be ellipsized.
+**Weather:** choose one or two cities by searching and selecting the correct region/country result. Add a widget from Let or **Widgets → Let**, tap the unconfigured widget, then **Save & refresh**. Edit later from the opened weather card or **Widget shapes**. The default is **1 × 2 (one column, two rows)**: a three-line auto-sized city label, full-width temperature and stacked icon. A short update time is shown when space permits; high/low values are reserved for taller layouts. The invisible edge zones remain unchanged. Horizontal **2 × 1** has a separate strip layout with a wrapping city name. Circle becomes an oval in rectangular weather widgets so the content can use the full height. Other shapes retain their safe insets. Full names, conditions and dated timestamps are available in the opened card and accessibility description; exceptionally long city names may still be ellipsized.
 
 Weather uses exactly the same invisible touch layout as Photos: **left 25% = previous city, middle 50% = open weather, right 25% = next city**. There are no visible arrows, city counters or button backgrounds. With one city, all three zones open its card; with no cities, all open setup. The zones have accessibility labels. The expanded weather card retains swipe navigation, manual refresh and settings. Android reserves horizontal swipes directly on ordinary home-screen widgets for launcher pages ([Android widget limitations](https://developer.android.com/develop/ui/views/appwidgets/overview#limitations)).
 
@@ -63,7 +67,7 @@ Sizes below are **width × height** in launcher cells.
 | Stretch clock | 4 × 2, resizable both ways | Independently stretched live digits, no date, optional shaped background |
 | Material weather | 1 × 2, also 2 × 1 and larger | One or two selected cities, current weather, high/low and cache time |
 
-Contributions and Code / Life are one row high and two columns wide. GitHub streak occupies one cell (1 × 1), with a centered auto-sized number and a short caption. The app provides an individual preview and Add button for each widget. You can also add them through the launcher's **Widgets → Homelet** list.
+Contributions and Code / Life are one row high and two columns wide. GitHub streak occupies one cell (1 × 1), with a centered auto-sized number and a short caption. The app provides an individual preview and Add button for each widget. You can also add them through the launcher's **Widgets → Let** list.
 
 Contribution calendars use **your configured GitHub username**. Brighter squares mean more contributions; outlines mean data is unavailable. The small grid dims after a failed update and exposes the cached timestamp in its accessibility description. Tap the configured small grid to refresh. The larger calendar opens your GitHub profile.
 
@@ -79,7 +83,7 @@ Streak means consecutive calendar days with any GitHub contribution activity (no
 
 ## Code / Life setup
 
-1. Open Homelet and tap **Allow Do Not Disturb access**.
+1. Open Let and tap **Allow Do Not Disturb access**.
 2. Grant policy access in Android Settings, return and add **Code / Life**.
 3. Tap **Code** to suppress notification interruptions, or **Life** to stop suppression.
 
@@ -118,7 +122,7 @@ python3 build.py --offline
 python3 tests/run.py
 ```
 
-Build output: `dist/Homelet-4.7-standalone.apk` (separate app) or `dist/Homelet-4.7.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/Homelet-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. Android 8+; target API 35. No Gradle or third-party libraries required.
+Build output: `dist/Let-4.7-standalone.apk` (separate app) or `dist/Let-4.7.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/Let-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. Android 8+; target API 35. No Gradle or third-party libraries required.
 
 ## Validation and device check
 
@@ -169,8 +173,8 @@ One-time setup: in the repository's **Settings → Secrets and variables → Act
 Using an authenticated GitHub CLI from the repository root (these commands pipe secrets directly, without printing them):
 
 ```sh
-base64 -w0 apps/devwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Homelet
-gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Homelet < apps/devwidgets/signing/standalone/password.txt
+base64 -w0 apps/devwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Let
+gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Let < apps/devwidgets/signing/standalone/password.txt
 ```
 
 Keep this exact key to preserve compatibility with the standalone APKs already installed. CI refuses to generate a replacement key, stores the restored signing material only in runner temporary storage, and removes it in an `always()` cleanup step. Only the newly built APK, source ZIP and checksums are uploaded; signing files are never release assets.

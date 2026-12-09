@@ -7,14 +7,14 @@
 ```sh
 python3 scripts/check.py
 python3 scripts/build-themes.py
-python3 installers/homelet/tests/test_installer.py
+python3 installers/let/tests/test_installer.py
 python3 -m unittest discover -s apps/server-agent/tests
 python3 apps/devwidgets/tests/run.py
 ```
 
-`check.py` проверяет синтаксис Python, JSON/XML, shell-скрипты, относительные ссылки документации, целостность архивов, контрольные суммы APK и наличие файлов, нужных Homelet. Команда ничего не устанавливает.
+`check.py` проверяет синтаксис Python, JSON/XML, shell-скрипты, относительные ссылки документации, целостность архивов, контрольные суммы APK и наличие файлов, нужных Let. Команда ничего не устанавливает.
 
-Тесты Homelet работают в временных каталогах и подменяют установку пакетов. Проверки Lua-конфига выполняются при наличии Hyprland; без него пропускаются. Тесты агента сервера проверяют разбор `/proc`, Docker API через подставной Unix-сокет, клиент Waybar, токен-аутентификацию, чтение токена из файла и запись `ssh.json`/`agent.token` без внешней сети. DevWidgets тестирует календарь, настройки, изоляцию кэша и переключение звука с подставными Android-компонентами, без устройства и сети.
+Тесты Let работают в временных каталогах и подменяют установку пакетов. Проверки Lua-конфига выполняются при наличии Hyprland; без него пропускаются. Тесты агента сервера проверяют разбор `/proc`, Docker API через подставной Unix-сокет, клиент Waybar, токен-аутентификацию, чтение токена из файла и запись `ssh.json`/`agent.token` без внешней сети. DevWidgets тестирует календарь, настройки, изоляцию кэша и переключение звука с подставными Android-компонентами, без устройства и сети.
 
 Эти же команды запускает GitHub Actions на Python 3.10 и 3.14. В CI не устанавливаются дотсы, не запускаются desktop-приложения и не используется релизный ключ Android. Настоящие звуки/DND, Wayland и внешний вид проверяются на устройстве отдельно.
 
@@ -72,7 +72,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
 
 ```sh
 bash install.sh --dry-run
-python3 homelet.py --plan installers/homelet/example-plan.json --dry-run
+python3 let.py --plan installers/let/example-plan.json --dry-run
 ```
 
-Код мастера и работы с файлами — в `installers/homelet/`. При изменении структуры обновляй пути в `core.py`, команды документации и тесты. Подробности установки и отката: [Homelet](../installers/homelet/README.md).
+Код мастера и работы с файлами — в `installers/let/`. При изменении структуры обновляй пути в `core.py`, команды документации и тесты. Подробности установки и отката: [Let](../installers/let/README.md).

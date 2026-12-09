@@ -60,7 +60,7 @@ def release_assets(folder):
     assets = []
     for line in checksums.read_text().splitlines():
         digest, name = line.split()
-        if not re.fullmatch(r'(?:Homelet|DevWidgets)-[A-Za-z0-9._+\-]+\.apk|(?:Homelet|DevWidgets)-source\.zip', name):
+        if not re.fullmatch(r'(?:Let|Homelet|DevWidgets)-[A-Za-z0-9._+\-]+\.apk|(?:Let|Homelet|DevWidgets)-source\.zip', name):
             raise ValueError('Unexpected release asset name')
         asset = folder / name
         if hashlib.sha256(asset.read_bytes()).hexdigest() != digest:

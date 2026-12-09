@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
                 }
             });
         }
-        text(root, "Homelet", 28, "#E0E0E0");
+        text(root, "Let", 28, "#E0E0E0");
         text(root, "Your moments. Your activity. Your focus.", 15, "#A0A0A0");
         button(root, "GitHub and server settings", v -> startActivity(new Intent(this, SettingsActivity.class)));
         button(root, "Widget shapes", v -> startActivity(new Intent(this, AppearanceActivity.class)));
@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         analogPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
         ((ImageView)analogPreview.findViewById(R.id.clock_surface)).setImageBitmap(ClockFace.dial("Scallop","Minimal",400));
         button(root, "Add stretch clock", v -> pin(IosClockWidget.class));
-        text(root, "Homelet Display: light, open numerals with fine strokes and round punctuation. Drag the handles to change height and width. No date. Transparent or shaped background.",14,"#A0A0A0");
+        text(root, "Let Display: light, open numerals with fine strokes and round punctuation. Drag the handles to change height and width. No date. Transparent or shaped background.",14,"#A0A0A0");
         weatherPreview=getLayoutInflater().inflate(R.layout.weather_narrow,root,false);
         root.addView(weatherPreview,new LinearLayout.LayoutParams(dp(82),dp(180)));
         ((ImageView)weatherPreview.findViewById(R.id.weather_surface)).setImageBitmap(WidgetAppearance.surface("Rounded",164,360));
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
         modeStatus = text(root, "", 14, "#E0E0E0");
         access = button(root, "Allow Do Not Disturb access", v -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
-            catch (RuntimeException e) { Toast.makeText(this, "Open Android Settings and allow Do Not Disturb access for Homelet.", Toast.LENGTH_LONG).show(); }
+            catch (RuntimeException e) { Toast.makeText(this, "Open Android Settings and allow Do Not Disturb access for Let.", Toast.LENGTH_LONG).show(); }
         });
         button(root, "Open Android Modes", v -> {
             try { startActivity(new Intent("android.settings.ZEN_MODE_SETTINGS")); }
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
     private void pin(Class<?> provider) {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         if (manager.isRequestPinAppWidgetSupported()) manager.requestPinAppWidget(new ComponentName(this, provider), null, null);
-        else Toast.makeText(this, "Long-press the home screen → Widgets → Homelet", Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, "Long-press the home screen → Widgets → Let", Toast.LENGTH_LONG).show();
     }
     private void mode(boolean dev) { startActivity(new Intent(this, ModeActionActivity.class).setAction(dev ? "DEV" : "LIFE")); }
     private Button button(LinearLayout root, String title, View.OnClickListener action) {
