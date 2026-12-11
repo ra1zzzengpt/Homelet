@@ -258,7 +258,10 @@ class Settings(Gtk.Application):
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         sidebar.set_size_request(236, -1)
         sidebar.get_style_context().add_class('nav-sidebar')
-        parent.pack_start(sidebar, False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(sidebar)
+        parent.pack_start(scroll, False, False, 0)
 
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         inner.set_margin_start(14)
@@ -362,6 +365,12 @@ class Settings(Gtk.Application):
         bar_btn.connect('clicked', lambda *_: self.show_page('waybar'))
         inner.pack_start(bar_btn, False, False, 0)
         self.navigation['waybar'] = bar_btn
+
+        for key, label in [('github', 'GitHub'), ('server', 'Server'), ('weather', 'Weather'), ('dev', 'Dev session')]:
+            button, _ = nav_button(key, label, 'widgets', sub=True)
+            button.connect('clicked', lambda _, page=key: self.show_page(page))
+            inner.pack_start(button, False, False, 0)
+            self.navigation[key] = button
 
         inner.pack_start(self.divider(margin=6), False, False, 0)
 
@@ -1096,7 +1105,19 @@ class Settings(Gtk.Application):
         lock_gallery_specs = {k: v for k, v in widget.layouts.ALL_SPECS.items() if k != 'password'}
         self.widget_gallery_card('lockscreen', 'lock-edit', lock_gallery_specs, screens)
 
-    def integration_settings(self):
+    def page_github(self):
+        self.heading('GitHub', 'Your contribution activity.')
+        self.integration_settings('GitHub')
+
+    def page_server(self):
+        self.heading('Server', 'Connection and metrics agent.')
+        self.integration_settings('Server')
+
+    def page_weather(self):
+        self.heading('Weather', 'Location shared by your weather widgets.')
+        self.integration_settings('Weather')
+
+    def integration_settings(self, section):
         groups = [
             ('GitHub', 'github.json', [('username', 'Username', '')]),
             ('Server', 'ssh.json', [('host', 'Host', ''), ('port', 'Port', 22),
@@ -1104,6 +1125,8 @@ class Settings(Gtk.Application):
             ('Weather', 'weather.json', [('city', 'City', ''), ('latitude', 'Latitude', 0.0), ('longitude', 'Longitude', 0.0)]),
         ]
         for title, filename, fields in groups:
+            if title != section:
+                continue
             path = backend.CONFIG / 'waybar' / filename
             try:
                 data = json.loads(path.read_text())
@@ -1134,9 +1157,12 @@ class Settings(Gtk.Application):
                         if values.get('token'):
                             updated.pop('token_file', None)
                     backend.atomic(p, (json.dumps(updated, indent=2) + '\n').encode())
-                self.work(task, name + ' saved. Enable its module below; data refreshes automatically.')
+                self.work(task, name + ' saved. Panel visibility is configured in Waybar.')
             inner.pack_start(self.button('Save', save), False, False, 0)
             self.content.pack_start(card, False, False, 0)
+
+    def page_dev(self):
+        self.heading('Dev session', 'Choose which applications open and where.')
         path = backend.CONFIG / 'waybar/session.json'
         try:
             rows = json.loads(path.read_text()).get('apps', [])
@@ -1163,8 +1189,6 @@ class Settings(Gtk.Application):
             'Your panel, your essentials.',
             'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
         )
-        self.content.pack_start(self.button('Apply Serpantinum layout', lambda *_: self.work(backend.apply_panel_layout, 'Panel layout applied', done=lambda *_: self.show_page('waybar'))), False, False, 0)
-        self.integration_settings()
         data = backend.read_bar()
         for section, title in backend.SECTIONS.items():
             card = self.blob()

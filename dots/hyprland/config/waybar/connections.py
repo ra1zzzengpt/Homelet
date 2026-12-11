@@ -4,10 +4,10 @@ import os
 import re
 import subprocess
 import sys
+import popup_position
 
 ENV = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="en")
-MENU = ["fuzzel", "--dmenu", "--anchor=top-right", "--y-margin=12",
-        "--x-margin=12", "--width=42", "--lines=8", "--minimal-lines",
+MENU = ["fuzzel", "--dmenu", "--lines=8", "--minimal-lines",
         "--horizontal-pad=20", "--vertical-pad=16", "--no-sort"]
 
 
@@ -169,6 +169,7 @@ def bluetooth():
 
 
 if __name__ == "__main__":
+    MENU.extend(popup_position.fuzzel_args(popup_position.capture()))
     try:
         {"wifi": wifi, "bluetooth": bluetooth}[sys.argv[1]]()
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as error:

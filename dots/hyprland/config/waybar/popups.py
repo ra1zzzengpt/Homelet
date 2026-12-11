@@ -32,6 +32,7 @@ import server_status
 from material_surface import draw_surface, flower
 from system_stats import add_stats
 import palettes
+import popup_position
 
 CSS = Path(__file__).with_name("popups.css").read_bytes() + b"\n" + Path(__file__).with_name("colors.css").read_bytes()
 
@@ -363,6 +364,7 @@ class Popup(Gtk.Application):
             return 0
         if self.window:
             self.window.destroy()
+        origin = popup_position.capture()
         self.mode = mode
         win = Gtk.ApplicationWindow(application=self, title="Let " + mode)
         self.window = win
@@ -377,12 +379,7 @@ class Popup(Gtk.Application):
         Layer.set_namespace(win, "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
-        Layer.set_anchor(win, Layer.Edge.TOP, True)
-        # Layer-shell already accounts for the panel's exclusive zone.
-        Layer.set_margin(win, Layer.Edge.TOP, 12)
-        if mode not in ("calendar", "clock"):
-            Layer.set_anchor(win, Layer.Edge.RIGHT, True)
-            Layer.set_margin(win, Layer.Edge.RIGHT, 12)
+        popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)

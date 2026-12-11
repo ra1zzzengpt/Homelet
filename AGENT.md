@@ -280,5 +280,7 @@ persisted by `widget_layout.normalize`; missing values retain legacy defaults.
 `pixel_shapes.json` holds normalized MaterialShapes cubic contours; attribution
 and Apache-2.0 terms are in SHAPES-SOURCES.txt and SHAPES-LICENSE.txt.
 `Surface.draw_live` uses these same contours on desktop and lock screen.
-Settings → Waybar edits GitHub, weather, server and Dev session configuration.
+Settings has separate GitHub, Weather, Server and Dev session pages.
+`waybar/popup_position.py` captures monitor-local click coordinates for GTK and
+Fuzzel menus; GTK placement is updated when the popup changes size.
 Installer prompts cover installation choices; personal widget data is configured afterward.

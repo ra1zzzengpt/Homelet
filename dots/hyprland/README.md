@@ -672,8 +672,8 @@ lock editor and follow the selected palette.
 
 ### Let Settings
 
-Open **Super+I → Waybar** to configure GitHub, server metrics, weather coordinates
-and the applications/workspaces launched by **Dev**. Enable their panel modules
+Open **Super+I** and select **GitHub**, **Server**, **Weather** or **Dev session**
+to configure each widget. **Waybar** controls panel modules and their order. Enable their panel modules
 after saving. Each application can be disabled or assigned a workspace from 1–99.
 The installer no longer asks for these personal values or monitor scale.
 
@@ -689,3 +689,6 @@ SDDM bundles the Bubble font. Its X11 setup enables libinput touchpad tapping
 using xinput on the greeter display. This does not configure a Wayland greeter.
 Reinstall the SDDM theme to apply these changes; the running login service is
 not restarted.
+
+Panel popups open beneath the click on the corresponding monitor, clamped to
+the screen edges. Wi-Fi and Bluetooth keep that position through nested menus.
