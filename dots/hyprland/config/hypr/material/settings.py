@@ -162,6 +162,7 @@ def widget_category(kind):
 
 class Settings(Gtk.Application):
     DISPLAY_SUBTABS = ('displays', 'widgets', 'lockscreen')
+    WAYBAR_SUBTABS = ('waybar', 'github', 'server', 'weather', 'dev')
 
     def __init__(self):
         super().__init__(application_id='local.homelet.Settings', flags=Gio.ApplicationFlags.FLAGS_NONE)
@@ -169,6 +170,7 @@ class Settings(Gtk.Application):
         self.busy = False
         self.page = 'appearance'
         self.displays_expanded = True
+        self.waybar_expanded = False
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
         self.selected_monitor = {'widgets': None, 'lockscreen': None}
         self.state_stamp = None
@@ -330,48 +332,49 @@ class Settings(Gtk.Application):
         inner.pack_start(app_btn, False, False, 0)
         self.navigation['appearance'] = app_btn
 
-        disp_btn, self.displays_chevron = nav_button('displays', 'Displays', 'displays', chevron=True)
-        disp_btn.connect('clicked', self.toggle_displays_group)
-        inner.pack_start(disp_btn, False, False, 0)
-        self.displays_header_btn = disp_btn
+        def nav_group(name, label, rows):
+            header, chevron = nav_button(name, label, name, chevron=True)
+            header.connect('clicked', lambda *_: self.toggle_group(name))
+            inner.pack_start(header, False, False, 0)
+            setattr(self, name + '_header_btn', header)
+            setattr(self, name + '_chevron', chevron)
 
-        self.displays_sub_box = Gtk.Box(spacing=8)
-        self.displays_sub_box.set_margin_top(2)
-        self.displays_sub_box.set_margin_bottom(4)
-        tree_line = Gtk.Box()
-        tree_line.set_size_request(2, -1)
-        tree_line.set_margin_start(19)
-        tree_line.set_margin_top(4)
-        tree_line.set_margin_bottom(4)
-        tree_line.get_style_context().add_class('nav-tree-line')
-        self.displays_sub_box.pack_start(tree_line, False, False, 0)
+            children = Gtk.Box(spacing=8)
+            children.set_no_show_all(True)
+            children.set_margin_top(2)
+            children.set_margin_bottom(4)
+            tree_line = Gtk.Box()
+            tree_line.set_size_request(2, -1)
+            tree_line.set_margin_start(19)
+            tree_line.set_margin_top(4)
+            tree_line.set_margin_bottom(4)
+            tree_line.get_style_context().add_class('nav-tree-line')
+            children.pack_start(tree_line, False, False, 0)
+            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            for key, title, icon in rows:
+                button, _ = nav_button(key, title, icon, sub=True)
+                button.connect('clicked', lambda _, page=key: self.show_page(page))
+                column.pack_start(button, False, False, 0)
+                self.navigation[key] = button
+            children.pack_start(column, True, True, 0)
+            tree_line.show_all()
+            column.show_all()
+            inner.pack_start(children, False, False, 0)
+            setattr(self, name + '_sub_box', children)
 
-        sub_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        for key, label, icon_kind in [
+        nav_group('displays', 'Displays', [
             ('displays', 'Display scale', 'scale'),
             ('widgets', 'Desktop widgets', 'widgets'),
             ('lockscreen', 'Lock screen', 'lockscreen'),
-        ]:
-            sub_btn, _ = nav_button(key, label, icon_kind, sub=True)
-            sub_btn.connect('clicked', lambda _, p=key: self.show_page(p))
-            sub_col.pack_start(sub_btn, False, False, 0)
-            self.navigation[key] = sub_btn
-        self.displays_sub_box.pack_start(sub_col, True, True, 0)
-        inner.pack_start(self.displays_sub_box, False, False, 0)
-
+        ])
         inner.pack_start(self.divider(margin=6), False, False, 0)
-
-        bar_btn, _ = nav_button('waybar', 'Waybar', 'waybar')
-        bar_btn.connect('clicked', lambda *_: self.show_page('waybar'))
-        inner.pack_start(bar_btn, False, False, 0)
-        self.navigation['waybar'] = bar_btn
-
-        for key, label in [('github', 'GitHub'), ('server', 'Server'), ('weather', 'Weather'), ('dev', 'Dev session')]:
-            button, _ = nav_button(key, label, 'widgets', sub=True)
-            button.connect('clicked', lambda _, page=key: self.show_page(page))
-            inner.pack_start(button, False, False, 0)
-            self.navigation[key] = button
-
+        nav_group('waybar', 'Waybar', [
+            ('waybar', 'Panel layout', 'waybar'),
+            ('github', 'GitHub', 'widgets'),
+            ('server', 'Server', 'widgets'),
+            ('weather', 'Weather', 'widgets'),
+            ('dev', 'Dev session', 'widgets'),
+        ])
         inner.pack_start(self.divider(margin=6), False, False, 0)
 
         key_btn, _ = nav_button('keybinds', 'Keybinds', 'keybinds')
@@ -391,30 +394,38 @@ class Settings(Gtk.Application):
         inner.pack_start(about_btn, False, False, 0)
         self.navigation['about'] = about_btn
 
-    def toggle_displays_group(self, *_):
-        if self.page not in self.DISPLAY_SUBTABS:
-            self.displays_expanded = True
-            self.show_page('displays')
+    def toggle_group(self, group):
+        if self.busy:
+            return
+        pages = self.DISPLAY_SUBTABS if group == 'displays' else self.WAYBAR_SUBTABS
+        if self.page not in pages:
+            setattr(self, group + '_expanded', True)
+            self.show_page(group)
         else:
-            self.displays_expanded = not self.displays_expanded
+            setattr(self, group + '_expanded', not getattr(self, group + '_expanded'))
             self.sync_sidebar()
 
     def sync_sidebar(self):
         for name, button in self.navigation.items():
+            visible = ((name not in self.DISPLAY_SUBTABS or self.displays_expanded)
+                       and (name not in self.WAYBAR_SUBTABS or self.waybar_expanded))
             ctx = button.get_style_context()
-            if name == self.page and (name not in self.DISPLAY_SUBTABS or self.displays_expanded):
+            if name == self.page and visible:
                 ctx.add_class('selected')
             else:
                 ctx.remove_class('selected')
             button.queue_draw()
-        hctx = self.displays_header_btn.get_style_context()
-        if self.page in self.DISPLAY_SUBTABS and not self.displays_expanded:
-            hctx.add_class('selected')
-        else:
-            hctx.remove_class('selected')
-        self.displays_header_btn.queue_draw()
-        self.displays_chevron.set_text('▾' if self.displays_expanded else '▸')
-        self.displays_sub_box.set_visible(self.displays_expanded)
+        for group, pages in [('displays', self.DISPLAY_SUBTABS), ('waybar', self.WAYBAR_SUBTABS)]:
+            expanded = getattr(self, group + '_expanded')
+            header = getattr(self, group + '_header_btn')
+            ctx = header.get_style_context()
+            if self.page in pages and not expanded:
+                ctx.add_class('selected')
+            else:
+                ctx.remove_class('selected')
+            header.queue_draw()
+            getattr(self, group + '_chevron').set_text('▾' if expanded else '▸')
+            getattr(self, group + '_sub_box').set_visible(expanded)
 
     def label(self, text, style=None):
         lbl = Gtk.Label(label=text, xalign=0)
@@ -504,6 +515,8 @@ class Settings(Gtk.Application):
         self.page = key
         if key in self.DISPLAY_SUBTABS:
             self.displays_expanded = True
+        if key in self.WAYBAR_SUBTABS:
+            self.waybar_expanded = True
         self.state_stamp = self.layout_stamp()
         for child in self.content.get_children():
             child.destroy()
