@@ -18,7 +18,7 @@ public class WeatherSettingsActivity extends Activity {
         for(int i=0;i<existing.size();i++)chosen[i]=existing.get(i);
         LinearLayout outer=PhotoUi.root(this);ScrollView scroll=new ScrollView(this);outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout root=new LinearLayout(this);root.setOrientation(1);scroll.addView(root);
         PhotoUi.text(this,root,"Weather · your cities",26);
-        PhotoUi.text(this,root,"Choose one city or two. Open the weather card or Let to return here. Temperatures are in °C.",15);
+        PhotoUi.text(this,root,"Choose one city or two. Open the weather card or LetWidgets to return here. Temperatures are in °C.",15);
         second=new CheckBox(this);second.setText("Two cities");second.setChecked(state==null?existing.size()>1:state.getBoolean("second"));root.addView(second);
         for(int i=0;i<2;i++)labels[i]=PhotoUi.text(this,root,"",15);updateLabels();
         slot=new RadioGroup(this);slot.setOrientation(0);for(int i=0;i<2;i++){RadioButton b=new RadioButton(this);b.setId(100+i);b.setText("City "+(i+1));slot.addView(b);}slot.check(100);root.addView(slot);slot.getChildAt(1).setEnabled(second.isChecked());

@@ -32,7 +32,7 @@ public class AppearanceActivity extends Activity {
                 PhotoUi.button(this,installed,title+" (#"+id+")",v->startActivity(new Intent(this,weather?WeatherSettingsActivity.class:ClockSettingsActivity.class).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,id)));
             }
         }
-        if(total==0)PhotoUi.text(this,installed,"Add a clock or weather widget from the home screen of Let first. Each installed copy will appear here with its own shape settings.",14);
+        if(total==0)PhotoUi.text(this,installed,"Add a clock or weather widget from the home screen of LetWidgets first. Each installed copy will appear here with its own shape settings.",14);
     }
     private void row(LinearLayout root,String title,String kind,int layout,int height) {
         PhotoUi.text(this,root,title,18);View preview=getLayoutInflater().inflate(layout,root,false);

@@ -11,7 +11,7 @@ public class PixelClockWidget extends AppWidgetProvider {
     static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("clocks",0);}
     static boolean owns(Context c,int id){AppWidgetProviderInfo i=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);return i!=null&&(i.provider.equals(new ComponentName(c,PixelClockWidget.class))||i.provider.equals(new ComponentName(c,IosClockWidget.class)));}
     static boolean digital(Context c,int id){AppWidgetProviderInfo i=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);return i!=null&&i.provider.equals(new ComponentName(c,IosClockWidget.class));}
-    static String shape(Context c,int id){return prefs(c).getString(id+"shape",digital(c,id)?"Rounded":prefs(c).getBoolean(id+"round",false)?"Circle":"Scallop");}
+    static String shape(Context c,int id){return prefs(c).getString(id+"shape",digital(c,id)?"Rounded":prefs(c).getBoolean(id+"round",false)?"Circle":"Circle");}
     static String style(Context c,int id){return prefs(c).getString(id+"style","Minimal");}
     static RemoteViews views(Context c,int id,int w,int h) {
         boolean digital=digital(c,id);String shape=shape(c,id),style=style(c,id);

@@ -17,6 +17,7 @@ public class WeatherLayoutTest {
         }
         check(ClockGeometry.distortion(1)==0,"undistorted font preferred");
         check(ClockGeometry.distortion(1.05f)<ClockGeometry.distortion(1.8f),"choose closest height master");
+        check(WeatherLayout.strip(124)&&!WeatherLayout.strip(117),"hourly row only on tall cards");
         System.out.println("WeatherLayoutTest: "+checks+" checks passed (1×2, 2×1, shapes, text budget, font fit)");
     }
 }

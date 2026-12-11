@@ -76,6 +76,15 @@ class ReleaseTest(unittest.TestCase):
                 (folder/'SHA256SUMS').write_text(''.join(lines))
                 self.assertEqual(len(release.release_assets(folder)),3)
 
+    def test_letwidgets_assets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);lines=[]
+            for name in ('LetWidgets-4.8-standalone.apk','LetWidgets-source.zip'):
+                path=folder/name;path.write_bytes(b'letwidgets fixture')
+                lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+name+'\n')
+            (folder/'SHA256SUMS').write_text(''.join(lines))
+            self.assertEqual(len(release.release_assets(folder)),3)
+
     def test_assets_reject_damage_and_paths(self):
         with tempfile.TemporaryDirectory() as temp:
             folder=Path(temp)/'assets';self.assets(folder)

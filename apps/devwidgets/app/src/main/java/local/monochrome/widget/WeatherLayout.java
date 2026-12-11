@@ -14,4 +14,6 @@ final class WeatherLayout {
     static boolean icon(int height){return height>=95;}
     static boolean detail(int height){return height>=160;}
     static boolean timestamp(int height){return height>=105;}
+    /** Hourly row is only drawn when the card is tall enough to keep the temperature large. */
+    static boolean strip(int height){return height>=118;}
 }

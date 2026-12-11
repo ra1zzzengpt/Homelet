@@ -22,7 +22,7 @@ public class ClockSettingsActivity extends Activity {
             for(String name:new String[]{"Minimal","Numeral","Outline"}){RadioButton button=new RadioButton(this);button.setId(View.generateViewId());button.setText(name);faces.addView(button);button.setChecked(name.equals(style));button.setOnCheckedChangeListener((b,on)->{if(on){style=name;render();}});}root.addView(faces);
         }
         PhotoUi.text(this,root,"Shape",18);root.addView(new ShapePicker(this,WidgetAppearance.SHAPES,shape,value->{shape=value;if(digital)panel.setChecked(true);render();}));
-        PhotoUi.text(this,root,"You can reopen these settings from Let → Widget shapes, or the launcher's widget edit control.",14);
+        PhotoUi.text(this,root,"You can reopen these settings from LetWidgets → Widget shapes, or the launcher's widget edit control.",14);
         PhotoUi.button(this,outer,"Save",v->{PixelClockWidget.prefs(this).edit().putString(id+"shape",shape).putString(id+"style",style).putBoolean(id+"panel",panel.isChecked()).apply();PixelClockWidget.render(this,id);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();});
         preview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)render();});preview.post(this::render);
     }

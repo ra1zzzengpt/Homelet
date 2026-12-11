@@ -2,6 +2,7 @@ package local.monochrome.widget;
 import android.app.PendingIntent;
 import android.appwidget.*;
 import android.content.*;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -27,11 +28,15 @@ public class WeatherWidget extends AppWidgetProvider {
         return cached?(narrow?"Cached\n":"≈ ")+time:time;
     }
     static String extremes(JSONObject data){return data.has("temp")?"↑ "+WeatherModel.temperature(data.optDouble("high",Double.NaN))+"\n↓ "+WeatherModel.temperature(data.optDouble("low",Double.NaN)):"";}
-    static String detail(JSONObject data){if(!data.has("temp"))return "Choose cities · Open-Meteo";return WeatherModel.condition(data.optInt("code",-1),data.optBoolean("day",true))+"\n↑ "+WeatherModel.temperature(data.optDouble("high",Double.NaN))+"  ↓ "+WeatherModel.temperature(data.optDouble("low",Double.NaN));}
+    static String detail(JSONObject data){
+        if(!data.has("temp"))return "Choose cities · Open-Meteo";
+        return WeatherModel.condition(data.optInt("code",-1),data.optBoolean("day",true))
+            +"\n↑ "+WeatherModel.temperature(data.optDouble("high",Double.NaN))+"   ↓ "+WeatherModel.temperature(data.optDouble("low",Double.NaN));
+    }
     static RemoteViews views(Context c,int id,int w,int h) {
         List<WeatherData.City> cities=WeatherData.cities(c,id);int page=page(c,id,cities.size());
         String shape=WeatherData.shape(c,id);int[] inset=WeatherLayout.insets(shape,w,h);
-        int contentHeight=h-inset[1]*2;boolean narrow=WeatherLayout.narrow(w,h);boolean compact=!narrow&&contentHeight<90;
+        int contentHeight=h-inset[1]*2;boolean narrow=WeatherLayout.narrow(w,h);boolean compact=!narrow&&contentHeight<90;boolean card=!narrow&&!compact;
         RemoteViews v=new RemoteViews(c.getPackageName(),narrow?R.layout.weather_narrow:compact?R.layout.weather_compact:R.layout.weather_widget);
         float d=c.getResources().getDisplayMetrics().density;
         v.setImageViewBitmap(R.id.weather_surface,WidgetAppearance.remoteSurface("Circle".equals(shape)?"Oval":shape,w,h));
@@ -47,11 +52,21 @@ public class WeatherWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.weather_previous,cities.size()>1?action(c,id,PREVIOUS):open);
         v.setContentDescription(R.id.weather_next,cities.size()>1?"Next city":"Open weather");
         v.setContentDescription(R.id.weather_previous,cities.size()>1?"Previous city":"Open weather");
-        if(cities.isEmpty()){v.setTextViewText(R.id.weather_status,"Set up");v.setImageViewBitmap(R.id.weather_icon,WeatherArt.icon(c,-1,true));return v;}
+        if(card)v.setViewVisibility(R.id.weather_strip,View.GONE);
+        if(cities.isEmpty()){v.setTextViewText(R.id.weather_status,"Set up");v.setTextViewText(R.id.weather_detail,"Choose a city · Open-Meteo");v.setImageViewBitmap(R.id.weather_icon,WeatherArt.icon(c,-1,true));return v;}
         WeatherData.City city=cities.get(page);JSONObject data=WeatherData.cache(c,id,city);
         String temp=WeatherModel.temperature(data.optDouble("temp",Double.NaN));
-        v.setTextViewText(R.id.weather_city,city.name);v.setTextViewText(R.id.weather_temp,temp);v.setTextViewText(R.id.weather_detail,narrow?extremes(data):detail(data));v.setTextViewText(R.id.weather_status,narrow||compact?shortStatus(data,narrow):status(data));
+        v.setTextViewText(R.id.weather_city,city.name);v.setTextViewText(R.id.weather_temp,temp);v.setTextViewText(R.id.weather_detail,narrow?extremes(data):detail(data));v.setTextViewText(R.id.weather_status,shortStatus(data,narrow));
         v.setImageViewBitmap(R.id.weather_icon,WeatherArt.icon(c,data.optInt("code",-1),data.optBoolean("day",true)));
+        if(card) {
+            org.json.JSONArray hours=WeatherData.hours(data);
+            if(WeatherLayout.strip(contentHeight)&&hours.length()>0) {
+                int stripWidth=Math.max(1,Math.round((w-2*inset[0])*d)),stripHeight=Math.max(1,Math.round(38*d));
+                if(stripWidth>1024) {float k=1024f/stripWidth;stripWidth=1024;stripHeight=Math.max(1,Math.round(stripHeight*k));}
+                Bitmap strip=WeatherArt.strip(c,hours,stripWidth,stripHeight);
+                if(strip!=null){v.setImageViewBitmap(R.id.weather_strip,strip);v.setViewVisibility(R.id.weather_strip,View.VISIBLE);}
+            }
+        }
         v.setContentDescription(R.id.weather_open,city.label+", "+temp+" Celsius, "+detail(data)+", "+status(data)+". Open weather.");
         v.setContentDescription(R.id.weather_city,city.label);
         return v;

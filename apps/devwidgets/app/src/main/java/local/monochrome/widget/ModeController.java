@@ -45,7 +45,7 @@ final class ModeController {
         if (!enabled && id == null) return;
         if (enabled) {
             if (id == null) {
-                AutomaticZenRule rule = new AutomaticZenRule("Let · Code", null,
+                AutomaticZenRule rule = new AutomaticZenRule("LetWidgets · Code", null,
                     new ComponentName(c.getPackageName(), "local.monochrome.widget.ModeSettings"), CONDITION,
                     notificationPolicy(), NotificationManager.INTERRUPTION_FILTER_PRIORITY, true);
                 id = n.addAutomaticZenRule(rule);
@@ -53,7 +53,7 @@ final class ModeController {
                 if (!prefs(c).edit().putString("rule_id",id).commit()) throw new IllegalStateException("Could not save Code mode");
             } else {
                 AutomaticZenRule rule = n.getAutomaticZenRule(id);
-                rule.setEnabled(true); rule.setName("Let · Code");
+                rule.setEnabled(true); rule.setName("LetWidgets · Code");
                 rule.setZenPolicy(notificationPolicy());
                 rule.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
                 if (!n.updateAutomaticZenRule(id,rule)) throw new IllegalStateException("Android could not update Code mode");
@@ -105,7 +105,7 @@ final class ModeController {
                 String id=ruleId(c,n);
                 if(id!=null) {
                     AutomaticZenRule rule=n.getAutomaticZenRule(id);
-                    rule.setName("Let · Code");rule.setZenPolicy(notificationPolicy());
+                    rule.setName("LetWidgets · Code");rule.setZenPolicy(notificationPolicy());
                     rule.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
                     if(!n.updateAutomaticZenRule(id,rule)) return;
                 }

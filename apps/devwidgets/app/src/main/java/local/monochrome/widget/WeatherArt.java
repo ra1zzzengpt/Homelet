@@ -1,6 +1,7 @@
 package local.monochrome.widget;
 import android.content.Context;
 import android.graphics.*;
+import org.json.*;
 /** Small vector-like weather illustrations; no emoji/font dependency in the launcher. */
 final class WeatherArt {
     static Bitmap icon(Context context,int code,boolean day) {
@@ -19,6 +20,26 @@ final class WeatherArt {
             if(code>=71 && code<=77 || code==85 || code==86)for(int i=0;i<3;i++){float x=37+i*28;c.drawLine(x-4,109,x+4,109,p);c.drawLine(x,105,x,113,p);}
             if(code>=95){p.setColor(0xffeeeeee);Path path=new Path();path.moveTo(69,72);path.lineTo(53,99);path.lineTo(66,99);path.lineTo(58,124);path.lineTo(86,90);path.lineTo(71,90);path.close();c.drawPath(path,p);}
             if(code==45||code==48){c.drawLine(24,103,106,103,p);c.drawLine(36,115,94,115,p);}
+        }
+        return b;
+    }
+    /** Pixel-style hourly row: time, icon and temperature per column, drawn as one bitmap. */
+    static Bitmap strip(Context context,JSONArray hours,int width,int height) {
+        if(hours==null||hours.length()==0||width<=0||height<=0)return null;
+        int count=Math.min(6,hours.length());
+        Bitmap b=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);
+        Paint label=new Paint(Paint.ANTI_ALIAS_FLAG);label.setColor(0xffb8b8b8);label.setTextAlign(Paint.Align.CENTER);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));label.setTextSize(height*.24f);
+        Paint temp=new Paint(Paint.ANTI_ALIAS_FLAG);temp.setColor(0xffeeeeee);temp.setTextAlign(Paint.Align.CENTER);temp.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));temp.setTextSize(height*.29f);
+        Paint blit=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        float cell=width/(float)count;
+        for(int i=0;i<count;i++) {
+            JSONObject item=hours.optJSONObject(i);if(item==null)continue;
+            float x=cell*i+cell/2f;
+            c.drawText(i==0?"Now":Integer.toString(item.optInt("h",0)),x,height*.22f,label);
+            Bitmap icon=icon(context,item.optInt("code",-1),item.optBoolean("day",true));
+            float size=Math.min(cell*.60f,height*.38f),top=height*.27f;
+            c.drawBitmap(icon,null,new RectF(x-size/2f,top,x+size/2f,top+size),blit);
+            c.drawText(WeatherModel.temperature(item.optDouble("temp",Double.NaN)),x,height*.99f,temp);
         }
         return b;
     }

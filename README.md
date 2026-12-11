@@ -59,7 +59,7 @@ whole collection or pick the pieces you want.
 | **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
 | **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
 | **Messaging** | Telegram Desktop and Android themes | [Telegram](themes/telegram/README.md) |
-| **Android widgets** | GitHub activity, server status and a Dev / Life switch | [Let widgets](apps/devwidgets/README.md) |
+| **Android widgets** | GitHub activity, weather, photos, live clocks and a Dev / Life switch | [LetWidgets](apps/devwidgets/README.md) |
 | **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
 | **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
 | **Installation** | Component selection, personal configuration, backups and restoration | [Let installer](installers/let/README.md) |
@@ -84,9 +84,8 @@ From the downloaded or cloned repository, run as your normal user:
 bash install.sh
 ```
 
-Choose your components and application profiles in the installer.
-Make the desktop yours afterward in **Let Settings**: GitHub, server, weather
-and the apps launched by the Dev button. It shows the installation plan and
+The guided installer lets you choose components, enter your own GitHub/server
+settings and select application profiles. It shows the installation plan and
 backs up existing configuration before applying changes. Dependency installation
 supports Arch Linux through `pacman` and `yay`.
 
@@ -125,11 +124,12 @@ The source now uses the **Let** name. Bundled signed APKs are earlier releases
 and still display **Homelet** (or **DevWidgets**); new Let builds require the
 original signing keys. Existing application IDs and user data remain compatible.
 
-**Let widgets** brings GitHub activity and server status to your Android home
-screen. Configure your own account and server in the app, then add the widgets.
+**LetWidgets 4.8** brings GitHub activity, weather, photos, live clocks and
+server status to your Android home screen in a Pixel-inspired monochrome style.
+Configure your own account, cities and server in the app, then add the widgets.
 The Dev / Life switch uses Android's Do Not Disturb access.
 
-[Download widgets](apps/devwidgets/dist/Homelet-4.7-standalone.apk) · [App guide](apps/devwidgets/README.md)
+[Download LetWidgets](apps/devwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/devwidgets/README.md)
 
 **Let Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
 configurable complication slots and outlined shapes in always-on mode. Bubble
