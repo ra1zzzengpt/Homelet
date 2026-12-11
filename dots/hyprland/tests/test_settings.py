@@ -317,7 +317,9 @@ class SettingsTest(unittest.TestCase):
     def test_waybar_language_and_equalizer_are_registered(self):
         root = Path(__file__).resolve().parents[1] / 'config/waybar'
         data = json.loads((root / 'config.jsonc').read_text())
-        self.assertIn('custom/equalizer', data['modules-right'])
+        self.assertIn('custom/equalizer', data['modules-left'])
+        self.assertIn('tray', data['modules-right'])
+        self.assertEqual(data['modules-left'][2], 'custom/session')
         self.assertIn('on-click', data['hyprland/language'])
         self.assertIn('custom/equalizer', data)
         css = (root / 'style.css').read_text()

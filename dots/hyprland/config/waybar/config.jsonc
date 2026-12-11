@@ -4,26 +4,27 @@
   "height": 40,
   "spacing": 2,
   "modules-left": [
+    "custom/power",
     "group/workspaces",
-    "custom/session"
+    "custom/session",
+    "custom/equalizer"
   ],
   "modules-center": [
-    "group/date-weather"
+    "group/date-weather",
+    "cpu",
+    "memory"
   ],
   "modules-right": [
-    "cpu",
-    "memory",
+    "custom/ssh",
+    "custom/github",
+    "tray",
+    "hyprland/language",
     "network",
     "bluetooth",
     "pulseaudio",
-    "custom/equalizer",
     "backlight",
     "battery",
-    "hyprland/language",
-    "custom/ssh",
-    "custom/github",
-    "custom/notifications",
-    "custom/power"
+    "custom/notifications"
   ],
   "cpu": {
     "format": " {usage}%",
@@ -262,5 +263,9 @@
   },
   "margin-top": 6,
   "margin-left": 8,
-  "margin-right": 8
+  "margin-right": 8,
+  "tray": {
+    "icon-size": 18,
+    "spacing": 10
+  }
 }

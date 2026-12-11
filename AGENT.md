@@ -271,3 +271,14 @@ listener и personal-настройки сохраняются. Изменени
 Проверки Settings: `tests/test_settings.py`, `tests/test_widget_animation.py`,
 тесты updater и установщика. При изменении README сохраняй актуальные ссылки
 на компоненты и гайд Wear Installer 2. Главный README — английский обзор проекта.
+
+## Let Settings and Material contours
+
+Settings displays the Let name; internal homelet paths and application IDs remain stable.
+The Shapes gallery combines static and animated shapes. Per-instance `animated` is
+persisted by `widget_layout.normalize`; missing values retain legacy defaults.
+`pixel_shapes.json` holds normalized MaterialShapes cubic contours; attribution
+and Apache-2.0 terms are in SHAPES-SOURCES.txt and SHAPES-LICENSE.txt.
+`Surface.draw_live` uses these same contours on desktop and lock screen.
+Settings → Waybar edits GitHub, weather, server and Dev session configuration.
+Installer prompts cover installation choices; personal widget data is configured afterward.

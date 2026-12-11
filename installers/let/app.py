@@ -78,35 +78,11 @@ def wizard(saved, config, dots_only=False):
     github,host,port=core.validate_user(prior.get('github',''),prior.get('host',''),prior.get('port',22))
     agent_url,agent_token='',''
     if 'android' in components:print('В DevWidgets данные задаются на телефоне в GitHub and server settings; APK общий для всех.')
-    while 'dots' in components:
-        try:
-            github=optional('GitHub username',prior.get('github',''))
-            host=optional('Имя сервера или IP без протокола/порта',prior.get('host',''))
-            port=number('TCP-порт',prior.get('port',22),1,65535) if host else 22
-            agent_default=(prior.get('agent_url') or f'http://{host}:8787') if host else ''
-            agent_url=optional('URL агента метрик (http://сервер:8787)',agent_default)
-            agent_token=(getpass.getpass('Токен агента (Enter — сохранить, - — удалить): ').strip() or prior.get('agent_token','')) if agent_url else ''
-            if agent_token=='-':agent_token=''
-            github,host,port=core.validate_user(github,host,port);break
-        except (ValueError,UnicodeError) as error:print(error)
-    if agent_url and not agent_token:
-        print('Агент по умолчанию требует токен; пустой подойдёт только с AGENT_ALLOW_ANONYMOUS=1.')
+    agent_url=prior.get('agent_url','');agent_token=prior.get('agent_token','')
+    print('GitHub, сервер, погода и кнопка Dev настраиваются в Let Settings → Waybar.')
     plan['user']={'github':github,'host':host,'port':port,
                   'agent_url':agent_url,'agent_token':agent_token}
     plan['weather']=saved.get('weather');plan['monitor']=saved.get('monitor')
-    weather_enabled='dots' in components and yes('Показывать погоду?',bool(saved.get('weather')))
-    if not weather_enabled:plan['weather']=None
-    if weather_enabled and (not saved.get('weather') or yes('Изменить сохранённый город и координаты?',False)):
-        weather=saved.get('weather') or {}
-        plan['weather']={'city':ask('Название города',weather.get('city','')),
-                         'latitude':number('Широта',weather.get('latitude',0),-90,90,False),
-                         'longitude':number('Долгота',weather.get('longitude',0),-180,180,False)}
-    monitor_enabled='dots' in components and yes('Задать масштаб конкретного монитора? Без настройки — preferred / scale 1',bool(saved.get('monitor')))
-    if 'dots' in components:plan['monitor']=None
-    if monitor_enabled:
-        monitor=saved.get('monitor') or {}
-        plan['monitor']={'name':ask('Имя выхода из hyprctl monitors (например eDP-1)',monitor.get('name','')),
-                         'scale':number('Масштаб',monitor.get('scale',1),0.5,4,False)}
     print('\nШаг 3/5 · Программы и рабочие столы')
     plan['browser']=saved.get('browser','zen');plan['file_manager']=saved.get('file_manager','nautilus')
     while 'dots' in components:
@@ -118,13 +94,6 @@ def wizard(saved, config, dots_only=False):
     plan['session']=saved.get('session',core.default_session(plan['browser']))
     if plan['browser']!=saved.get('browser',plan['browser']):
         plan['session']=[dict(row,name=('Zen' if plan['browser']=='zen' else 'Firefox')) if row['name'] in ('Zen','Firefox') else row for row in plan['session']]
-    if 'dots' in components and yes('Настроить список программ кнопки </> и номера столов?',False):
-        rows=[]
-        previous={row['name']:row['workspace'] for row in plan['session']}
-        for row in core.default_session(plan['browser']):
-            if yes('Включить '+row['name']+'?',row['name'] in previous):
-                rows.append({'name':row['name'],'workspace':number('Рабочий стол',previous.get(row['name'],row['workspace']),1,99)})
-        plan['session']=rows
     print('\nШаг 4/5 · Профили приложений')
     plan['profiles']={};plan['ide_versions']={}
     for browser in ('zen','firefox'):
@@ -199,7 +168,12 @@ def apply(plan,config,data,state,settings_name='settings.json'):
     instructions=[]
     try:
         if 'dots' in plan['components']:
-            dots=staging/'config';core.prepare_dots(plan,dots);core.validate_hypr(dots)
+            dots=staging/'config';core.prepare_dots(plan,dots)
+            # Runtime Settings is authoritative on reinstall.
+            for name in ('github.json','ssh.json','weather.json','session.json','agent.token'):
+                source=config/'waybar'/name
+                if source.is_file():shutil.copy2(source,dots/'waybar'/name)
+            core.validate_hypr(dots)
             for name in ('hypr','waybar','fuzzel','mako','kitty','fastfetch'):tx.link(config/name,dots/name)
             instructions.append('Дотсы установлены. Войдите в сессию Hyprland заново для запуска всех компонентов.')
         for browser,profile in plan.get('profiles',{}).items():

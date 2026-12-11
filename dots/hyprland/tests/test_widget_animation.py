@@ -45,6 +45,20 @@ class AnimationTest(unittest.TestCase):
                 self.assertNotEqual(frame,b'\x00'*len(frame))
             self.assertNotEqual(*frames)
 
+    def test_animation_override_round_trips_and_controls_frames(self):
+        view=object.__new__(w.Surface);view.app=types.SimpleNamespace(colors=w.palettes.PALETTES['sage'])
+        for kind in w.LIVE_KINDS | w.STATIC_KINDS:
+            for animated in (False, True):
+                item=w.layouts.normalize({'kind':kind,'animated':animated})
+                self.assertEqual(w.layouts.normalize(item)['animated'],animated)
+                frames=[]
+                for stamp in (10,15):
+                    image=w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32,180,180)
+                    with patch.object(w.time,'monotonic',return_value=stamp):
+                        view.draw_live(w.cairo.Context(image),180,180,item)
+                    image.flush();frames.append(bytes(image.get_data()))
+                self.assertEqual(frames[0] != frames[1],animated,kind)
+
     def test_command_opens_requested_monitor(self):
         app=self.app();app.monitors={'eDP-1':object(),'DP-1':object()}
         calls=[]

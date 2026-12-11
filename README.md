@@ -84,8 +84,9 @@ From the downloaded or cloned repository, run as your normal user:
 bash install.sh
 ```
 
-The guided installer lets you choose components, enter your own GitHub/server
-settings and select application profiles. It shows the installation plan and
+Choose your components and application profiles in the installer.
+Make the desktop yours afterward in **Let Settings**: GitHub, server, weather
+and the apps launched by the Dev button. It shows the installation plan and
 backs up existing configuration before applying changes. Dependency installation
 supports Arch Linux through `pacman` and `yay`.
 

@@ -133,3 +133,8 @@ button:active { border-radius: 10px; }
 
 @import "colors.css";
 #cpu:hover, #memory:hover { background: @raised; }
+
+/* Keep StatusNotifier icons aligned with the system controls. */
+#tray { padding: 0 10px; }
+#tray > .passive { -gtk-icon-effect: dim; }
+#tray > .needs-attention { -gtk-icon-effect: highlight; }

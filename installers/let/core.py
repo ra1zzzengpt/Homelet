@@ -342,7 +342,7 @@ def packages(plan):
     official=set(DOT_PACKAGES if 'dots' in plan['components'] else [])
     aur=set()
     if 'dots' in plan['components']: official.add(plan.get('file_manager','nautilus'))
-    if 'sddm' in plan['components']: official.update(['sddm','qt6-declarative','qt6-svg'])
+    if 'sddm' in plan['components']: official.update(['sddm','qt6-declarative','qt6-svg','xorg-xinput'])
     if plan.get('install_apps'):
         selections={r['name'] for r in plan.get('session',[]) } if 'dots' in plan['components'] else set()
         if 'dots' in plan['components']:selections.add('Zen' if plan.get('browser','zen')=='zen' else 'Firefox')

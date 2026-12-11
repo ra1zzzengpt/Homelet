@@ -669,3 +669,23 @@ and **Sunny** — which rotate slowly on the desktop. Static **Diamond**,
 **Heart** do not start an animation timer. Every widget can be rotated in the
 editor with the ⟲ / ⟳ buttons or the `[` / `]` keys. All shapes also work in the
 lock editor and follow the selected palette.
+
+### Let Settings
+
+Open **Super+I → Waybar** to configure GitHub, server metrics, weather coordinates
+and the applications/workspaces launched by **Dev**. Enable their panel modules
+after saving. Each application can be disabled or assigned a workspace from 1–99.
+The installer no longer asks for these personal values or monitor scale.
+
+The Shapes gallery uses MaterialShapes cubic contours; select a shape in the
+editor and use **Animation · On / Off** to choose still or animated rendering.
+Existing layouts retain their IDs and default animation behavior.
+
+The panel follows [Serpantinum](https://github.com/ilyamiro/serpantinum)'s layout:
+workspaces and media on the left, date/weather and metrics in the center, tray
+and system controls on the right. Dev stays immediately after the workspaces.
+
+SDDM bundles the Bubble font. Its X11 setup enables libinput touchpad tapping
+using xinput on the greeter display. This does not configure a Wayland greeter.
+Reinstall the SDDM theme to apply these changes; the running login service is
+not restarted.

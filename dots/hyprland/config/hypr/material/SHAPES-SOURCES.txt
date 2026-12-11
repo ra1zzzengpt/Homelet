@@ -1,0 +1,10 @@
+Material Shapes cubic contours
+Copyright 2024 The Android Open Source Project
+Apache-2.0; see SHAPES-LICENSE.txt.
+
+Exported from material-shapes-ts 0.3.0 by Ruan Spies:
+https://github.com/ruanspies/material-shapes-ts
+https://www.npmjs.com/package/material-shapes-ts/v/0.3.0
+Based on AndroidX MaterialShapes and graphics-shapes.
+The JSON preserves normalized cubic control points without approximation.
+Legacy widget IDs map to the canonical names recorded in each JSON entry.

@@ -11,6 +11,7 @@ Rectangle {
     property color muted: "#c6c6c6"
     property color primary: "#c5c5c5"
     property string uiFont: "Google Sans"
+    FontLoader { id: bubbleFont; source: "homelet_bubble.ttf" }
     property bool busy: false
     property bool entered: false
     property bool leaving: false
@@ -21,7 +22,7 @@ Rectangle {
     }
     property string powerAction: ""
     property date now: new Date()
-    property real uiScale: Math.max(1, Math.min(width / 1920, height / 1080))
+    property real uiScale: Math.max(0.65, Math.min(width / 1280, height / 900, 1.25))
 
     function signIn() {
         if (busy || user.currentIndex < 0 || session.currentIndex < 0) return
@@ -119,11 +120,11 @@ Rectangle {
             spacing: 18
             Item {
                 Layout.fillWidth: true; Layout.preferredHeight: 218
-                Image { source: "petal.png"; width: 218; height: 218; anchors.centerIn: parent }
+
                 Text {
                     anchors.centerIn: parent
-                    text: Qt.formatDateTime(root.now, "HH:mm")
-                    color: "#dbdbdb"; font.family: root.uiFont; font.pixelSize: 60; font.weight: Font.DemiBold
+                    text: Qt.formatDateTime(root.now, "HH\nmm")
+                    color: "#dbdbdb"; font.family: bubbleFont.name; font.pixelSize: 88
                 }
             }
             Text {

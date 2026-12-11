@@ -11,14 +11,12 @@ import time
 CONFIG=Path(os.getenv('XDG_CONFIG_HOME',Path.home()/'.config'))
 STATE=Path(os.getenv('XDG_STATE_HOME',Path.home()/'.local/state'))/'homelet'
 SECTIONS={'modules-left':'Left','modules-center':'Center','modules-right':'Right','group/workspaces':'Workspaces','group/date-weather':'Date & weather'}
-LABELS={'group/workspaces':'Workspaces','custom/session':'Development session','group/date-weather':'Date & weather',
+LABELS={'tray':'System tray','group/workspaces':'Workspaces','custom/session':'Development session','group/date-weather':'Date & weather',
         'clock#date':'Date','clock#time':'Clock','custom/weather':'Weather','cpu':'CPU','memory':'Memory',
         'network':'Network','bluetooth':'Bluetooth','pulseaudio':'Volume','custom/equalizer':'Equalizer',
         'backlight':'Brightness','battery':'Battery',
         'hyprland/language':'Keyboard layout','custom/ssh':'Server','custom/github':'GitHub','custom/notifications':'Notifications','custom/power':'Power menu'}
-DEFAULTS={'modules-left':['group/workspaces','custom/session'],'modules-center':['group/date-weather'],
-          'modules-right':['cpu','memory','network','bluetooth','pulseaudio','custom/equalizer','backlight','battery','hyprland/language','custom/ssh','custom/github','custom/notifications','custom/power'],
-          'group/workspaces':[f'custom/ws{i}' for i in range(1,10)],'group/date-weather':['clock#date','clock#time','custom/weather']}
+DEFAULTS={'modules-left': ['custom/power', 'group/workspaces', 'custom/session', 'custom/equalizer'], 'modules-center': ['group/date-weather', 'cpu', 'memory'], 'modules-right': ['custom/ssh', 'custom/github', 'tray', 'hyprland/language', 'network', 'bluetooth', 'pulseaudio', 'backlight', 'battery', 'custom/notifications'], 'group/workspaces': ['custom/ws1', 'custom/ws2', 'custom/ws3', 'custom/ws4', 'custom/ws5', 'custom/ws6', 'custom/ws7', 'custom/ws8', 'custom/ws9'], 'group/date-weather': ['clock#date', 'clock#time', 'custom/weather']}
 
 
 def atomic(path,data):
@@ -98,7 +96,8 @@ def module_list(data,section):
 
 
 def candidates(data,section):
-    return list(dict.fromkeys(module_list(data,section)+[name for name in DEFAULTS[section] if name in data]))
+    pool = DEFAULTS[section] if section.startswith('group/') else [name for key, names in DEFAULTS.items() if key.startswith('modules-') for name in names]
+    return list(dict.fromkeys(module_list(data,section)+[name for name in pool if name in data]))
 
 
 def edit_module(section,module,enabled=None,direction=0):
@@ -113,6 +112,19 @@ def edit_module(section,module,enabled=None,direction=0):
     if section.startswith('group/'):data[section]['modules']=names
     else:data[section]=names
     before=backup(path)
+    atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
+    try:
+        result=subprocess.run(['pkill','-USR2','-u',str(os.getuid()),'-x','waybar'],capture_output=True,timeout=5)
+        if result.returncode not in (0,1):raise RuntimeError('Could not reload Waybar')
+    except Exception:
+        atomic(path,before);raise
+
+
+def apply_panel_layout():
+    path=bar_path();data=read_bar();before=backup(path)
+    for key in ('modules-left','modules-center','modules-right'):
+        data[key]=list(DEFAULTS[key])
+    data.setdefault('tray',{'icon-size':18,'spacing':10})
     atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
     try:
         result=subprocess.run(['pkill','-USR2','-u',str(os.getuid()),'-x','waybar'],capture_output=True,timeout=5)

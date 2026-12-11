@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Let Settings: a standalone window for the running desktop."""
 import math
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -153,7 +154,7 @@ def widget_category(kind):
     if kind in widget.layouts.LOCK_SPECS:
         return 'lock'
     if kind in widget.LIVE_KINDS:
-        return 'live'
+        return 'shape'
     if kind in widget.STATIC_KINDS:
         return 'shape'
     return 'info'
@@ -941,7 +942,7 @@ class Settings(Gtk.Application):
         body.set_margin_bottom(16)
         card.pack_start(body, False, False, 0)
 
-        categories = [('all', 'All'), ('info', 'System & Info'), ('live', 'Live shapes'), ('shape', 'Shapes')]
+        categories = [('all', 'All'), ('info', 'System & Info'), ('shape', 'Shapes')]
         if mode == 'lock-edit':
             categories.insert(1, ('lock', 'Lock items'))
         active_cat = self.gallery_filter.get(page_key, 'all')
@@ -1095,11 +1096,75 @@ class Settings(Gtk.Application):
         lock_gallery_specs = {k: v for k, v in widget.layouts.ALL_SPECS.items() if k != 'password'}
         self.widget_gallery_card('lockscreen', 'lock-edit', lock_gallery_specs, screens)
 
+    def integration_settings(self):
+        groups = [
+            ('GitHub', 'github.json', [('username', 'Username', '')]),
+            ('Server', 'ssh.json', [('host', 'Host', ''), ('port', 'Port', 22),
+                ('agent_url', 'Agent URL', ''), ('token', 'Agent token', '')]),
+            ('Weather', 'weather.json', [('city', 'City', ''), ('latitude', 'Latitude', 0.0), ('longitude', 'Longitude', 0.0)]),
+        ]
+        for title, filename, fields in groups:
+            path = backend.CONFIG / 'waybar' / filename
+            try:
+                data = json.loads(path.read_text())
+            except FileNotFoundError:
+                data = {}
+            card, inner = self.card()
+            inner.pack_start(self.label(title, 'card-title'), False, False, 0)
+            entries = {}
+            for key, label, default in fields:
+                entry = Gtk.Entry()
+                entry.set_text(str(data.get(key, default)))
+                if key == 'token':
+                    entry.set_visibility(False)
+                entries[key] = (entry, default)
+                inner.pack_start(self.setting_row(label, controls=(entry,)), False, False, 0)
+            def save(_, p=path, original=data, controls=entries, name=title):
+                values = {key: entry.get_text().strip() for key, (entry, _) in controls.items()}
+                def task():
+                    updated = dict(original)
+                    for key, value in values.items():
+                        default = controls[key][1]
+                        updated[key] = type(default)(value) if isinstance(default, (int, float)) else value
+                    if name == 'Weather' and not (-90 <= updated['latitude'] <= 90 and -180 <= updated['longitude'] <= 180):
+                        raise ValueError('Coordinates are out of range')
+                    if name == 'Server':
+                        if not 1 <= updated['port'] <= 65535:
+                            raise ValueError('Port must be 1–65535')
+                        if values.get('token'):
+                            updated.pop('token_file', None)
+                    backend.atomic(p, (json.dumps(updated, indent=2) + '\n').encode())
+                self.work(task, name + ' saved. Enable its module below; data refreshes automatically.')
+            inner.pack_start(self.button('Save', save), False, False, 0)
+            self.content.pack_start(card, False, False, 0)
+        path = backend.CONFIG / 'waybar/session.json'
+        try:
+            rows = json.loads(path.read_text()).get('apps', [])
+        except FileNotFoundError:
+            rows = []
+        selected = {row['name']: row['workspace'] for row in rows}
+        card, inner = self.card()
+        inner.pack_start(self.label('Dev · applications & workspaces', 'card-title'), False, False, 0)
+        controls = []
+        for name in ('CLion', 'RustRover', 'Zen', 'Firefox', 'Telegram', 'Kitty', 'WezTerm'):
+            enabled = Gtk.Switch(active=name in selected)
+            workspace = Gtk.SpinButton.new_with_range(1, 99, 1)
+            workspace.set_value(selected.get(name, 1))
+            controls.append((name, enabled, workspace))
+            inner.pack_start(self.setting_row(name, controls=(workspace, enabled)), False, False, 0)
+        def save_session(*_):
+            data = {'apps': [{'name': name, 'workspace': ws.get_value_as_int()} for name, enabled, ws in controls if enabled.get_active()]}
+            self.work(lambda: backend.atomic(path, (json.dumps(data, indent=2) + '\n').encode()), 'Dev session saved')
+        inner.pack_start(self.button('Save Dev session', save_session), False, False, 0)
+        self.content.pack_start(card, False, False, 0)
+
     def page_waybar(self):
         self.heading(
             'Your panel, your essentials.',
             'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
         )
+        self.content.pack_start(self.button('Apply Serpantinum layout', lambda *_: self.work(backend.apply_panel_layout, 'Panel layout applied', done=lambda *_: self.show_page('waybar'))), False, False, 0)
+        self.integration_settings()
         data = backend.read_bar()
         for section, title in backend.SECTIONS.items():
             card = self.blob()

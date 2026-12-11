@@ -12,18 +12,22 @@ SPECS = {
     'visualizer': ('Equalizer',360,170), 'cpu': ('CPU',280,170),
     'gpu': ('GPU',300,170), 'memory': ('Memory',280,170),
     'disk': ('Storage',280,170), 'battery': ('Battery',240,150),
-    'sparkles': ('Live · Sparkles',180,180), 'bloom': ('Live · Bloom',180,180),
-    'orbit': ('Live · Orbit',180,180), 'clover': ('Live · Clover',180,180),
-    'ribbon': ('Live · Ribbon',180,180), 'constellation': ('Live · Constellation',220,180),
-    'comet': ('Live · Comet',180,180), 'pinwheel': ('Live · Pinwheel',180,180), 'ripple': ('Live · Ripple',180,180),
-    'cookie4': ('Live · Cookie 4',180,180), 'cookie6': ('Live · Cookie 6',180,180),
-    'cookie7': ('Live · Cookie 7',180,180), 'cookie9': ('Live · Cookie 9',180,180),
-    'cookie12': ('Live · Cookie 12',180,180), 'puffy': ('Live · Puffy',180,180),
-    'sunny': ('Live · Sunny',180,180),
-    'diamond': ('Shape · Diamond',180,180), 'soft_diamond': ('Shape · Soft diamond',180,180),
-    'hexagon': ('Shape · Hexagon',180,180), 'triangle': ('Shape · Triangle',180,180),
-    'arch': ('Shape · Arch',180,180), 'burst': ('Shape · Starburst',180,180), 'heart': ('Shape · Heart',180,180),
+    'sparkles': ('Sparkles',180,180), 'bloom': ('Bloom',180,180),
+    'orbit': ('Orbit',180,180), 'clover': ('Clover',180,180),
+    'ribbon': ('Ribbon',180,180), 'constellation': ('Constellation',220,180),
+    'comet': ('Comet',180,180), 'pinwheel': ('Pinwheel',180,180), 'ripple': ('Ripple',180,180),
+    'cookie4': ('Cookie 4',180,180), 'cookie6': ('Cookie 6',180,180),
+    'cookie7': ('Cookie 7',180,180), 'cookie9': ('Cookie 9',180,180),
+    'cookie12': ('Cookie 12',180,180), 'puffy': ('Puffy',180,180),
+    'sunny': ('Sunny',180,180),
+    'diamond': ('Diamond',180,180), 'soft_diamond': ('Soft diamond',180,180),
+    'hexagon': ('Hexagon',180,180), 'triangle': ('Triangle',180,180),
+    'arch': ('Arch',180,180), 'burst': ('Starburst',180,180), 'heart': ('Heart',180,180),
 }
+# Preserve saved IDs while presenting the canonical Material names.
+for _kind, _shape in json.loads(Path(__file__).with_name('pixel_shapes.json').read_text()).items():
+    SPECS[_kind]=(_shape['name'],180,180)
+
 LOCK_SPECS={'password': ('Password',320,60), 'date': ('Date',320,36),
             'user': ('User / keyboard layout',320,32), 'hint': ('Unlock hint',320,30)}
 ALL_SPECS={**SPECS,**LOCK_SPECS}
@@ -62,6 +66,7 @@ def normalize(item):
     w=max(.02,min(.95,w));h=max(.02,min(.9,h))
     return {'id':str(item.get('id') or uuid.uuid4().hex),'kind':item['kind'],
             'x':max(0,min(1-w,x)),'y':max(0,min(1-h,y)),'w':w,'h':h,
+            'animated':item.get('animated', item['kind'] not in {'diamond','soft_diamond','hexagon','triangle','arch','burst','heart'}) is True,
             'rotation':round(rotation%360,1)}
 
 

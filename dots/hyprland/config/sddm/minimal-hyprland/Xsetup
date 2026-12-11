@@ -1,0 +1,11 @@
+#!/bin/sh
+# SDDM's X11 display only; leave the logged-in session's input policy untouched.
+if [ -x /usr/share/sddm/scripts/Xsetup ]; then
+    /usr/share/sddm/scripts/Xsetup "$@"
+fi
+command -v xinput >/dev/null 2>&1 || exit 0
+for device in $(xinput --list --id-only); do
+    if xinput list-props "$device" 2>/dev/null | grep -q 'libinput Tapping Enabled ('; then
+        xinput set-prop "$device" 'libinput Tapping Enabled' 1 || true
+    fi
+done

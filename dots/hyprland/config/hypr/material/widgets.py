@@ -33,6 +33,7 @@ from widget_audio import Spectrum
 from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
 
+PIXEL_SHAPES=json.loads(Path(__file__).with_name('pixel_shapes.json').read_text())
 LIVE_KINDS={'sparkles','bloom','orbit','clover','ribbon','constellation','comet','pinwheel','ripple',
             'cookie4','cookie6','cookie7','cookie9','cookie12','puffy','sunny'}
 STATIC_KINDS={'diamond','soft_diamond','hexagon','triangle','arch','burst','heart'}
@@ -189,6 +190,9 @@ class Surface:
             choices=Gtk.ComboBoxText()
             for kind,(label,_,_) in (layouts.ALL_SPECS if lock else layouts.SPECS).items():choices.append(kind,label)
             choices.set_active(0);toolbar.pack_start(choices,False,False,0)
+            motion=Gtk.Button(label='Animation · select a shape');self.motion_button=motion
+            motion.connect('clicked',self.toggle_animation)
+            toolbar.pack_start(motion,False,False,0)
             if not lock:
                 for glyph,delta in [('⟲',-15),('⟳',15)]:
                     rotate=Gtk.Button(label=glyph)
@@ -219,7 +223,19 @@ class Surface:
         w,h=self.size()
         size=layouts.ALL_SPECS[kind][1:]
         item=layouts.normalize({'id':uuid.uuid4().hex,'kind':kind,'x':.12+.025*len(self.items),'y':.2+.025*len(self.items),'w':size[0]/w,'h':size[1]/h})
-        item=layouts.fit(item,self.size());self.items.append(item);self.selected=item['id'];self.area.queue_draw();self.app.sync_data()
+        item=layouts.fit(item,self.size());self.items.append(item);self.selected=item['id'];self.area.queue_draw();self.app.sync_data();self.update_motion_label()
+
+    def toggle_animation(self,*_):
+        item=next((i for i in self.items if i['id']==self.selected),None)
+        if item and item['kind'] in LIVE_KINDS|STATIC_KINDS:
+            item['animated']=not item.get('animated',item['kind'] in LIVE_KINDS)
+            self.area.queue_draw();self.app.sync_data();self.update_motion_label()
+
+    def update_motion_label(self):
+        item=next((i for i in self.items if i['id']==self.selected),None)
+        enabled=bool(item and item['kind'] in LIVE_KINDS|STATIC_KINDS)
+        self.motion_button.set_sensitive(enabled)
+        self.motion_button.set_label(('Animation · On' if item.get('animated',item['kind'] in LIVE_KINDS) else 'Animation · Off') if enabled else 'Animation · select a shape')
 
     def remove(self,*_):
         if self.lock and any(i['id']==self.selected and i['kind']=='password' for i in self.items):return
@@ -239,6 +255,7 @@ class Surface:
             x,y,w,h=self.rect(item)
             if x<=event.x<=x+w and y<=event.y<=y+h:
                 item.update(layouts.fit(item,self.size()));self.selected=item['id'];self.drag=(item,event.x,event.y,dict(item),event.x>x+w-24 and event.y>y+h-24);break
+        self.update_motion_label()
         area.queue_draw();return True
 
     def motion(self,area,event):
@@ -341,88 +358,16 @@ class Surface:
         text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',150,184,9,muted,center=True)
 
     def draw_live(self,cr,w,h,item):
-        phase=time.monotonic()*.35+sum(map(ord,item['id']))*.1
-        accent,fg=self.app.colors[3:5]
-        cr.save();cr.translate(w/2,h/2)
-        kind=item['kind']
-        if kind in STATIC_KINDS:
-            color(cr,accent)
-            if kind in ('diamond','hexagon','triangle','burst'):
-                count={'diamond':4,'hexagon':6,'triangle':3,'burst':24}[kind]
-                for i in range(count):
-                    angle=-math.pi/2+i*math.tau/count
-                    r=42 if kind=='burst' and i%2 else 70
-                    x,y=math.cos(angle)*r,math.sin(angle)*r
-                    if i:cr.line_to(x,y)
-                    else:cr.move_to(x,y)
-                cr.close_path();cr.fill()
-            elif kind=='soft_diamond':
-                cr.rotate(math.pi/4);rounded(cr,-49,-49,98,98,21);cr.fill()
-                color(cr,fg,.7);rounded(cr,-15,-15,30,30,8);cr.fill()
-            elif kind=='arch':
-                cr.arc(0,0,60,math.pi,math.tau);cr.line_to(60,64);cr.line_to(-60,64);cr.close_path();cr.fill()
-                color(cr,fg,.7);cr.arc(0,0,31,math.pi,math.tau);cr.line_to(31,64);cr.line_to(-31,64);cr.close_path();cr.fill()
-            else:
-                cr.move_to(0,64);cr.curve_to(-110,-10,-49,-101,0,-42)
-                cr.curve_to(49,-101,110,-10,0,64);cr.close_path();cr.fill()
-        elif kind=='comet':
-            cr.rotate(phase*.4)
-            for i in range(24):
-                a=-i*.075;radius=52
-                color(cr,accent,(1-i/24)*.7);cr.arc(radius*math.cos(a),radius*math.sin(a),12*(1-i/30),0,math.tau);cr.fill()
-            cr.translate(52,0);color(cr,fg);sparkle(cr,20)
-        elif kind=='pinwheel':
-            cr.rotate(phase*.45)
-            for i in range(4):
-                cr.rotate(math.pi/2);color(cr,accent if i%2 else fg)
-                cr.move_to(0,0);cr.curve_to(8,-70,66,-65,67,-5);cr.curve_to(33,-25,23,-8,0,0);cr.fill()
-        elif kind=='ripple':
-            for i in range(3):
-                progress=(phase*.3+i/3)%1
-                color(cr,accent,(1-progress)*.9);cr.set_line_width(3+3*(1-progress));cr.arc(0,0,12+progress*61,0,math.tau);cr.stroke()
-            color(cr,fg);sparkle(cr,17+2*math.sin(phase))
-        elif item['kind']=='sparkles':
-            for i,(x,y,r) in enumerate(((0,0,46),(-53,-45,17),(48,42,22),(49,-50,10))):
-                cr.save();cr.translate(x+4*math.sin(phase+i),y+6*math.cos(phase*.9+i))
-                cr.rotate(.15*math.sin(phase+i));scale=1+.1*math.sin(phase*2+i)
-                cr.scale(scale,scale);color(cr,accent if i%2==0 else fg,.8+.2*math.sin(phase+i)**2)
-                sparkle(cr,r);cr.restore()
-        elif item['kind']=='bloom':
-            color(cr,accent);flower(cr,0,0,69,8,phase*.24)
-            cr.save();cr.rotate(-phase*.35);color(cr,fg);sparkle(cr,32+4*math.sin(phase));cr.restore()
-        elif item['kind']=='clover':
-            cr.rotate(phase*.22)
-            for i in range(4):
-                cr.save();cr.rotate(i*math.pi/2);color(cr,accent if i%2 else fg)
-                cr.arc(28,28,30+3*math.sin(phase+i),0,math.tau);cr.fill();cr.restore()
-        elif item['kind']=='ribbon':
-            cr.rotate(.25*math.sin(phase));cr.set_line_cap(cairo.LINE_CAP_ROUND)
-            for j in range(3):
-                color(cr,accent if j!=1 else fg,.65+j*.15);cr.set_line_width(10)
-                for i in range(81):
-                    x=-65+i*130/80;y=(j-1)*32+15*math.sin(x/30+phase+j*.5)
-                    if i:cr.line_to(x,y)
-                    else:cr.move_to(x,y)
-                cr.stroke()
-        elif item['kind']=='constellation':
-            points=[(-73+7*math.sin(phase),-25),(-22,43+6*math.cos(phase)),(23,-42+8*math.sin(phase*.7)),(76,22)]
-            color(cr,accent,.4);cr.set_line_width(2)
-            for i,(x,y) in enumerate(points):
-                if i:cr.line_to(x,y)
-                else:cr.move_to(x,y)
-            cr.stroke()
-            for i,(x,y) in enumerate(points):
-                cr.save();cr.translate(x,y);cr.rotate(.15*math.sin(phase+i));color(cr,accent if i%2 else fg)
-                sparkle(cr,15+4*math.sin(phase+i));cr.restore()
-        elif kind in MATERIAL_SHAPES:
-            self.draw_material(cr,kind,phase,accent,fg)
-        else:
-            cr.rotate(phase*.4);color(cr,accent,.5);cr.set_line_width(2)
-            cr.save();cr.scale(1,.48);cr.arc(0,0,67,0,math.tau);cr.stroke();cr.restore()
-            color(cr,fg);sparkle(cr,31)
-            color(cr,accent);cr.arc(67*math.cos(phase),32*math.sin(phase),12,0,math.tau);cr.fill()
-            color(cr,fg,.7);cr.arc(-67*math.cos(phase),-32*math.sin(phase),6,0,math.tau);cr.fill()
-        cr.restore()
+        # Exact normalized cubic contours exported from AndroidX MaterialShapes.
+        shape=PIXEL_SHAPES[item['kind']]
+        phase=time.monotonic()*.12 if item.get('animated',item['kind'] in LIVE_KINDS) else 0
+        cr.save();cr.translate(w/2,h/2);cr.rotate(phase)
+        size=min(w,h)*(.74+.04*math.cos(phase*3))
+        cr.scale(size,size);cr.translate(-.5,-.5)
+        curves=shape['cubics']
+        cr.move_to(*curves[0][:2])
+        for curve in curves:cr.curve_to(*curve[2:])
+        cr.close_path();color(cr,self.app.colors[3]);cr.fill();cr.restore()
 
     def draw_material(self,cr,kind,phase,accent,fg):
         """Slowly rotating Pixel Material You shapes."""
@@ -665,7 +610,7 @@ class Widgets(Gtk.Application):
         return max(0,min(1,old+(value-old)*(1-(1-progress)**4)))
 
     def ensure_animation(self):
-        active=any(i['kind'] in LIVE_KINDS for i in self.all_items()) or time.monotonic()-self.metric_transition<.8
+        active=any(i['kind'] in LIVE_KINDS|STATIC_KINDS and i.get('animated', i['kind'] in LIVE_KINDS) for i in self.all_items()) or time.monotonic()-self.metric_transition<.8
         if active and self.animation_timer is None:self.animation_timer=GLib.timeout_add(33,self.animate)
         elif not active and self.animation_timer is not None:
             GLib.source_remove(self.animation_timer);self.animation_timer=None
@@ -674,7 +619,7 @@ class Widgets(Gtk.Application):
         transition=time.monotonic()-self.metric_transition<.85;active=False
         for view in [*self.views.values(),*([self.editor] if self.editor else [])]:
             for item in view.items:
-                if item['kind'] in LIVE_KINDS or (transition and item['kind'] in METRIC_KINDS):
+                if (item['kind'] in LIVE_KINDS|STATIC_KINDS and item.get('animated', item['kind'] in LIVE_KINDS)) or (transition and item['kind'] in METRIC_KINDS):
                     active=True;x,y,w,h=view.rect(item)
                     view.area.queue_draw_area(math.floor(x),math.floor(y),math.ceil(w)+2,math.ceil(h)+2)
         if not active:self.animation_timer=None

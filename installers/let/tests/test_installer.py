@@ -103,7 +103,8 @@ class InstallerTest(unittest.TestCase):
         first_target=os.readlink(self.config/'waybar')
         self.plan['user']['github']='another-user'
         second=self.apply()
-        self.assertEqual(json.loads(generated.read_text())['username'],'another-user')
+        # Let Settings values remain authoritative over a stale installer plan.
+        self.assertEqual(json.loads(generated.read_text())['username'],'octocat')
         core.restore(second)
         self.assertEqual(os.readlink(self.config/'waybar'),first_target)
         core.restore(first)
